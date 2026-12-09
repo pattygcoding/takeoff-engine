@@ -66,6 +66,20 @@ test('client navigation focuses the new heading', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
 });
 
+// The heading moved to after a route change is not interactive, so painting the keyboard ring on it
+// showed up as a stray white border around the title on load and after redirects (see index.css).
+test('the programmatically focused heading paints no focus ring', async ({ page }) => {
+  await page.goto('/login?lang=en');
+  await page.getByRole('button', { name: 'Create Account', exact: true }).click();
+  const heading = page.getByRole('heading', { level: 1 });
+  await expect(heading).toBeFocused();
+  const ring = await heading.evaluate((element) => {
+    const computed = getComputedStyle(element);
+    return { outlineStyle: computed.outlineStyle, boxShadow: computed.boxShadow };
+  });
+  expect(ring).toEqual({ outlineStyle: 'none', boxShadow: 'none' });
+});
+
 test('document language follows the selected locale and preserves fragment links', async ({ page }) => {
   await page.goto('/home?lang=es#calculator');
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');

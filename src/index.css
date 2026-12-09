@@ -63,6 +63,18 @@ h1, h2, h3, h4, h5, h6 {
   box-shadow: 0 0 0 3px #ffffff;
 }
 
+/* A route change, redirect or the skip link moves focus to the page heading (or to <main> while a
+   lazy route is still mounting) so keyboard and screen-reader users land on the new content. Those
+   targets are not interactive, so Chromium's "did the user press a key?" heuristic matches
+   `:focus-visible` on them during a plain page load and the global ring above reads as a stray
+   white border flashing over the heading. Keep the focus move (screen readers need it) and drop
+   only the paint; every real control, including roving-tabindex widgets, keeps its ring. */
+main[tabindex='-1']:focus-visible,
+:is(h1, h2, h3, h4, h5, h6)[tabindex='-1']:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
 .skip-link {
   position: fixed;
   top: 0.75rem;
