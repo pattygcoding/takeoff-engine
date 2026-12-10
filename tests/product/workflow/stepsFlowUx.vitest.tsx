@@ -271,7 +271,7 @@ describe('Steps 1–3 workflow UX improvements', () => {
       expect(screen.getByText('product.takeoffGrid.equipmentGridEmpty')).toBeTruthy();
     });
 
-    it('keeps rental-only columns out of the takeoff grid', () => {
+    it('keeps rental-only columns out of the takeoff grid (including parser col_-prefixed keys)', () => {
       const equipmentItem = {
         id: 'eq-1',
         system: 'Equipment & Mobilization',
@@ -280,10 +280,20 @@ describe('Steps 1–3 workflow UX improvements', () => {
         unit: 'WK',
         isEquipment: true,
       } as TakeoffItem;
+      // Covers every rental-only column using the `col_<slug>` keys produced by the backend parser
+      // for sample_edge_cases_takeoff.csv (plus a bare key and a collision-suffixed key).
       const rentalColumns = [
-        { key: 'associated_scope', label: 'Associated Scope', type: 'text', source: 'imported' },
+        { key: 'col_associated_scope', label: 'associated_scope', type: 'text', source: 'imported' },
+        { key: 'col_equipment_ownership', label: 'equipment_ownership', type: 'text', source: 'imported' },
+        { key: 'col_equipment_operator_included', label: 'equipment_operator_included', type: 'boolean', source: 'imported' },
+        { key: 'col_equipment_damage_waiver_pct', label: 'equipment_damage_waiver_pct', type: 'number', source: 'imported' },
+        { key: 'col_equipment_minimum_rental_days', label: 'equipment_minimum_rental_days', type: 'number', source: 'imported' },
+        { key: 'col_equipment_standby_days', label: 'equipment_standby_days', type: 'number', source: 'imported' },
+        { key: 'col_equipment_standby_rate_pct', label: 'equipment_standby_rate_pct', type: 'number', source: 'imported' },
+        { key: 'col_equipment_production_rate_qty_day', label: 'equipment_production_rate_qty_day', type: 'number', source: 'imported' },
+        { key: 'col_equipment_contingency_days_2', label: 'equipment_contingency_days', type: 'number', source: 'imported' },
         { key: 'equipment_ownership', label: 'Equipment Ownership', type: 'text', source: 'imported' },
-        { key: 'equipment_standby_days', label: 'Standby Days', type: 'number', source: 'imported' },
+        { key: 'col_po_number', label: 'PO Number', type: 'text', source: 'imported' },
       ] as ColumnDefinition[];
 
       render(
@@ -297,12 +307,25 @@ describe('Steps 1–3 workflow UX improvements', () => {
       );
 
       const [takeoffTable, equipmentTable] = document.querySelectorAll('table');
-      expect(takeoffTable.textContent).not.toContain('Associated Scope');
-      expect(takeoffTable.textContent).not.toContain('Equipment Ownership');
-      expect(takeoffTable.textContent).not.toContain('Standby Days');
-      expect(equipmentTable.textContent).toContain('Associated Scope');
-      expect(equipmentTable.textContent).toContain('Equipment Ownership');
-      expect(equipmentTable.textContent).toContain('Standby Days');
+      const rentalLabels = [
+        'associated_scope',
+        'equipment_ownership',
+        'equipment_operator_included',
+        'equipment_damage_waiver_pct',
+        'equipment_minimum_rental_days',
+        'equipment_standby_days',
+        'equipment_standby_rate_pct',
+        'equipment_production_rate_qty_day',
+        'equipment_contingency_days',
+        'Equipment Ownership',
+      ];
+      for (const label of rentalLabels) {
+        expect(takeoffTable.textContent).not.toContain(label);
+        expect(equipmentTable.textContent).toContain(label);
+      }
+      // Non-rental passthrough columns still show up in the takeoff grid.
+      expect(takeoffTable.textContent).toContain('PO Number');
+      expect(equipmentTable.textContent).toContain('PO Number');
     });
 
     it('moves an imported rental into the equipment grid even without the explicit flag', () => {

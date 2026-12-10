@@ -41,6 +41,40 @@ export const EQUIPMENT_ONLY_COLUMN_KEYS: ReadonlySet<string> = new Set([
   'equipment_contingency_days',
 ]);
 
+/**
+ * Strips the parser's `col_` passthrough prefix and any numeric collision suffix (`_2`, `_9`, …)
+ * from a column key or header label so it can be matched against {@link EQUIPMENT_ONLY_COLUMN_KEYS}.
+ */
+function normalizeColumnIdentity(value: string | null | undefined): string {
+  return String(value ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .replace(/^col_/, '')
+    .replace(/_\d+$/, '');
+}
+
+/**
+ * True when a column describes an equipment rental attribute rather than takeoff line-item work.
+ *
+ * The backend emits passthrough keys prefixed with `col_` (e.g. `col_associated_scope`,
+ * `col_equipment_ownership`) and may append a numeric suffix on collision, while older or hand-built
+ * schemas may use the bare CSV key or carry the header name in `label`.
+ */
+export function isEquipmentOnlyColumn(
+  column: { key?: string | null; label?: string | null } | string | null | undefined,
+): boolean {
+  if (!column) return false;
+  if (typeof column === 'string') {
+    return EQUIPMENT_ONLY_COLUMN_KEYS.has(normalizeColumnIdentity(column));
+  }
+  return (
+    EQUIPMENT_ONLY_COLUMN_KEYS.has(normalizeColumnIdentity(column.key)) ||
+    EQUIPMENT_ONLY_COLUMN_KEYS.has(normalizeColumnIdentity(column.label))
+  );
+}
+
 export const TARGET_FIELDS = [
   { key: 'system', label: 'System / Trade', required: true, description: 'Category, Trade, Division, or Phase group' },
   { key: 'item_description', label: 'Item / Description', required: true, description: 'Material name, scope description, or line item' },

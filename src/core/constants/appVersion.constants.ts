@@ -9,4 +9,4 @@
  * Kept in one place so both footers always agree. Bump this string before every push; never edit a
  * footer component to change the version.
  */
-export const APP_VERSION = 'beta v26.1210.1';
+export const APP_VERSION = 'beta v26.1210.2';

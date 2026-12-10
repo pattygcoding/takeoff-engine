@@ -38,7 +38,7 @@ import {
   DEFAULT_LABOR_ROLES,
 } from '@/product/constants/calculations.constants';
 import { COMMON_SYSTEMS } from '@/product/constants/systemCatalog.constants';
-import { EQUIPMENT_ONLY_COLUMN_KEYS } from '@/product/constants/csv.constants';
+import { isEquipmentOnlyColumn } from '@/product/constants/csv.constants';
 import { isEquipmentItem } from '@/product/lib/equipment';
 import SystemCombobox from './SystemCombobox';
 import type {
@@ -181,7 +181,7 @@ export default function TakeoffGrid({
   // Rental-only fields live in the equipment grid below; a takeoff row must not show ownership,
   // standby rates or damage waivers.
   const mainColumns = useMemo(
-    () => shownColumns.filter((column) => !EQUIPMENT_ONLY_COLUMN_KEYS.has(column.key)),
+    () => shownColumns.filter((column) => !isEquipmentOnlyColumn(column)),
     [shownColumns],
   );
 
