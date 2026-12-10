@@ -209,6 +209,9 @@ describe('AI mapping fallback in the column mapping modal', () => {
         quoteMeta: { documentTitle: 'PLUMBING QUOTE', builder: 'Glenmore Homes' },
         listedQuoteTotal: 1450,
         pricedColumnBasis: 'line_total',
+        ratesOverrides: { overheadPct: 0, equipmentLumpSum: 0, laborHourlyRate: 85 },
+        projectMeta: { projectName: 'Glenmore Plumbing', clientName: 'Glenmore Homes' },
+        settingsApplied: ['Base labor -> $85/hr', 'Overhead -> 0%', 'Mobilization -> $0'],
       }),
     );
 
@@ -216,6 +219,8 @@ describe('AI mapping fallback in the column mapping modal', () => {
 
     fireEvent.click(screen.getByText('Fix with AI'));
     await waitFor(() => expect(screen.getByText('AI mapping applied')).toBeTruthy());
+    expect(screen.getByText('Base labor -> $85/hr')).toBeTruthy();
+    expect(screen.getByText('Mobilization -> $0')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /confirmImportTakeoff/i }));
 
@@ -226,6 +231,9 @@ describe('AI mapping fallback in the column mapping modal', () => {
       quoteMeta: { documentTitle: 'PLUMBING QUOTE', builder: 'Glenmore Homes' },
       listedQuoteTotal: 1450,
       pricedColumnBasis: 'line_total',
+      ratesOverrides: { overheadPct: 0, equipmentLumpSum: 0, laborHourlyRate: 85 },
+      projectMeta: { projectName: 'Glenmore Plumbing', clientName: 'Glenmore Homes' },
+      settingsApplied: ['Base labor -> $85/hr', 'Overhead -> 0%', 'Mobilization -> $0'],
     });
   });
 });

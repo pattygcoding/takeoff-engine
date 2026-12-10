@@ -15,7 +15,17 @@ import { useAiAssist } from '@/product/lib/useAiAssist';
 import { useSingleFlight } from '@/core/lib/shared/useSingleFlight';
 import type { ImportMode } from './ImportMethodChooser';
 import type { TakeoffFileLike } from '@/product/lib/csv';
-import type { AiAssistResult, ColumnDefinition, ImportContext, QuoteMetadata, QuoteSections, ScopeItem, TakeoffItem } from '@/types/models';
+import type {
+  AiAssistResult,
+  AiProjectMeta,
+  ColumnDefinition,
+  ImportContext,
+  QuoteMetadata,
+  QuoteSections,
+  Rates,
+  ScopeItem,
+  TakeoffItem,
+} from '@/types/models';
 
 interface MappingModalData {
   headers?: string[];
@@ -49,8 +59,11 @@ interface ChecksumSummary {
 
 export default function UploadStep({
   onItemsParsed,
+  currentRates,
 }: Readonly<{
   onItemsParsed: (items: TakeoffItem[], options: ImportContext) => void;
+  /** Active workspace pricing/rate settings so the AI can audit & override them from the sheet. */
+  currentRates?: Rates;
 }>) {
   const { t } = useTranslation();
   const [isDragging, setIsDragging] = useState(false);
@@ -112,7 +125,12 @@ export default function UploadStep({
     setErrors([]);
 
     try {
-      const result = await requestAiMapping(file);
+      const result = await requestAiMapping(
+        file,
+        null,
+        null,
+        currentRates ? { currentRates } : null,
+      );
       ai.recordUsage(result.usage);
       setAiNotice(
         t('product.aiAssist.appliedBody', {
@@ -130,6 +148,9 @@ export default function UploadStep({
           quoteMeta: result.quoteMeta,
           quoteSections: result.quoteSections,
           scopeItems: result.scopeItems,
+          ratesOverrides: result.ratesOverrides,
+          projectMeta: result.projectMeta,
+          settingsApplied: result.settingsApplied,
         });
       }
     } catch (err) {
@@ -240,6 +261,9 @@ export default function UploadStep({
     scopeItems,
     listedQuoteTotal,
     pricedColumnBasis,
+    ratesOverrides,
+    projectMeta,
+    settingsApplied,
     aiMappingData,
   }: {
     items?: TakeoffItem[];
@@ -252,6 +276,9 @@ export default function UploadStep({
     scopeItems?: ScopeItem[];
     listedQuoteTotal?: number;
     pricedColumnBasis?: 'unit' | 'line_total';
+    ratesOverrides?: Partial<Rates>;
+    projectMeta?: AiProjectMeta;
+    settingsApplied?: string[];
     aiMappingData?: AiAssistResult;
   }) => {
     setMappingModalData(null);
@@ -263,6 +290,9 @@ export default function UploadStep({
     const resolvedQuoteMeta = quoteMeta ?? mappingModalData?.quoteMeta;
     const resolvedQuoteSections = quoteSections ?? mappingModalData?.quoteSections;
     const resolvedScopeItems = scopeItems ?? mappingModalData?.scopeItems;
+    const resolvedRatesOverrides = ratesOverrides ?? aiMappingData?.ratesOverrides;
+    const resolvedProjectMeta = projectMeta ?? aiMappingData?.projectMeta;
+    const resolvedSettingsApplied = settingsApplied ?? aiMappingData?.settingsApplied;
     if (items && items.length > 0) {
       onItemsParsed(items, {
         detectedLaborMode,
@@ -296,6 +326,9 @@ export default function UploadStep({
         quoteMeta: resolvedQuoteMeta,
         quoteSections: resolvedQuoteSections,
         scopeItems: resolvedScopeItems,
+        ...(resolvedRatesOverrides ? { ratesOverrides: resolvedRatesOverrides } : {}),
+        ...(resolvedProjectMeta ? { projectMeta: resolvedProjectMeta } : {}),
+        ...(resolvedSettingsApplied ? { settingsApplied: resolvedSettingsApplied } : {}),
       });
     }
   };
@@ -308,16 +341,23 @@ export default function UploadStep({
     if (!currentUploadedFile) return null;
     try {
       const hasExplicitPick = explicitSheetChosen || explicitTableChosen;
+      const contextPayload =
+        hasExplicitPick || currentRates
+          ? {
+              ...(hasExplicitPick
+                ? {
+                    explicitSheetSelection: explicitSheetChosen,
+                    explicitTableSelection: explicitTableChosen,
+                  }
+                : {}),
+              ...(currentRates ? { currentRates } : {}),
+            }
+          : null;
       const result = await requestAiMapping(
         currentUploadedFile,
         explicitSheetChosen ? mappingModalData?.activeSheetName || null : null,
         explicitTableChosen ? mappingModalData?.activeTableId || null : null,
-        hasExplicitPick
-          ? {
-              explicitSheetSelection: explicitSheetChosen,
-              explicitTableSelection: explicitTableChosen,
-            }
-          : null,
+        contextPayload,
       );
       ai.recordUsage(result.usage);
       return result;

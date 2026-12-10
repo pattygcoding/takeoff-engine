@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Check, CopyPlus, Sparkles, Lock, SlidersHorizontal, Scale, ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/core/components/context/I18nContext';
 import { parseTakeoffFile, buildMappingModalDataFromItems, requestAiMapping } from '@/product/lib/csv';
+import { mergeAiRatesOverrides } from '@/product/lib/aiSettingsMerge';
 import { useAiAssist } from '@/product/lib/useAiAssist';
 import { DEFAULT_SCOPE_ITEMS, SCOPE_STATUS } from '@/product/lib/scope';
 import { formatCurrency } from '@/product/lib/calculations';
@@ -16,6 +17,7 @@ import type { ProjectAutosave } from '@/product/lib/useProjectAutosave';
 import type { TakeoffFileLike } from '@/product/lib/csv';
 import type {
   AiAssistResult,
+  AiProjectMeta,
   ColumnDefinition,
   ImportContext,
   MappingModalData,
@@ -174,6 +176,7 @@ export default function EditStep({
             sheetNames: importContext?.mappingData?.sheetNames,
             activeSheetName: mappingModalData?.activeSheetName,
             headerRowIndex: mappingModalData?.headerRowIndex,
+            currentRates: rates,
             ...(hasExplicitPick
               ? {
                   explicitSheetSelection: explicitSheetChosen,
@@ -181,12 +184,15 @@ export default function EditStep({
                 }
               : {}),
           }
-        : hasExplicitPick
-          ? {
-              explicitSheetSelection: explicitSheetChosen,
-              explicitTableSelection: explicitTableChosen,
-            }
-          : null;
+        : {
+            currentRates: rates,
+            ...(hasExplicitPick
+              ? {
+                  explicitSheetSelection: explicitSheetChosen,
+                  explicitTableSelection: explicitTableChosen,
+                }
+              : {}),
+          };
 
     if (!file && (!remapMatrix || remapMatrix.length === 0)) return null;
 
@@ -270,6 +276,9 @@ export default function EditStep({
     scopeItems,
     listedQuoteTotal,
     pricedColumnBasis,
+    ratesOverrides,
+    projectMeta,
+    settingsApplied,
     aiMappingData,
   }: {
     items?: TakeoffItem[];
@@ -280,6 +289,9 @@ export default function EditStep({
     scopeItems?: ScopeItem[];
     listedQuoteTotal?: number;
     pricedColumnBasis?: 'unit' | 'line_total';
+    ratesOverrides?: Partial<Rates>;
+    projectMeta?: AiProjectMeta;
+    settingsApplied?: string[];
     aiMappingData?: AiAssistResult;
   }) => {
     const prevModalData = mappingModalData;
@@ -292,12 +304,22 @@ export default function EditStep({
     }
     if (newItems && newItems.length > 0) {
       onItemsChange(newItems);
-      if (onRatesChange && (detectedLaborMode || (scopeItems && scopeItems.length > 0))) {
-        onRatesChange({
-          ...rates,
-          ...(detectedLaborMode ? { laborMode: detectedLaborMode } : {}),
-          ...(scopeItems && scopeItems.length > 0 ? { scopeItems } : {}),
-        });
+      const resolvedRatesOverrides = ratesOverrides ?? aiMappingData?.ratesOverrides;
+      const resolvedProjectMeta = projectMeta ?? aiMappingData?.projectMeta ?? importContext?.projectMeta;
+      const resolvedSettingsApplied = settingsApplied ?? aiMappingData?.settingsApplied;
+      const hasRateChanges = Boolean(
+        detectedLaborMode ||
+        (scopeItems && scopeItems.length > 0) ||
+        (resolvedRatesOverrides && Object.keys(resolvedRatesOverrides).length > 0),
+      );
+      if (onRatesChange && hasRateChanges) {
+        onRatesChange(
+          mergeAiRatesOverrides(rates, {
+            ratesOverrides: resolvedRatesOverrides,
+            detectedLaborMode,
+            scopeItems,
+          }),
+        );
       }
       if (onImportContextChange) {
         const resolvedQuoteMeta = quoteMeta ?? importContext?.quoteMeta;
@@ -309,6 +331,9 @@ export default function EditStep({
           quoteMeta: resolvedQuoteMeta,
           quoteSections: resolvedQuoteSections,
           scopeItems: resolvedScopeItems,
+          ...(resolvedRatesOverrides ? { ratesOverrides: resolvedRatesOverrides } : {}),
+          ...(resolvedProjectMeta ? { projectMeta: resolvedProjectMeta } : {}),
+          ...(resolvedSettingsApplied ? { settingsApplied: resolvedSettingsApplied } : {}),
           mappingData: {
             ...(importContext?.mappingData ?? prevModalData ?? {}),
             ...(aiMappingData

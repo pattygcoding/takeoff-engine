@@ -388,13 +388,18 @@ export default function ResultsStep({
   const [saveSuccessMsg, setSaveSuccessMsg] = useState('');
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
-  // Cover block of an imported client quote: prefills the project details and the documents below.
+  // Cover block / AI project metadata: prefills the project details and the documents below.
   const quoteMeta = importContext?.quoteMeta;
+  const projectMeta = importContext?.projectMeta;
   const [projectNameInput, setProjectNameInput] = useState(
-    currentProject?.name || quoteMeta?.projectAddress || quoteMeta?.documentTitle || '',
+    currentProject?.name || projectMeta?.projectName || quoteMeta?.projectAddress || quoteMeta?.documentTitle || '',
   );
-  const [clientNameInput, setClientNameInput] = useState(currentProject?.client_name || quoteMeta?.builder || '');
-  const [locationInput, setLocationInput] = useState(currentProject?.location || quoteMeta?.projectAddress || '');
+  const [clientNameInput, setClientNameInput] = useState(
+    currentProject?.client_name || projectMeta?.clientName || quoteMeta?.builder || '',
+  );
+  const [locationInput, setLocationInput] = useState(
+    currentProject?.location || projectMeta?.location || quoteMeta?.projectAddress || '',
+  );
 
   // Proposal Portal Sharing States
   const [isGeneratingShareLink, setIsGeneratingShareLink] = useState(false);

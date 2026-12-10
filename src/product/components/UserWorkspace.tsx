@@ -7,6 +7,7 @@ import ProjectDashboard from '@/product/components/ProjectDashboard';
 import { useAuth } from '@/core/components/context/AuthContext';
 import { useTranslation } from '@/core/components/context/I18nContext';
 import { DEFAULT_RATES } from '@/product/lib/calculations';
+import { mergeAiRatesOverrides } from '@/product/lib/aiSettingsMerge';
 import { useLocalStorageState } from '@/core/lib/shared/useLocalStorageState';
 import { projectsApi } from '@/product/lib/projects';
 import { isLocalDraftDirty, recordSavedFingerprint } from '@/product/lib/useProjectAutosave';
@@ -115,17 +116,20 @@ export default function UserWorkspace() {
       quoteMeta: options?.quoteMeta,
       quoteSections: options?.quoteSections,
       scopeItems: options?.scopeItems,
+      ratesOverrides: options?.ratesOverrides,
+      projectMeta: options?.projectMeta,
+      settingsApplied: options?.settingsApplied,
     });
 
-    // A sheet that states its own inclusions/exclusions replaces the generic default scope list;
-    // every other upload keeps the standard defaults.
-    setRates((prevRates) => ({
-      ...prevRates,
-      ...(options?.detectedLaborMode ? { laborMode: options.detectedLaborMode } : {}),
-      ...(Array.isArray(options?.scopeItems) && options.scopeItems.length > 0
-        ? { scopeItems: options.scopeItems }
-        : {}),
-    }));
+    // Apply AI full-authority rate/markup/crew/equipment/misc/scope overrides (or deterministic
+    // detected labor mode & sheet-derived scope items) onto the workspace rates.
+    setRates((prevRates) =>
+      mergeAiRatesOverrides(prevRates, {
+        ratesOverrides: options?.ratesOverrides,
+        detectedLaborMode: options?.detectedLaborMode,
+        scopeItems: options?.scopeItems,
+      }),
+    );
 
     navigate(`/${username}/edit`);
   };
@@ -183,7 +187,7 @@ export default function UserWorkspace() {
               </div>
             </div>
             <Stepper step={1} onStepClick={goToStep} hasItems={items.length > 0} />
-            <UploadStep onItemsParsed={handleItemsParsed} />
+            <UploadStep onItemsParsed={handleItemsParsed} currentRates={rates} />
           </>
         }
       />

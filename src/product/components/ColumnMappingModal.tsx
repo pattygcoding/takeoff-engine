@@ -13,9 +13,11 @@ import { useTranslation } from '@/core/components/context/I18nContext';
 import type {
   AiAssistResult,
   AiAssistUsage,
+  AiProjectMeta,
   ColumnDefinition,
   QuoteMetadata,
   QuoteSections,
+  Rates,
   ScopeItem,
   TakeoffItem,
 } from '@/types/models';
@@ -100,6 +102,9 @@ export default function ColumnMappingModal({
     scopeItems?: ScopeItem[];
     listedQuoteTotal?: number;
     pricedColumnBasis?: 'unit' | 'line_total';
+    ratesOverrides?: Partial<Rates>;
+    projectMeta?: AiProjectMeta;
+    settingsApplied?: string[];
     aiMappingData?: AiAssistResult;
   }) => void;
   onCancel: () => void;
@@ -122,9 +127,14 @@ export default function ColumnMappingModal({
   const [showPresetSaved, setShowPresetSaved] = useState(false);
   const [savedPresets, setSavedPresets] = useState(() => getSavedVendorPresets());
 
-  // AI fallback: rescues both columns and rows, and a human still confirms.
+  // AI fallback: rescues columns, rows, and full workspace settings, and a human still confirms.
   const [aiRunning, setAiRunning] = useState(false);
-  const [aiApplied, setAiApplied] = useState<{ confidence: number; notes: string; itemCount: number } | null>(null);
+  const [aiApplied, setAiApplied] = useState<{
+    confidence: number;
+    notes: string;
+    itemCount: number;
+    settingsApplied: string[];
+  } | null>(null);
   /** The full assist payload, kept so rescued items, columns, and quote metadata survive confirm. */
   const [aiResult, setAiResult] = useState<AiAssistResult | null>(null);
   /** Tracks whether the user manually altered any column select or preset after AI rescue ran. */
@@ -177,6 +187,7 @@ export default function ColumnMappingModal({
         confidence: result.confidence ?? 0,
         notes: result.notes || '',
         itemCount: result.itemCount ?? 0,
+        settingsApplied: Array.isArray(result.settingsApplied) ? result.settingsApplied : [],
       });
       setAiResult(result);
       if (result.usage) setAiUsageState(result.usage);
@@ -295,6 +306,9 @@ export default function ColumnMappingModal({
         scopeItems: aiResult.scopeItems,
         listedQuoteTotal: aiResult.listedQuoteTotal,
         pricedColumnBasis: aiResult.pricedColumnBasis,
+        ratesOverrides: aiResult.ratesOverrides,
+        projectMeta: aiResult.projectMeta,
+        settingsApplied: aiResult.settingsApplied,
         aiMappingData: aiResult,
       });
       return;
@@ -337,6 +351,9 @@ export default function ColumnMappingModal({
       scopeItems: aiResult?.scopeItems,
       listedQuoteTotal: aiResult?.listedQuoteTotal,
       pricedColumnBasis: aiResult?.pricedColumnBasis,
+      ratesOverrides: aiResult?.ratesOverrides,
+      projectMeta: aiResult?.projectMeta,
+      settingsApplied: aiResult?.settingsApplied,
       ...(aiResult ? { aiMappingData: { ...aiResult, headers: currentHeaders, rawRows: currentRawRows, mapping: mapping as Record<string, string> } } : {}),
     });
   };
@@ -499,6 +516,18 @@ export default function ColumnMappingModal({
                     : aiError}
               </p>
               {aiApplied?.notes && <p className="italic opacity-80">{aiApplied.notes}</p>}
+              {aiApplied && aiApplied.settingsApplied.length > 0 && (
+                <div className="pt-1 flex flex-wrap gap-1">
+                  {aiApplied.settingsApplied.map((change) => (
+                    <span
+                      key={change}
+                      className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-100/90 dark:bg-emerald-900/60 border border-emerald-300/70 dark:border-emerald-700/70 text-[11px] font-medium text-emerald-900 dark:text-emerald-100"
+                    >
+                      {change}
+                    </span>
+                  ))}
+                </div>
+              )}
               {aiApplied && (
                 <p className="font-medium">{t('product.aiAssist.reviewHint')}</p>
               )}

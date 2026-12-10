@@ -245,11 +245,18 @@ export interface AiAssistUsage {
   unlimited: boolean;
 }
 
+/** Project/client details extracted or inferred by the AI from the spreadsheet. */
+export interface AiProjectMeta {
+  projectName?: string;
+  clientName?: string;
+  location?: string;
+}
+
 /**
  * Result of `POST /api/takeoffs/ai-assist`.
  *
- * The AI only chooses the layout (header row + column mapping); the rows, items and column schema
- * below are produced by the same deterministic engine the manual mapping uses.
+ * The AI has full authority to choose the layout, rescue rows, and configure pricing/rate settings,
+ * scope boundaries, equipment rental parameters, column settings, and project metadata from the sheet.
  */
 export interface AiAssistResult extends TakeoffParseResult {
   aiApplied: true;
@@ -258,7 +265,7 @@ export interface AiAssistResult extends TakeoffParseResult {
   rawRows: Array<Record<string, string>>;
   mapping: Record<string, string>;
   matchConfidences: Record<string, number>;
-  /** The model's own confidence in its layout decision (0-1). */
+  /** The model's own confidence in its layout and settings decision (0-1). */
   confidence: number;
   notes: string;
   itemCount: number;
@@ -271,6 +278,12 @@ export interface AiAssistResult extends TakeoffParseResult {
   activeSheetName?: string;
   subTables?: Array<{ id: string; label: string }>;
   activeTableId?: string | null;
+  /** Full-authority workspace pricing/rate overrides derived from the spreadsheet. */
+  ratesOverrides?: Partial<Rates>;
+  /** Project name / client / location derived from the spreadsheet. */
+  projectMeta?: AiProjectMeta;
+  /** Human-readable audit chips of every setting the AI configured. */
+  settingsApplied?: string[];
 }
 
 /** A user row shown in the super-admin portal. */
@@ -414,6 +427,12 @@ export interface ImportContext {
   quoteSections?: QuoteSections;
   /** Inclusions & exclusions read from the imported sheet. */
   scopeItems?: ScopeItem[];
+  /** Pricing/rate overrides applied by AI full-authority import. */
+  ratesOverrides?: Partial<Rates>;
+  /** Project/client/location details derived by AI from the imported sheet. */
+  projectMeta?: AiProjectMeta;
+  /** Human-readable summary of workspace settings configured by AI. */
+  settingsApplied?: string[];
   [key: string]: unknown;
 }
 

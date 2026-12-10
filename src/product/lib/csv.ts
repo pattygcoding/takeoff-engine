@@ -182,6 +182,7 @@ export async function requestAiMapping(
     headerRowIndex?: number;
     explicitSheetSelection?: boolean;
     explicitTableSelection?: boolean;
+    currentRates?: Record<string, unknown> | null;
   } | null = null,
 ) {
   if (typeof file !== 'string' && file?.size && file.size > MAX_FILE_SIZE_BYTES) {

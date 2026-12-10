@@ -152,6 +152,7 @@ export const takeoffsApi = {
     sheetNames,
     activeSheetName,
     headerRowIndex,
+    currentRates,
   }: {
     fileContent?: string | null;
     fileBase64?: string | null;
@@ -165,6 +166,8 @@ export const takeoffsApi = {
     sheetNames?: string[];
     activeSheetName?: string;
     headerRowIndex?: number;
+    /** Active workspace pricing/rate settings so the AI can audit & override them from the sheet. */
+    currentRates?: Record<string, unknown> | null;
   }): Promise<AiAssistResult> {
     const res = await fetch(`${API_BASE_URL}/takeoffs/ai-assist`, {
       method: 'POST',
@@ -181,6 +184,7 @@ export const takeoffsApi = {
         sheetNames,
         activeSheetName,
         headerRowIndex,
+        currentRates,
       }),
     });
 

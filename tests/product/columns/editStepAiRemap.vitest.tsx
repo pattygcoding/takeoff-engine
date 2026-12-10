@@ -234,6 +234,8 @@ describe('Step 2 "Remap Using AI"', () => {
         columns: [{ key: 'system', label: 'System', type: 'text', field: 'system', source: 'canonical' }],
         quoteMeta: { documentTitle: 'PLUMBING QUOTE', builder: 'Hillcrest' },
         scopeItems: rescuedScope,
+        ratesOverrides: { overheadPct: 8, profitPct: 12, equipmentLumpSum: 0, laborHourlyRate: 90 },
+        projectMeta: { projectName: 'Hillcrest Site', clientName: 'Hillcrest' },
       }),
     );
 
@@ -264,11 +266,20 @@ describe('Step 2 "Remap Using AI"', () => {
 
     await waitFor(() => expect(onItemsChange).toHaveBeenCalledWith(rescuedItems));
     expect(onColumnsChange).toHaveBeenCalledTimes(1);
-    expect(onRatesChange).toHaveBeenCalledWith(expect.objectContaining({ scopeItems: rescuedScope }));
+    expect(onRatesChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scopeItems: rescuedScope,
+        overheadPct: 8,
+        profitPct: 12,
+        equipmentLumpSum: 0,
+        laborHourlyRate: 90,
+      }),
+    );
     expect(onImportContextChange).toHaveBeenCalledWith(
       expect.objectContaining({
         quoteMeta: { documentTitle: 'PLUMBING QUOTE', builder: 'Hillcrest' },
         scopeItems: rescuedScope,
+        projectMeta: { projectName: 'Hillcrest Site', clientName: 'Hillcrest' },
       }),
     );
   });

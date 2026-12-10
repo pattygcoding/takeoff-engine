@@ -182,6 +182,7 @@ export default function ProjectWorkspace({
   const draftName =
     customDraftName.trim() ||
     currentProject?.name ||
+    importContext?.projectMeta?.projectName ||
     importContext?.quoteMeta?.projectAddress ||
     importContext?.quoteMeta?.documentTitle ||
     importContext?.file?.name?.replace(/\.[^.]+$/, '') ||
