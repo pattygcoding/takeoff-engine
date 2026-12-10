@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   SCOPE_STATUS,
-  DEFAULT_SCOPE_ITEMS,
   formatScopeAddonImpact,
   formatScopeStatusLabel,
 } from '@/product/lib/scope';
@@ -37,7 +36,7 @@ function statusOptionClass(selected: boolean): string {
 }
 
 export default function ClientCounterOfferModal({
-  currentScope = DEFAULT_SCOPE_ITEMS,
+  currentScope = [],
   clientName = '',
   signerEmail = '',
   baseAmount = 0,
@@ -60,9 +59,7 @@ export default function ClientCounterOfferModal({
 }>) {
   const { t } = useTranslation();
   const [scopeList, setScopeList] = useState<ScopeItem[]>(() => {
-    const initialList = Array.isArray(currentScope) && currentScope.length > 0
-      ? currentScope
-      : DEFAULT_SCOPE_ITEMS;
+    const initialList = Array.isArray(currentScope) ? currentScope : [];
 
     return structuredClone(initialList).map((item: ScopeItem) => ({
       ...item,

@@ -12,7 +12,6 @@ import {
   DEFAULT_EQUIPMENT_CATALOG,
 } from '@/product/constants/calculations.constants';
 import { calculationsApi } from '@/product/lib/calculations';
-import { DEFAULT_SCOPE_ITEMS } from '@/product/lib/scope';
 import ScopeInclusionsModal from '@/product/components/ScopeInclusionsModal';
 import UpgradeModal from '@/core/components/billing/UpgradeModal';
 import type { ReactNode } from 'react';
@@ -1380,7 +1379,7 @@ export default function RatesDrawer({
 
         {showScopeModal && (
           <ScopeInclusionsModal
-            scopeItems={rates?.scopeItems || DEFAULT_SCOPE_ITEMS}
+            scopeItems={rates?.scopeItems ?? []}
             readOnly={readOnly}
             onSave={(newScopeItems) => onChange({ ...rates, scopeItems: newScopeItems })}
             onClose={() => setShowScopeModal(false)}

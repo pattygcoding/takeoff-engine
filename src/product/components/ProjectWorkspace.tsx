@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Check, CopyPlus, Lock, Pencil, X } from 'lucide-react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import BackToProjectsLink from './BackToProjectsLink';
 import Stepper from './Stepper';
 import EditStep from './EditStep';
 import ResultsStep from './ResultsStep';
@@ -291,22 +292,19 @@ export default function ProjectWorkspace({
   return (
     <>
       <div className="no-print bg-slate-50/80 dark:bg-slate-900/60 border-b border-slate-200/70 dark:border-slate-800/80">
-        <div className="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-          <Link
-            to={`/${username}`}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition"
-          >
-            {t('product.projectWorkspace.backToProjects')}
-          </Link>
+        <div className="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+            <BackToProjectsLink username={username || ''} />
 
-          <div className="flex flex-wrap items-center gap-2">
+            <span aria-hidden="true" className="hidden h-5 w-px bg-slate-200 sm:block dark:bg-slate-700" />
+
             {editingName && !isLocked ? (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   void commitProjectName();
                 }}
-                className="inline-flex items-center gap-1.5"
+                className="flex min-w-0 items-center gap-1.5"
               >
                 <input
                   type="text"
@@ -315,22 +313,22 @@ export default function ProjectWorkspace({
                   onChange={(e) => setNameDraft(e.target.value)}
                   maxLength={120}
                   aria-label={t('product.projectWorkspace.renameProjectLabel')}
-                  className="px-2.5 py-1 text-xs font-semibold rounded-lg border border-blue-400 dark:border-blue-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 w-48 sm:w-64"
+                  className="w-56 rounded-lg border border-blue-400 bg-white px-3 py-1.5 text-sm font-bold text-slate-900 shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-500 sm:w-80 dark:border-blue-600 dark:bg-slate-800 dark:text-slate-100"
                 />
                 <button
                   type="submit"
                   aria-label={t('product.projectWorkspace.saveProjectNameLabel')}
-                  className="p-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
+                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-blue-600 text-white shadow-xs transition hover:bg-blue-700"
                 >
-                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setEditingName(false)}
                   aria-label={t('core.common.cancel')}
-                  className="p-1 rounded-md text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-200 dark:hover:bg-slate-800"
                 >
-                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </form>
             ) : !isLocked ? (
@@ -338,20 +336,39 @@ export default function ProjectWorkspace({
                 type="button"
                 onClick={startEditingProjectName}
                 title={t('product.projectWorkspace.clickToRename')}
-                className="group inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-300 dark:hover:border-blue-600 px-2.5 py-1 rounded-lg transition cursor-pointer"
+                className="group flex min-w-0 cursor-pointer items-center gap-2 rounded-xl border border-transparent px-2 py-1 text-left transition hover:border-slate-200 hover:bg-white dark:hover:border-slate-700 dark:hover:bg-slate-800"
               >
-                <span className="truncate max-w-[220px] sm:max-w-[320px]">
-                  {currentProject?.name || draftName}
+                <span className="min-w-0">
+                  <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">
+                    {t('product.projectWorkspace.projectLabel', 'Project')}
+                  </span>
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="max-w-[200px] truncate text-sm font-bold tracking-tight text-slate-900 sm:max-w-[340px] sm:text-base dark:text-white">
+                      {currentProject?.name || draftName}
+                    </span>
+                    <Pencil
+                      className="h-3.5 w-3.5 shrink-0 text-slate-400 transition group-hover:text-blue-600 dark:group-hover:text-blue-400"
+                      aria-hidden="true"
+                    />
+                  </span>
                 </span>
-                <Pencil className="w-3 h-3 text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 shrink-0" aria-hidden="true" />
               </button>
             ) : (
-              currentProject?.name && (
-                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-200/70 dark:bg-slate-800 border border-slate-300/60 dark:border-slate-700 px-2.5 py-1 rounded-lg">
-                  {t('product.projectWorkspace.projectPrefix', { name: currentProject.name })}
+              <span className="flex min-w-0 items-center gap-2 px-2 py-1">
+                <span className="min-w-0">
+                  <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">
+                    {t('product.projectWorkspace.projectLabel', 'Project')}
+                  </span>
+                  <span className="block max-w-[220px] truncate text-sm font-bold tracking-tight text-slate-900 sm:max-w-[340px] sm:text-base dark:text-white">
+                    {currentProject?.name || draftName}
+                  </span>
                 </span>
-              )
+              </span>
             )}
+
+          </div>
+
+          <div className="ml-auto flex flex-wrap items-center gap-2">
 
             {currentProject?.status === 'awarded' && (
               <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/70 border border-emerald-300 dark:border-emerald-800 px-2.5 py-0.5 rounded-full flex items-center gap-1">

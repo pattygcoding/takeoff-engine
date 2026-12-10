@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Check, X, Save, RotateCcw, Info, Bath, Truck, ClipboardList, Package, Trash2, Scale } from 'lucide-react';
+import { Check, X, Save, Info, Bath, Truck, ClipboardList, Package, Trash2, Scale } from 'lucide-react';
 import {
   SCOPE_STATUS,
-  DEFAULT_SCOPE_ITEMS,
   getSavedScopePresets,
   saveScopePreset,
   deleteScopePreset,
@@ -32,7 +31,7 @@ function categoryChipClass(category: string): string {
 }
 
 export default function ScopeInclusionsModal({
-  scopeItems = DEFAULT_SCOPE_ITEMS,
+  scopeItems = [],
   onSave,
   onClose,
   readOnly = false,
@@ -51,11 +50,7 @@ export default function ScopeInclusionsModal({
 }>) {
   const { t } = useTranslation();
   const isPanel = variant === 'panel';
-  const [items, setItems] = useState<ScopeItem[]>(() => {
-    return Array.isArray(scopeItems) && scopeItems.length > 0
-      ? structuredClone(scopeItems)
-      : structuredClone(DEFAULT_SCOPE_ITEMS);
-  });
+  const [items, setItems] = useState<ScopeItem[]>(() => structuredClone(scopeItems));
 
   const [activeCategory, setActiveCategory] = useState('all'); // 'all' | 'fixtures' | 'site' | 'admin'
   const [newTitle, setNewTitle] = useState('');
@@ -76,11 +71,7 @@ export default function ScopeInclusionsModal({
   // Keep local items in sync if parent-provided scope data changes externally (panel stays mounted)
   useEffect(() => {
     if (isPanel) {
-      setItems(
-        Array.isArray(scopeItems) && scopeItems.length > 0
-          ? structuredClone(scopeItems)
-          : structuredClone(DEFAULT_SCOPE_ITEMS)
-      );
+      setItems(Array.isArray(scopeItems) ? structuredClone(scopeItems) : []);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scopeItems]);
@@ -174,13 +165,6 @@ export default function ScopeInclusionsModal({
     setTimeout(() => setPresetFeedback(''), 3000);
   };
 
-  const handleResetToDefault = () => {
-    applyItemChanges(() => structuredClone(DEFAULT_SCOPE_ITEMS));
-    setSelectedPresetId('');
-    setPresetFeedback(t('product.scopeModal.resetApplied', 'Reset to defaults.'));
-    setTimeout(() => setPresetFeedback(''), 3000);
-  };
-
   const filteredItems = activeCategory === 'all'
     ? items
     : items.filter((it) => it.category === activeCategory);
@@ -244,14 +228,6 @@ export default function ScopeInclusionsModal({
                   <X className="w-3 h-3 inline mr-1 -mt-0.5" />{t('core.common.delete')}
                 </button>
               )}
-
-              <button
-                type="button"
-                onClick={handleResetToDefault}
-                className="px-2.5 py-1.5 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-xl font-medium transition cursor-pointer"
-              >
-                <RotateCcw className="w-3 h-3 inline mr-1 -mt-0.5" />{t('product.scopeModal.btnResetDefault', 'Reset Defaults')}
-              </button>
             </div>
 
             <div className="flex items-center gap-2">
@@ -365,6 +341,24 @@ export default function ScopeInclusionsModal({
 
         {/* Scrollable Item List */}
         <div className={`space-y-2.5 my-2.5 pr-1 ${isPanel ? 'max-h-[26rem] overflow-y-auto' : 'flex-1 overflow-y-auto'}`}>
+          {filteredItems.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 px-4 py-8 text-center dark:border-slate-700 dark:bg-slate-800/40">
+              <Scale className="mx-auto h-6 w-6 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+              <p className="mt-2 text-xs font-bold text-slate-700 dark:text-slate-200">
+                {items.length === 0
+                  ? t('product.scopeModal.emptyTitle', 'No inclusions or exclusions yet')
+                  : t('product.scopeModal.emptyCategory', 'No items in this category')}
+              </p>
+              {items.length === 0 && (
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                  {t(
+                    'product.scopeModal.emptyHint',
+                    'Add one below, or let an AI import fill the scope boundaries from your sheet.',
+                  )}
+                </p>
+              )}
+            </div>
+          )}
           {filteredItems.map((item) => {
             const isIncluded = item.status === SCOPE_STATUS.INCLUDED;
             const isExcluded = item.status === SCOPE_STATUS.EXCLUDED;

@@ -11,6 +11,8 @@ const TRANSLATIONS: Record<string, string> = {
   'product.aiAssist.remapBtn': 'Remap Using AI',
   'product.aiAssist.remapHint': 'Let the AI re-read the original spreadsheet and remap the columns.',
   'product.aiAssist.remapNeedsUpload': 'Re-upload the spreadsheet to remap it with AI.',
+  'product.aiAssist.lockedTitle': 'AI remapping is unavailable',
+  'core.common.close': 'Close',
   'product.aiAssist.disabledOnDeployment': 'AI remapping is not enabled on this deployment.',
   'product.aiAssist.upgradeHint': 'Available on the Starter, Pro and Enterprise plans.',
   'product.aiAssist.quotaHint': 'You have used all {{max}} AI mapping assists this month.',
@@ -193,6 +195,42 @@ describe('Step 2 "Remap Using AI"', () => {
 
     await waitFor(() => expect(remapButton().disabled).toBe(true));
     expect(remapButton().getAttribute('title')).toBe('Re-upload the spreadsheet to remap it with AI.');
+  });
+
+  it('explains why it is locked when the disabled control is pressed', async () => {
+    vi.mocked(getAiAssistUsage).mockResolvedValue({ enabled: true, model: 'anthropic/claude-haiku-5.5', usage: FREE });
+    renderStep({ importContext: { file: { name: 'vendor.csv' }, mappingData: MAPPING_DATA } });
+
+    await waitFor(() => expect(remapButton().disabled).toBe(true));
+
+    // A disabled button swallows the click, so LockedHint's transparent catcher takes it instead.
+    fireEvent.click(screen.getByRole('button', { name: /AI remapping is unavailable/ }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toContain('AI remapping is unavailable');
+    expect(dialog.textContent).toContain('Available on the Starter, Pro and Enterprise plans.');
+    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
+  });
+
+  it('shows the same reason in a tooltip when the catcher takes keyboard focus', async () => {
+    vi.mocked(getAiAssistUsage).mockResolvedValue({ enabled: true, model: 'anthropic/claude-haiku-5.5', usage: FREE });
+    renderStep({ importContext: { file: { name: 'vendor.csv' }, mappingData: MAPPING_DATA } });
+
+    await waitFor(() => expect(remapButton().disabled).toBe(true));
+
+    fireEvent.focus(screen.getByRole('button', { name: /AI remapping is unavailable/ }));
+
+    const tooltip = await screen.findByRole('tooltip');
+    expect(tooltip.textContent).toContain('AI remapping is unavailable');
+    expect(tooltip.textContent).toContain('Available on the Starter, Pro and Enterprise plans.');
+  });
+
+  it('does not add a locked explanation once the AI remap is available', async () => {
+    vi.mocked(getAiAssistUsage).mockResolvedValue({ enabled: true, model: 'anthropic/claude-haiku-5.5', usage: STARTER });
+    renderStep({ importContext: { file: { name: 'vendor.csv' }, mappingData: MAPPING_DATA } });
+
+    await waitFor(() => expect(remapButton().disabled).toBe(false));
+    expect(screen.queryByRole('button', { name: /AI remapping is unavailable/ })).toBeNull();
   });
 
   it('runs the model as soon as the modal opens, without asking the user to map by hand', async () => {

@@ -52,9 +52,10 @@ vi.mock('@/core/components/context/ModalContext', () => ({
 import Stepper from '@/product/components/Stepper';
 import EditStep from '@/product/components/EditStep';
 import TakeoffGrid from '@/product/components/TakeoffGrid';
+import ScopeInclusionsModal from '@/product/components/ScopeInclusionsModal';
 import UploadStep from '@/product/components/UploadStep';
 import { DEFAULT_RATES } from '@/product/constants/calculations.constants';
-import type { Rates, TakeoffItem } from '@/types/models';
+import type { ColumnDefinition, Rates, TakeoffItem } from '@/types/models';
 
 const MULTI_SYSTEM_ITEMS: TakeoffItem[] = [
   { id: '1', system: 'Sanitary', description: 'PVC Sewer Pipe', sizeSpec: '8"', quantity: 120, unit: 'LF' },
@@ -184,6 +185,166 @@ describe('Steps 1–3 workflow UX improvements', () => {
       const afterAdd = onChange.mock.calls[1][0] as TakeoffItem[];
       expect(afterAdd).toHaveLength(5);
       expect(afterAdd[4].system).toBe('Storm');
+    });
+
+    it('offers the full system catalog and turns typed text into a new category', () => {
+      const onChange = vi.fn();
+      render(
+        <TakeoffGrid
+          items={MULTI_SYSTEM_ITEMS}
+          onChange={onChange}
+          rates={DEFAULT_RATES as unknown as Rates}
+        />,
+      );
+
+      // Rows 1 and 3 both start as Sanitary; the first one is the editor under test.
+      const systemInput = screen.getAllByDisplayValue('Sanitary')[0];
+      fireEvent.click(systemInput);
+
+      // The picker is no longer limited to the four historical defaults.
+      expect(screen.getByRole('option', { name: 'Earthwork' })).toBeTruthy();
+      expect(screen.getByRole('option', { name: 'Fire Protection' })).toBeTruthy();
+      expect(screen.getByRole('option', { name: 'Irrigation' })).toBeTruthy();
+      // Systems already on the takeoff stay selectable.
+      expect(screen.getByRole('option', { name: 'Storm' })).toBeTruthy();
+
+      fireEvent.change(systemInput, { target: { value: 'Marine Works' } });
+      expect(
+        screen.getByRole('option', { name: /product\.takeoffGrid\.systemCreateOption:Marine Works/ }),
+      ).toBeTruthy();
+      fireEvent.keyDown(systemInput, { key: 'Enter' });
+
+      const updated = onChange.mock.calls.at(-1)?.[0] as TakeoffItem[];
+      expect(updated.find((item) => item.id === '1')?.system).toBe('Marine Works');
+    });
+
+    it('lists AI-assigned systems that are not in the common catalog', () => {
+      render(
+        <TakeoffGrid
+          items={[{ id: 'ai-1', system: 'Site Electrical', description: 'Temp power', quantity: 1, unit: 'EA' }]}
+          onChange={vi.fn()}
+          rates={DEFAULT_RATES as unknown as Rates}
+        />,
+      );
+
+      fireEvent.click(screen.getByDisplayValue('Site Electrical'));
+
+      expect(screen.getByRole('option', { name: 'Site Electrical' })).toBeTruthy();
+    });
+
+    it('renders equipment rentals in their own grid below the takeoff rows', () => {
+      const equipmentItem = {
+        id: 'eq-1',
+        system: 'Equipment & Mobilization',
+        description: 'Mini-Excavator Rental',
+        quantity: 1,
+        unit: 'WK',
+        isEquipment: true,
+      } as TakeoffItem;
+
+      render(
+        <TakeoffGrid
+          items={[...MULTI_SYSTEM_ITEMS, equipmentItem]}
+          onChange={vi.fn()}
+          rates={DEFAULT_RATES as unknown as Rates}
+        />,
+      );
+
+      const tables = document.querySelectorAll('table');
+      expect(tables).toHaveLength(2);
+      // The takeoff grid keeps only the takeoff rows; the rental lives in the second grid.
+      expect(tables[0].textContent).not.toContain('Mini-Excavator Rental');
+      expect(screen.getByDisplayValue('Mini-Excavator Rental').closest('table')).toBe(tables[1]);
+      expect(screen.getByText('product.takeoffGrid.equipmentGridTitle')).toBeTruthy();
+    });
+
+    it('keeps the equipment grid visible with an empty state when no rentals exist', () => {
+      render(
+        <TakeoffGrid
+          items={MULTI_SYSTEM_ITEMS}
+          onChange={vi.fn()}
+          rates={DEFAULT_RATES as unknown as Rates}
+        />,
+      );
+
+      expect(document.querySelectorAll('table')).toHaveLength(2);
+      expect(screen.getByText('product.takeoffGrid.equipmentGridEmpty')).toBeTruthy();
+    });
+
+    it('keeps rental-only columns out of the takeoff grid', () => {
+      const equipmentItem = {
+        id: 'eq-1',
+        system: 'Equipment & Mobilization',
+        description: 'Mini-Excavator Rental',
+        quantity: 1,
+        unit: 'WK',
+        isEquipment: true,
+      } as TakeoffItem;
+      const rentalColumns = [
+        { key: 'associated_scope', label: 'Associated Scope', type: 'text', source: 'imported' },
+        { key: 'equipment_ownership', label: 'Equipment Ownership', type: 'text', source: 'imported' },
+        { key: 'equipment_standby_days', label: 'Standby Days', type: 'number', source: 'imported' },
+      ] as ColumnDefinition[];
+
+      render(
+        <TakeoffGrid
+          items={[...MULTI_SYSTEM_ITEMS, equipmentItem]}
+          onChange={vi.fn()}
+          rates={DEFAULT_RATES as unknown as Rates}
+          columns={rentalColumns}
+          onColumnsChange={vi.fn()}
+        />,
+      );
+
+      const [takeoffTable, equipmentTable] = document.querySelectorAll('table');
+      expect(takeoffTable.textContent).not.toContain('Associated Scope');
+      expect(takeoffTable.textContent).not.toContain('Equipment Ownership');
+      expect(takeoffTable.textContent).not.toContain('Standby Days');
+      expect(equipmentTable.textContent).toContain('Associated Scope');
+      expect(equipmentTable.textContent).toContain('Equipment Ownership');
+      expect(equipmentTable.textContent).toContain('Standby Days');
+    });
+  });
+
+  describe('Scope boundaries start empty', () => {
+    function renderEdit(rates: Rates) {
+      render(
+        <EditStep
+          items={[]}
+          onItemsChange={vi.fn()}
+          rates={rates}
+          onRatesChange={vi.fn()}
+          onCalculate={vi.fn()}
+        />,
+      );
+    }
+
+    it('shows no inclusions or exclusions on a fresh takeoff and points at AI imports', () => {
+      renderEdit(DEFAULT_RATES as unknown as Rates);
+
+      expect(screen.getByText('product.editStep.scopeEmptyHint')).toBeTruthy();
+      expect(screen.queryByText(/product\.scopeModal\.includedCount/)).toBeNull();
+      expect(screen.queryByText(/product\.scopeModal\.excludedCount/)).toBeNull();
+    });
+
+    it('shows the counts once scope items arrive from an import', () => {
+      renderEdit({
+        ...DEFAULT_RATES,
+        scopeItems: [
+          { id: 'sc-1', title: 'Water service', status: 'included', category: 'site' },
+          { id: 'sc-2', title: 'Fixtures', status: 'excluded', category: 'fixtures' },
+        ],
+      } as unknown as Rates);
+
+      expect(screen.getByText('product.scopeModal.includedCount:1')).toBeTruthy();
+      expect(screen.getByText('product.scopeModal.excludedCount:1')).toBeTruthy();
+    });
+
+    it('opens the scope editor empty instead of seeding default trade boundaries', () => {
+      render(<ScopeInclusionsModal scopeItems={[]} onSave={vi.fn()} onClose={vi.fn()} />);
+
+      expect(screen.getByText('product.scopeModal.emptyTitle')).toBeTruthy();
+      expect(screen.getByText('product.scopeModal.emptyHint')).toBeTruthy();
     });
   });
 });

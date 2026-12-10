@@ -21,6 +21,27 @@
   --color-slate-950: #0b0f19;
 }
 
+/* Magic UI's shine-border animation (see core/components/shared/ShineBorder.tsx): a radial
+   highlight sweeps around the AI import panel's border. `motion-safe:animate-shine` keeps the
+   frame static for visitors who prefer reduced motion. */
+@theme {
+  --animate-shine: shine var(--shine-duration, 14s) infinite linear;
+
+  @keyframes shine {
+    0% {
+      background-position: 0% 0%;
+    }
+
+    50% {
+      background-position: 100% 100%;
+    }
+
+    100% {
+      background-position: 0% 0%;
+    }
+  }
+}
+
 html {
   font-family: var(--app-font);
 }

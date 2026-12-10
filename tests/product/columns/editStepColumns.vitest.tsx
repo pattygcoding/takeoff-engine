@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
 vi.mock('@/core/components/context/I18nContext', () => ({
   useTranslation: () => ({ t: (key: string) => key, language: 'en' }),
@@ -88,7 +88,9 @@ describe('EditStep column schema wiring', () => {
   it('renders the passthrough column and its value in the takeoff grid', () => {
     renderStep();
 
-    expect(screen.getByText('PO Number')).toBeTruthy();
+    // The equipment grid repeats the column labels; assert against the takeoff grid only.
+    const takeoffTable = document.querySelectorAll('table')[0];
+    expect(within(takeoffTable as HTMLElement).getByText('PO Number')).toBeTruthy();
     expect((screen.getByLabelText('PO Number') as HTMLInputElement).value).toBe('PO-1');
   });
 
@@ -120,6 +122,7 @@ describe('EditStep column schema wiring', () => {
     expect(screen.queryByRole('button', { name: 'product.takeoffGrid.columns.addButton' })).toBeNull();
     expect(screen.queryByLabelText('product.takeoffGrid.columns.menuTitle')).toBeNull();
     // The imported data is still visible for a locked project.
-    expect(screen.getByText('PO Number')).toBeTruthy();
+    const takeoffTable = document.querySelectorAll('table')[0];
+    expect(within(takeoffTable as HTMLElement).getByText('PO Number')).toBeTruthy();
   });
 });

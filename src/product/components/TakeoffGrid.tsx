@@ -37,6 +37,9 @@ import {
   DEFAULT_EQUIPMENT_CATALOG,
   DEFAULT_LABOR_ROLES,
 } from '@/product/constants/calculations.constants';
+import { COMMON_SYSTEMS } from '@/product/constants/systemCatalog.constants';
+import { EQUIPMENT_ONLY_COLUMN_KEYS } from '@/product/constants/csv.constants';
+import SystemCombobox from './SystemCombobox';
 import type {
   ColumnDefinition,
   ColumnPreset,
@@ -47,7 +50,6 @@ import type {
   TakeoffItem,
 } from '@/types/models';
 
-const DEFAULT_SYSTEMS = ['Sanitary', 'Storm', 'Domestic Water', 'Equipment & Mobilization'];
 const DEFAULT_UNITS = ['LF', 'EA', 'SF', 'CY', 'SY', 'TON', 'LS', 'HR'];
 /** Width a drag-resize starts from when the column has no width and the header cannot be measured. */
 const FALLBACK_COLUMN_WIDTH = 160;
@@ -174,6 +176,23 @@ export default function TakeoffGrid({
   // rebuilt locally so their labels follow the active language and their types stay engine-bound.
   const orderedColumns = useMemo(() => mergeColumns(columns, resolveColumnLabel), [columns, resolveColumnLabel]);
   const shownColumns = useMemo(() => visibleColumns(orderedColumns), [orderedColumns]);
+
+  // Rental-only fields live in the equipment grid below; a takeoff row must not show ownership,
+  // standby rates or damage waivers.
+  const mainColumns = useMemo(
+    () => shownColumns.filter((column) => !EQUIPMENT_ONLY_COLUMN_KEYS.has(column.key)),
+    [shownColumns],
+  );
+
+  // Rentals have no trench depth or labor role (the row renderer already pins both to N/A), so the
+  // dedicated equipment grid drops those columns instead of showing dead cells.
+  const equipmentColumns = useMemo(
+    () =>
+      shownColumns.filter(
+        (column) => column.key !== 'avg_depth_ft' && column.key !== 'labor_role',
+      ),
+    [shownColumns],
+  );
   const hiddenColumnList = useMemo(() => hiddenColumns(orderedColumns), [orderedColumns]);
   const customColumns = useMemo(() => customColumnsOf(orderedColumns), [orderedColumns]);
   /** In-flight drag-resize: the width previews live and is committed on release. */
@@ -278,6 +297,11 @@ export default function TakeoffGrid({
 
   const isFiltered = activeSystemFilter !== 'all' || searchQuery.trim().length > 0;
 
+  // Equipment rentals render in their own grid immediately below the takeoff rows; both lists honour
+  // the same system/search filters so the two grids always describe the same slice of the takeoff.
+  const mainItems = useMemo(() => filteredItems.filter((item) => !item.isEquipment), [filteredItems]);
+  const equipmentItems = useMemo(() => filteredItems.filter((item) => item.isEquipment), [filteredItems]);
+
   const handleToggleSelectAll = () => {
     if (filteredItems.length > 0 && filteredItems.every((it) => selectedItemIds.has(it.id))) {
       const next = new Set(selectedItemIds);
@@ -322,14 +346,26 @@ export default function TakeoffGrid({
     }
   };
 
-  // Dynamically compute system and unit options from items plus defaults so imported custom trades are always selectable
-  const systemOptions = useMemo(() => {
-    const set = new Set(DEFAULT_SYSTEMS);
+  // Systems already on the takeoff (imported, AI-assigned, or typed by the estimator) lead the
+  // picker; the common catalog follows so a row can always be filed under a new trade.
+  const systemUsage = useMemo(() => {
+    const used = new Set<string>();
     items.forEach((it) => {
-      if (it.system?.trim()) set.add(it.system.trim());
+      if (it.system?.trim()) used.add(it.system.trim());
     });
-    return Array.from(set);
+    return Array.from(used);
   }, [items]);
+
+  const systemOptions = useMemo(
+    () => Array.from(new Set([...COMMON_SYSTEMS, ...systemUsage])),
+    [systemUsage],
+  );
+
+  /** The equipment modal also lets a rental be filed under the project-wide bucket. */
+  const associatedScopeOptions = useMemo(
+    () => ['General / Project-Wide', ...systemOptions],
+    [systemOptions],
+  );
 
   const unitOptions = useMemo(() => {
     const set = new Set(DEFAULT_UNITS);
@@ -557,6 +593,12 @@ export default function TakeoffGrid({
     updateItem(item.id, field, e.target.value);
   };
 
+  /** Commits a picked or typed system to the row; the combobox owns the free-text entry. */
+  const systemField = (item: TakeoffItem) => (next: string) => {
+    if (readOnly) return;
+    updateItem(item.id, 'system', next);
+  };
+
   /** Writes one passthrough cell, coercing the raw input to the column's declared value kind. */
   const customFieldHandler =
     (item: TakeoffItem, column: ColumnDefinition) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -757,6 +799,244 @@ export default function TakeoffGrid({
    */
   const cellAriaLabel = (label: string, item: TakeoffItem) =>
     `${label}: ${item.description || item.system || t('product.takeoffGrid.lineItem', 'line item')}`;
+
+  /** One body row, shared by the takeoff grid and the equipment grid. */
+  const renderRow = (item: TakeoffItem, columns: ColumnDefinition[] = mainColumns): ReactNode => {
+    const matchedRole = item.laborRoleId ? laborRoles.find((r) => r.id === item.laborRoleId) : null;
+    const itemHourlyRate = matchedRole ? (matchedRole.hourlyRate ?? hourlyRate) : hourlyRate;
+    const itemRoleTitle = matchedRole ? matchedRole.title : 'Project Base Rate';
+
+    /**
+     * The cell for one visible column.
+     *
+     * Canonical keys keep their dedicated editors; every other key is a passthrough cell.
+     * Rendering the body from the schema is what lets a column be moved, resized or hidden
+     * without touching the data behind it.
+     */
+    const cellFor = (column: ColumnDefinition): ReactNode => {
+      switch (column.key) {
+        case 'system':
+          return (
+            <SystemCombobox
+              value={item.system ?? ''}
+              options={systemOptions}
+              usedOptions={systemUsage}
+              onChange={systemField(item)}
+              disabled={readOnly}
+              ariaLabel={cellAriaLabel(t('product.takeoffGrid.system'), item)}
+            />
+          );
+        case 'item_description':
+          return (
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {item.isEquipment && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
+                  <Truck className="w-2.5 h-2.5" /> {t('product.takeoffGrid.equipmentBadge', 'Equipment Rental')}
+                </span>
+              )}
+              <input
+                value={item.description ?? ''}
+                onChange={textField(item, 'description')}
+                disabled={readOnly}
+                aria-label={cellAriaLabel(t('product.takeoffGrid.description'), item)}
+                className="flex-1 bg-transparent outline-none min-w-[120px] disabled:opacity-80 disabled:cursor-not-allowed dark:text-white font-medium"
+              />
+              {item.hasMissingScope && (
+                <span
+                  className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700"
+                  title={t('product.takeoffGrid.missingScopeTooltip', 'Scope requires field verification / pricing review')}
+                >
+                  <AlertTriangle className="w-2.5 h-2.5 inline mr-1 -mt-0.5" />{item.missingScopeReason || t('product.takeoffGrid.missingScopeBadge', 'Missing Scope')}
+                </span>
+              )}
+            </div>
+          );
+        case 'size_spec':
+          return (
+            <input
+              value={item.sizeSpec ?? ''}
+              onChange={textField(item, 'sizeSpec')}
+              disabled={readOnly}
+              aria-label={cellAriaLabel(t('product.takeoffGrid.sizeSpec'), item)}
+              className="w-full bg-transparent outline-none min-w-[120px] disabled:opacity-80 disabled:cursor-not-allowed dark:text-white"
+            />
+          );
+        case 'quantity':
+          return (
+            <input
+              type="number"
+              value={item.quantity ?? ''}
+              onChange={numberField(item, 'quantity')}
+              disabled={readOnly}
+              aria-label={cellAriaLabel(t('product.takeoffGrid.quantity'), item)}
+              className={quantityInputClass(item)}
+            />
+          );
+        case 'unit':
+          return (
+            <select
+              value={item.unit ?? ''}
+              onChange={textField(item, 'unit')}
+              disabled={readOnly}
+              aria-label={cellAriaLabel(t('product.takeoffGrid.unit'), item)}
+              className="w-full bg-transparent outline-none disabled:opacity-80 disabled:cursor-not-allowed font-mono text-xs dark:text-white"
+            >
+              {unitOptions.map((u) => (
+                <option key={u} value={u} className="dark:bg-slate-900 dark:text-white">
+                  {u}
+                </option>
+              ))}
+            </select>
+          );
+        case 'avg_depth_ft':
+          return (
+            <input
+              type="number"
+              value={item.avgDepthFt ?? ''}
+              onChange={numberField(item, 'avgDepthFt')}
+              aria-label={cellAriaLabel(t('product.takeoffGrid.avgDepth'), item)}
+              className="w-16 bg-transparent outline-none text-right disabled:opacity-80 disabled:cursor-not-allowed dark:text-white"
+              disabled={readOnly || item.unit !== 'LF' || item.isEquipment}
+            />
+          );
+        case 'labor_role':
+          return item.isEquipment ? (
+            <span className="text-xs text-slate-400 dark:text-slate-500 italic">
+              {t('product.takeoffGrid.equipmentNoLabor', 'N/A (Machinery)')}
+            </span>
+          ) : (
+            <select
+              value={item.laborRoleId || ''}
+              onChange={(e) => updateItem(item.id, 'laborRoleId', e.target.value || null)}
+              disabled={readOnly}
+              aria-label={cellAriaLabel(t('product.takeoffGrid.laborRoleCol', 'Labor Role'), item)}
+              className="w-full bg-transparent outline-none text-xs text-slate-700 dark:text-slate-300 font-medium disabled:opacity-80 disabled:cursor-not-allowed"
+              title={t('product.takeoffGrid.assignedLaborRoleTooltip', { role: itemRoleTitle, rate: itemHourlyRate })}
+            >
+              <option value="" className="dark:bg-slate-900 dark:text-white">
+                {t('product.takeoffGrid.defaultRoleOption', { rate: hourlyRate, defaultValue: `Default ($${hourlyRate}/hr)` })}
+              </option>
+              {laborRoles.map((role) => (
+                <option key={role.id} value={role.id} className="dark:bg-slate-900 dark:text-white">
+                  {role.title} (${role.hourlyRate}/hr)
+                </option>
+              ))}
+            </select>
+          );
+        case 'material_cost_per_unit':
+          return item.isEquipment ? (
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              ${toNumberOr(item.equipmentCost, 0).toLocaleString()}
+            </span>
+          ) : (
+            <input
+              type="number"
+              step="any"
+              value={item.materialCostPerUnit ?? ''}
+              onChange={numberField(item, 'materialCostPerUnit')}
+              disabled={readOnly}
+              aria-label={cellAriaLabel(t('product.takeoffGrid.materialCostPerUnit'), item)}
+              className="w-20 bg-transparent outline-none text-right disabled:opacity-80 disabled:cursor-not-allowed dark:text-white"
+            />
+          );
+        case 'labor':
+          return item.isEquipment ? (
+            <span className="text-xs text-slate-400 dark:text-slate-500 italic">
+              {t('product.takeoffGrid.equipmentIncludedFee', 'Rental/Delivery')}
+            </span>
+          ) : (
+            <input
+              type="number"
+              step="any"
+              value={laborCellValue(item, laborInputMode, itemHourlyRate)}
+              onChange={laborCellHandler(item, laborInputMode, numberField, laborCostField)}
+              disabled={readOnly}
+              aria-label={cellAriaLabel(
+                laborInputMode === 'hours'
+                  ? t('product.takeoffGrid.laborHoursPerUnit')
+                  : t('product.takeoffGrid.laborUnitCost'),
+                item,
+              )}
+              className="w-20 bg-transparent outline-none text-right disabled:opacity-80 disabled:cursor-not-allowed dark:text-white"
+            />
+          );
+        default: {
+          const value = getCustomFieldValue(item, column.key);
+          const numeric = isNumericColumnType(column.type);
+          return column.type === 'boolean' ? (
+            <input
+              type="checkbox"
+              checked={value === true || /^(y|yes|true|t|1)$/i.test(String(value ?? ''))}
+              onChange={customFieldHandler(item, column)}
+              disabled={readOnly}
+              className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500"
+              aria-label={column.label}
+            />
+          ) : (
+            <input
+              type={numeric ? 'number' : 'text'}
+              step="any"
+              value={value === null || value === undefined ? '' : String(value)}
+              onChange={customFieldHandler(item, column)}
+              disabled={readOnly}
+              aria-label={column.label}
+              className={`bg-transparent outline-none disabled:opacity-80 disabled:cursor-not-allowed dark:text-white ${
+                numeric ? 'w-24 text-right font-mono text-xs' : 'w-full min-w-[100px] text-xs'
+              }`}
+            />
+          );
+        }
+      }
+    };
+
+    return (
+      <tr
+        key={item.id}
+        className={takeoffRowClass(item, selectedItemIds.has(item.id))}
+      >
+        {!readOnly && (
+          <td className="px-3 py-2 text-center w-8">
+            <input
+              type="checkbox"
+              checked={selectedItemIds.has(item.id)}
+              onChange={() => handleToggleSelectItem(item.id)}
+              className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500"
+              aria-label={cellAriaLabel(t('product.takeoffGrid.selectRow', 'Select line item'), item)}
+            />
+          </td>
+        )}
+        {columns.map((column) => (
+          <Td
+            key={column.key}
+            align={isNumericColumnType(column.type) ? 'right' : 'left'}
+            width={column.width ?? null}
+          >
+            {cellFor(column)}
+          </Td>
+        ))}
+        <Td>
+          {!readOnly && (
+            <button
+              type="button"
+              onClick={() => removeItem(item.id)}
+              className="text-slate-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
+              title={t('product.takeoffGrid.deleteRow')}
+              aria-label={t('product.takeoffGrid.deleteRow')}
+            >
+              <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.5}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+            </button>
+          )}
+        </Td>
+      </tr>
+    );
+  };
 
   return (
     <div className="space-y-3">
@@ -1113,7 +1393,7 @@ export default function TakeoffGrid({
                   />
                 </th>
               )}
-              {shownColumns.map((column) => {
+              {mainColumns.map((column) => {
                 const numeric = isNumericColumnType(column.type);
                 // A drag in progress previews live; the committed width is what the schema holds.
                 const width =
@@ -1314,10 +1594,10 @@ export default function TakeoffGrid({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-800 dark:text-slate-200">
-            {isFiltered && filteredItems.length === 0 && (
+            {isFiltered && mainItems.length === 0 && (
               <tr>
                 <td
-                  colSpan={shownColumns.length + (readOnly ? 1 : 2)}
+                  colSpan={mainColumns.length + (readOnly ? 1 : 2)}
                   className="px-4 py-8 text-center text-xs text-slate-500 dark:text-slate-400"
                 >
                   <span>{t('product.takeoffGrid.noMatchingItems')}</span>{' '}
@@ -1334,247 +1614,7 @@ export default function TakeoffGrid({
                 </td>
               </tr>
             )}
-            {filteredItems.map((item) => {
-              const matchedRole = item.laborRoleId ? laborRoles.find((r) => r.id === item.laborRoleId) : null;
-              const itemHourlyRate = matchedRole ? (matchedRole.hourlyRate ?? hourlyRate) : hourlyRate;
-              const itemRoleTitle = matchedRole ? matchedRole.title : 'Project Base Rate';
-
-              /**
-               * The cell for one visible column.
-               *
-               * Canonical keys keep their dedicated editors; every other key is a passthrough cell.
-               * Rendering the body from the schema is what lets a column be moved, resized or hidden
-               * without touching the data behind it.
-               */
-              const cellFor = (column: ColumnDefinition): ReactNode => {
-                switch (column.key) {
-                  case 'system':
-                    return (
-                      <select
-                        value={item.system ?? ''}
-                        onChange={textField(item, 'system')}
-                        disabled={readOnly}
-                        aria-label={cellAriaLabel(t('product.takeoffGrid.system'), item)}
-                        className="w-full bg-transparent outline-none text-slate-700 dark:text-slate-300 disabled:opacity-80 disabled:cursor-not-allowed font-medium text-xs"
-                      >
-                        {systemOptions.map((s) => (
-                          <option key={s} value={s} className="dark:bg-slate-900 dark:text-white">
-                            {s}
-                          </option>
-                        ))}
-                      </select>
-                    );
-                  case 'item_description':
-                    return (
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        {item.isEquipment && (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
-                            <Truck className="w-2.5 h-2.5" /> {t('product.takeoffGrid.equipmentBadge', 'Equipment Rental')}
-                          </span>
-                        )}
-                        <input
-                          value={item.description ?? ''}
-                          onChange={textField(item, 'description')}
-                          disabled={readOnly}
-                          aria-label={cellAriaLabel(t('product.takeoffGrid.description'), item)}
-                          className="flex-1 bg-transparent outline-none min-w-[120px] disabled:opacity-80 disabled:cursor-not-allowed dark:text-white font-medium"
-                        />
-                        {item.hasMissingScope && (
-                          <span
-                            className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700"
-                            title={t('product.takeoffGrid.missingScopeTooltip', 'Scope requires field verification / pricing review')}
-                          >
-                            <AlertTriangle className="w-2.5 h-2.5 inline mr-1 -mt-0.5" />{item.missingScopeReason || t('product.takeoffGrid.missingScopeBadge', 'Missing Scope')}
-                          </span>
-                        )}
-                      </div>
-                    );
-                  case 'size_spec':
-                    return (
-                      <input
-                        value={item.sizeSpec ?? ''}
-                        onChange={textField(item, 'sizeSpec')}
-                        disabled={readOnly}
-                        aria-label={cellAriaLabel(t('product.takeoffGrid.sizeSpec'), item)}
-                        className="w-full bg-transparent outline-none min-w-[120px] disabled:opacity-80 disabled:cursor-not-allowed dark:text-white"
-                      />
-                    );
-                  case 'quantity':
-                    return (
-                      <input
-                        type="number"
-                        value={item.quantity ?? ''}
-                        onChange={numberField(item, 'quantity')}
-                        disabled={readOnly}
-                        aria-label={cellAriaLabel(t('product.takeoffGrid.quantity'), item)}
-                        className={quantityInputClass(item)}
-                      />
-                    );
-                  case 'unit':
-                    return (
-                      <select
-                        value={item.unit ?? ''}
-                        onChange={textField(item, 'unit')}
-                        disabled={readOnly}
-                        aria-label={cellAriaLabel(t('product.takeoffGrid.unit'), item)}
-                        className="w-full bg-transparent outline-none disabled:opacity-80 disabled:cursor-not-allowed font-mono text-xs dark:text-white"
-                      >
-                        {unitOptions.map((u) => (
-                          <option key={u} value={u} className="dark:bg-slate-900 dark:text-white">
-                            {u}
-                          </option>
-                        ))}
-                      </select>
-                    );
-                  case 'avg_depth_ft':
-                    return (
-                      <input
-                        type="number"
-                        value={item.avgDepthFt ?? ''}
-                        onChange={numberField(item, 'avgDepthFt')}
-                        aria-label={cellAriaLabel(t('product.takeoffGrid.avgDepth'), item)}
-                        className="w-16 bg-transparent outline-none text-right disabled:opacity-80 disabled:cursor-not-allowed dark:text-white"
-                        disabled={readOnly || item.unit !== 'LF' || item.isEquipment}
-                      />
-                    );
-                  case 'labor_role':
-                    return item.isEquipment ? (
-                      <span className="text-xs text-slate-400 dark:text-slate-500 italic">
-                        {t('product.takeoffGrid.equipmentNoLabor', 'N/A (Machinery)')}
-                      </span>
-                    ) : (
-                      <select
-                        value={item.laborRoleId || ''}
-                        onChange={(e) => updateItem(item.id, 'laborRoleId', e.target.value || null)}
-                        disabled={readOnly}
-                        aria-label={cellAriaLabel(t('product.takeoffGrid.laborRoleCol', 'Labor Role'), item)}
-                        className="w-full bg-transparent outline-none text-xs text-slate-700 dark:text-slate-300 font-medium disabled:opacity-80 disabled:cursor-not-allowed"
-                        title={t('product.takeoffGrid.assignedLaborRoleTooltip', { role: itemRoleTitle, rate: itemHourlyRate })}
-                      >
-                        <option value="" className="dark:bg-slate-900 dark:text-white">
-                          {t('product.takeoffGrid.defaultRoleOption', { rate: hourlyRate, defaultValue: `Default ($${hourlyRate}/hr)` })}
-                        </option>
-                        {laborRoles.map((role) => (
-                          <option key={role.id} value={role.id} className="dark:bg-slate-900 dark:text-white">
-                            {role.title} (${role.hourlyRate}/hr)
-                          </option>
-                        ))}
-                      </select>
-                    );
-                  case 'material_cost_per_unit':
-                    return item.isEquipment ? (
-                      <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        ${toNumberOr(item.equipmentCost, 0).toLocaleString()}
-                      </span>
-                    ) : (
-                      <input
-                        type="number"
-                        step="any"
-                        value={item.materialCostPerUnit ?? ''}
-                        onChange={numberField(item, 'materialCostPerUnit')}
-                        disabled={readOnly}
-                        aria-label={cellAriaLabel(t('product.takeoffGrid.materialCostPerUnit'), item)}
-                        className="w-20 bg-transparent outline-none text-right disabled:opacity-80 disabled:cursor-not-allowed dark:text-white"
-                      />
-                    );
-                  case 'labor':
-                    return item.isEquipment ? (
-                      <span className="text-xs text-slate-400 dark:text-slate-500 italic">
-                        {t('product.takeoffGrid.equipmentIncludedFee', 'Rental/Delivery')}
-                      </span>
-                    ) : (
-                      <input
-                        type="number"
-                        step="any"
-                        value={laborCellValue(item, laborInputMode, itemHourlyRate)}
-                        onChange={laborCellHandler(item, laborInputMode, numberField, laborCostField)}
-                        disabled={readOnly}
-                        aria-label={cellAriaLabel(
-                          laborInputMode === 'hours'
-                            ? t('product.takeoffGrid.laborHoursPerUnit')
-                            : t('product.takeoffGrid.laborUnitCost'),
-                          item,
-                        )}
-                        className="w-20 bg-transparent outline-none text-right disabled:opacity-80 disabled:cursor-not-allowed dark:text-white"
-                      />
-                    );
-                  default: {
-                    const value = getCustomFieldValue(item, column.key);
-                    const numeric = isNumericColumnType(column.type);
-                    return column.type === 'boolean' ? (
-                      <input
-                        type="checkbox"
-                        checked={value === true || /^(y|yes|true|t|1)$/i.test(String(value ?? ''))}
-                        onChange={customFieldHandler(item, column)}
-                        disabled={readOnly}
-                        className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500"
-                        aria-label={column.label}
-                      />
-                    ) : (
-                      <input
-                        type={numeric ? 'number' : 'text'}
-                        step="any"
-                        value={value === null || value === undefined ? '' : String(value)}
-                        onChange={customFieldHandler(item, column)}
-                        disabled={readOnly}
-                        aria-label={column.label}
-                        className={`bg-transparent outline-none disabled:opacity-80 disabled:cursor-not-allowed dark:text-white ${
-                          numeric ? 'w-24 text-right font-mono text-xs' : 'w-full min-w-[100px] text-xs'
-                        }`}
-                      />
-                    );
-                  }
-                }
-              };
-
-              return (
-                <tr
-                  key={item.id}
-                  className={takeoffRowClass(item, selectedItemIds.has(item.id))}
-                >
-                  {!readOnly && (
-                    <td className="px-3 py-2 text-center w-8">
-                      <input
-                        type="checkbox"
-                        checked={selectedItemIds.has(item.id)}
-                        onChange={() => handleToggleSelectItem(item.id)}
-                        className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500"
-                        aria-label={cellAriaLabel(t('product.takeoffGrid.selectRow', 'Select line item'), item)}
-                      />
-                    </td>
-                  )}
-                  {shownColumns.map((column) => (
-                    <Td
-                      key={column.key}
-                      align={isNumericColumnType(column.type) ? 'right' : 'left'}
-                      width={column.width ?? null}
-                    >
-                      {cellFor(column)}
-                    </Td>
-                  ))}
-                  <Td>
-                    {!readOnly && (
-                      <button
-                        type="button"
-                        onClick={() => removeItem(item.id)}
-                        className="text-slate-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
-                        title={t('product.takeoffGrid.deleteRow')}
-                        aria-label={t('product.takeoffGrid.deleteRow')}
-                      >
-                        <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={1.5}
-                            d="M6 18L18 6M6 6l12 12"
-                          />
-                        </svg>
-                      </button>
-                    )}
-                  </Td>
-                </tr>
-              );
-            })}
+            {mainItems.map((item) => renderRow(item))}
           </tbody>
         </table>
         </div>
@@ -1590,14 +1630,6 @@ export default function TakeoffGrid({
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 {t('product.takeoffGrid.addRow')}
               </button>
-              <button
-                type="button"
-                onClick={handleOpenAddEquipmentModal}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800 rounded-lg transition cursor-pointer"
-              >
-                <Truck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                {t('product.takeoffGrid.addEquipmentRental', '+ Add Equipment Rental')}
-              </button>
             </div>
             <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
               {isFiltered
@@ -1610,6 +1642,84 @@ export default function TakeoffGrid({
           </div>
         )}
       </div>
+      {/* Equipment rentals live in their own grid immediately below the takeoff rows. */}
+      <div className="mt-3 overflow-hidden rounded-2xl border border-amber-200/80 bg-white shadow-xs dark:border-amber-900/60 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200/80 bg-amber-50/60 px-3.5 py-2.5 dark:border-amber-900/60 dark:bg-amber-950/20">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+              <Truck className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h3 className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
+                {t('product.takeoffGrid.equipmentGridTitle', 'Equipment & Rentals')}
+                <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
+                  {equipmentItems.length}
+                </span>
+              </h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {t(
+                  'product.takeoffGrid.equipmentGridSubtitle',
+                  'Machinery billed by rental duration, kept separate from the takeoff rows.',
+                )}
+              </p>
+            </div>
+          </div>
+          {!readOnly && (
+            <button
+              type="button"
+              onClick={handleOpenAddEquipmentModal}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700 transition hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300 dark:hover:bg-amber-900/60"
+            >
+              <Truck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {t('product.takeoffGrid.addEquipmentRental', '+ Add Equipment Rental')}
+            </button>
+          )}
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="min-w-full text-sm">
+            <thead className="border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/80">
+              <tr>
+                {!readOnly && <th className="w-8 px-3 py-2" />}
+                {equipmentColumns.map((column) => (
+                  <th
+                    key={column.key}
+                    style={column.width ? { width: column.width, minWidth: column.width } : undefined}
+                    className={`px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 ${
+                      isNumericColumnType(column.type) ? 'text-right' : 'text-left'
+                    }`}
+                  >
+                    {column.key === 'labor'
+                      ? laborInputMode === 'hours'
+                        ? t('product.takeoffGrid.laborHoursPerUnit')
+                        : t('product.takeoffGrid.laborUnitCost')
+                      : column.label}
+                  </th>
+                ))}
+                <th className="w-8" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-slate-800 dark:divide-slate-800 dark:text-slate-200">
+              {equipmentItems.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={equipmentColumns.length + (readOnly ? 1 : 2)}
+                    className="px-4 py-6 text-center text-xs text-slate-500 dark:text-slate-400"
+                  >
+                    {t(
+                      'product.takeoffGrid.equipmentGridEmpty',
+                      'No equipment rentals on this takeoff yet.',
+                    )}
+                  </td>
+                </tr>
+              ) : (
+                equipmentItems.map((item) => renderRow(item, equipmentColumns))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
 
       {/* Add Equipment Rental Modal */}
       {showAddEquipmentModal && (
@@ -1687,17 +1797,15 @@ export default function TakeoffGrid({
                 >
                   {t('product.takeoffGrid.associatedScope', 'Associated Scope')}
                 </label>
-                <select
+                <SystemCombobox
                   id="equipment-associated-scope"
                   value={eqAssociatedScope}
-                  onChange={(e) => setEqAssociatedScope(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                >
-                  <option value="General / Project-Wide">{t('product.takeoffGrid.generalScope', 'General / Project-Wide')}</option>
-                  {systemOptions.map((system) => (
-                    <option key={system} value={system}>{system}</option>
-                  ))}
-                </select>
+                  options={associatedScopeOptions}
+                  usedOptions={systemUsage}
+                  onChange={setEqAssociatedScope}
+                  ariaLabel={t('product.takeoffGrid.associatedScope', 'Associated Scope')}
+                  variant="field"
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3">

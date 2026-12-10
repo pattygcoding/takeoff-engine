@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
 vi.mock('@/core/components/context/I18nContext', () => ({
   useTranslation: () => ({ t: (key: string) => key, language: 'en' }),
@@ -59,7 +59,9 @@ describe('TakeoffGrid dynamic columns', () => {
 
   it('renders a passthrough column header and its stored value', () => {
     renderGrid();
-    expect(screen.getByText('PO Number')).toBeTruthy();
+    // The equipment grid repeats the same column labels, so scope the assertion to the takeoff grid.
+    const takeoffTable = document.querySelectorAll('table')[0];
+    expect(within(takeoffTable as HTMLElement).getByText('PO Number')).toBeTruthy();
     expect((screen.getByLabelText('PO Number') as HTMLInputElement).value).toBe('PO-1');
   });
 

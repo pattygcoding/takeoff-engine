@@ -23,6 +23,24 @@ export const CSV_COLUMNS = [
   'equipment_contingency_days',
 ];
 
+/**
+ * Columns that describe a rental rather than takeoff work.
+ *
+ * They render in the equipment grid only: the takeoff grid hides them now that machinery has its own
+ * grid, so a normal line item no longer shows rental ownership, standby rates or waiver percentages.
+ */
+export const EQUIPMENT_ONLY_COLUMN_KEYS: ReadonlySet<string> = new Set([
+  'associated_scope',
+  'equipment_ownership',
+  'equipment_operator_included',
+  'equipment_damage_waiver_pct',
+  'equipment_minimum_rental_days',
+  'equipment_standby_days',
+  'equipment_standby_rate_pct',
+  'equipment_production_rate_qty_day',
+  'equipment_contingency_days',
+]);
+
 export const TARGET_FIELDS = [
   { key: 'system', label: 'System / Trade', required: true, description: 'Category, Trade, Division, or Phase group' },
   { key: 'item_description', label: 'Item / Description', required: true, description: 'Material name, scope description, or line item' },

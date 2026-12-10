@@ -1,4 +1,4 @@
-import { categorizeScope, DEFAULT_SCOPE_ITEMS, formatScopeAddonImpact } from '@/product/lib/scope';
+import { categorizeScope, formatScopeAddonImpact } from '@/product/lib/scope';
 import { Scale, Check, X } from 'lucide-react';
 import { useTranslation } from '@/core/components/context/I18nContext';
 import type { ReactNode } from 'react';
@@ -28,8 +28,8 @@ export default function ScopeSummaryDisplay({
 }>) {
   const { t } = useTranslation();
 
-  // Projects that never opened the scope panel still carry the standard default trade boundaries.
-  const resolvedItems = Array.isArray(scopeItems) && scopeItems.length > 0 ? scopeItems : DEFAULT_SCOPE_ITEMS;
+  // Scope starts empty on new projects; only the import (AI or spreadsheet) adds boundaries.
+  const resolvedItems = Array.isArray(scopeItems) ? scopeItems : [];
 
   const { included, excluded, optionalAddons } = categorizeScope(resolvedItems);
   if (included.length === 0 && excluded.length === 0 && optionalAddons.length === 0) {

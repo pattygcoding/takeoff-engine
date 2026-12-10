@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronDown, Download, FileSpreadsheet, Loader2, PenLine, Sparkles } from 'lucide-react';
+import { ArrowRight, ChevronDown, Download, FileSpreadsheet, Loader2, PenLine, Sparkles, Table2 } from 'lucide-react';
 import {
   createBlankItem,
   downloadSampleCsv,
@@ -73,8 +73,9 @@ export default function UploadStep({
   const [mappingModalData, setMappingModalData] = useState<MappingModalData | null>(null);
   const [currentUploadedFile, setCurrentUploadedFile] = useState<TakeoffFileLike | null>(null);
   const [checksumSummary, setChecksumSummary] = useState<ChecksumSummary | null>(null);
-  // How the user wants to start: the deterministic parser, the AI-assisted import, or by hand.
-  const [mode, setMode] = useState<ImportMode>('parser');
+  // How the user wants to start: the AI import leads, with the deterministic parser and manual
+  // entry as opt-outs (see ImportMethodChooser). A plan or allowance check can still fall back.
+  const [mode, setMode] = useState<ImportMode>('ai');
   // Opening the mapping modal *as* the AI request, so it runs the assist on mount.
   const [aiAutoRun, setAiAutoRun] = useState(false);
   // Tracks whether the user explicitly picked a sheet tab or sub-table dropdown.
@@ -379,117 +380,144 @@ export default function UploadStep({
     handleFile(file);
   };
 
+  const aiTone = mode === 'ai';
+
+  /**
+   * The upload target. It is handed to ImportMethodChooser so it renders inside whichever
+   * file-based route is active — the AI panel by default, the parser option when the user opts out.
+   */
+  const dropzone = mode === 'manual' ? null : (
+    <div
+      onDragOver={(e) => {
+        e.preventDefault();
+        setIsDragging(true);
+      }}
+      onDragLeave={() => setIsDragging(false)}
+      onDrop={onDrop}
+      onClick={(e) => {
+        if ((e.target as HTMLElement).closest('button')) return;
+        inputRef.current?.click();
+      }}
+      className={`cursor-pointer rounded-xl border-2 border-dashed px-4 py-7 text-center transition duration-200 ${
+        isDragging
+          ? aiTone
+            ? 'border-violet-500 bg-violet-100/70 dark:border-violet-400 dark:bg-violet-900/40'
+            : 'border-blue-500 bg-blue-50 dark:bg-blue-950/40'
+          : aiTone
+            ? 'border-violet-300/90 bg-white/70 hover:border-violet-400 hover:bg-white dark:border-violet-700/70 dark:bg-slate-950/50 dark:hover:border-violet-500'
+            : 'border-slate-300 bg-white hover:border-blue-400 hover:bg-blue-50/40 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-blue-500'
+      }`}
+    >
+      <input
+        ref={inputRef}
+        type="file"
+        aria-label={t('product.uploadStep.browseLink')}
+        accept=".csv,text/csv,.xlsx,.xls,.xlsm,.xlsb,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+        className="hidden"
+        onChange={(e) => handleFile(e.target.files?.[0] || null)}
+      />
+      {isParsing ? (
+        <span
+          className={`mx-auto flex h-11 w-11 items-center justify-center rounded-full ${
+            aiTone
+              ? 'bg-slate-100 text-violet-600 dark:bg-slate-800 dark:text-violet-300'
+              : 'bg-blue-50 text-blue-600 dark:bg-slate-800 dark:text-blue-300'
+          }`}
+        >
+          <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+        </span>
+      ) : aiTone ? (
+        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-600/30">
+          <Sparkles className="h-5 w-5" aria-hidden="true" />
+        </span>
+      ) : (
+        <svg
+          aria-hidden="true"
+          className="mx-auto h-9 w-9 text-blue-500 dark:text-blue-400"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.5}
+            d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"
+          />
+        </svg>
+      )}
+      <p className="mt-3 text-sm font-semibold text-slate-700 sm:text-base dark:text-slate-200">
+        {isParsing ? (
+          t('product.uploadStep.parsingMessage')
+        ) : (
+          <>
+            {t('product.uploadStep.dragDropMessage')}{' '}
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              className={`cursor-pointer underline ${
+                aiTone ? 'text-violet-600 dark:text-violet-400' : 'text-blue-600 dark:text-blue-400'
+              }`}
+            >
+              {t('product.uploadStep.browseLink')}
+            </button>
+          </>
+        )}
+      </p>
+      <p className="mt-1 text-xs text-slate-400 sm:text-sm dark:text-slate-500">
+        {fileName ||
+          (aiTone
+            ? t(
+                'product.uploadStep.dropzoneAiHint',
+                'The AI maps it, configures your estimate settings, and shows you the review screen.',
+              )
+            : t('product.uploadStep.fileTypeHint'))}
+      </p>
+    </div>
+  );
+
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8 sm:py-10">
-      <div className="text-center mb-6">
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:py-10">
+      <div className="mb-6 text-center">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
           {t('product.uploadStep.title')}
         </h1>
-        <p className="mt-1.5 text-sm sm:text-base text-slate-500 dark:text-slate-400">
+        <p className="mt-1.5 text-sm text-slate-500 sm:text-base dark:text-slate-400">
           {t('product.uploadStep.subtitle')}
         </p>
       </div>
 
-      <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 p-3 sm:p-4 shadow-xs">
-        <ImportMethodChooser
-          mode={mode}
-          onChange={setMode}
-          aiAvailable={aiAvailable}
-          aiReason={aiReason}
-          aiAllowanceLabel={aiAllowanceLabel}
-        />
+      <ImportMethodChooser
+        mode={mode}
+        onChange={setMode}
+        aiAvailable={aiAvailable}
+        aiReason={aiReason}
+        aiAllowanceLabel={aiAllowanceLabel}
+        dropzone={dropzone}
+      />
 
-        {mode === 'manual' ? (
-          <div className="mt-3 rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-10 text-center">
-            <PenLine className="mx-auto h-10 w-10 text-slate-400 dark:text-slate-500" aria-hidden="true" />
-            <p className="mt-3 font-semibold text-slate-700 dark:text-slate-200">
-              {t('product.uploadStep.modeManualDesc', 'Skip the file and type your line items straight into the grid.')}
-            </p>
-            <button
-              type="button"
-              onClick={handleStartManual}
-              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 transition cursor-pointer"
-            >
-              {t('product.uploadStep.modeManualCta', 'Start with a blank grid')}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
-              {t(
-                'product.uploadStep.modeManualHint',
-                "You'll land on the item grid with one empty row. Add as many as you need.",
-              )}
-            </p>
-          </div>
-        ) : (
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={onDrop}
-            onClick={(e) => {
-              if ((e.target as HTMLElement).closest('button')) return;
-              inputRef.current?.click();
-            }}
-            className={`mt-3 rounded-2xl border-2 border-dashed p-10 text-center transition duration-200 cursor-pointer
-              ${isDragging
-                ? mode === 'ai'
-                  ? 'border-violet-500 bg-violet-50 dark:bg-violet-950/40'
-                  : 'border-blue-500 bg-blue-50 dark:bg-blue-950/40'
-                : mode === 'ai'
-                  ? 'border-violet-300 dark:border-violet-800/80 bg-white dark:bg-slate-900 hover:border-violet-400 dark:hover:border-violet-500'
-                  : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-blue-400 dark:hover:border-blue-500'}`}
+      {mode === 'manual' && (
+        <div className="mt-3 rounded-2xl border-2 border-dashed border-slate-300 bg-white p-8 text-center dark:border-slate-700 dark:bg-slate-900">
+          <PenLine className="mx-auto h-9 w-9 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+          <p className="mt-3 font-semibold text-slate-700 dark:text-slate-200">
+            {t('product.uploadStep.modeManualDesc', 'Skip the file and type your line items straight into the grid.')}
+          </p>
+          <button
+            type="button"
+            onClick={handleStartManual}
+            className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
           >
-            <input
-              ref={inputRef}
-              type="file"
-              aria-label={t('product.uploadStep.browseLink')}
-              accept=".csv,text/csv,.xlsx,.xls,.xlsm,.xlsb,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
-              className="hidden"
-              onChange={(e) => handleFile(e.target.files?.[0] || null)}
-            />
-            {mode === 'ai' ? (
-              <Sparkles className="mx-auto h-10 w-10 text-violet-500 dark:text-violet-400" aria-hidden="true" />
-            ) : (
-              <svg aria-hidden="true" className="mx-auto h-10 w-10 text-blue-500 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"
-                />
-              </svg>
+            {t('product.uploadStep.modeManualCta', 'Start with a blank grid')}
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
+            {t(
+              'product.uploadStep.modeManualHint',
+              "You'll land on the item grid with one empty row. Add as many as you need.",
             )}
-            <p className="mt-3 text-base font-semibold text-slate-700 dark:text-slate-200">
-              {isParsing ? (
-                t('product.uploadStep.parsingMessage')
-              ) : (
-                <>
-                  {t('product.uploadStep.dragDropMessage')}{' '}
-                  <button
-                    type="button"
-                    onClick={() => inputRef.current?.click()}
-                    className={`underline cursor-pointer ${
-                      mode === 'ai'
-                        ? 'text-violet-600 dark:text-violet-400'
-                        : 'text-blue-600 dark:text-blue-400'
-                    }`}
-                  >
-                    {t('product.uploadStep.browseLink')}
-                  </button>
-                </>
-              )}
-            </p>
-            <p className="mt-1 text-xs sm:text-sm text-slate-400 dark:text-slate-500">
-              {fileName ||
-                (mode === 'ai'
-                  ? t('product.uploadStep.dropzoneAiHint', 'Choose a file and the AI will map it for you.')
-                  : t('product.uploadStep.fileTypeHint'))}
-            </p>
-          </div>
-        )}
-      </div>
+          </p>
+        </div>
+      )}
 
       {checksumSummary && (
         <div className={`mt-6 rounded-2xl border p-4 text-xs ${
@@ -565,80 +593,96 @@ export default function UploadStep({
         <p className="mt-3 text-xs font-medium text-slate-600 dark:text-slate-300">{aiNotice}</p>
       )}
 
-      <div className="mt-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
-          <span className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-            <FileSpreadsheet className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-            {t('product.uploadStep.needStartingPoint')}
+      {/* Templates, samples and the column reference stay available but sit quietly at the bottom:
+          the AI import is the intended route, these are for anyone building a file by hand. */}
+      <details className="group mt-4 rounded-xl border border-slate-200/80 bg-white/60 text-xs text-slate-500 dark:border-slate-800/80 dark:bg-slate-900/40 dark:text-slate-400">
+        <summary className="flex cursor-pointer select-none list-none items-center justify-between gap-3 px-4 py-2.5 hover:bg-slate-50/70 dark:hover:bg-slate-800/50">
+          <span className="flex items-center gap-1.5 font-semibold">
+            <FileSpreadsheet className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+            {t('product.uploadStep.templatesSamplesSummary', 'Templates & sample takeoffs')}
           </span>
+          <ChevronDown
+            className="h-3.5 w-3.5 transition-transform duration-200 group-open:rotate-180"
+            aria-hidden="true"
+          />
+        </summary>
+
+        <div className="border-t border-slate-100 px-4 py-3 dark:border-slate-800">
           <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              {t('product.uploadStep.needStartingPoint')}
+            </span>
             <button
               type="button"
               onClick={() => downloadSampleCsv()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-blue-300 dark:hover:border-blue-600 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 transition cursor-pointer"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-slate-300 hover:text-slate-900 dark:border-slate-700 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:text-white"
             >
-              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+              <Download className="h-3 w-3" aria-hidden="true" />
               {t('product.uploadStep.csvTemplate')}
             </button>
             <button
               type="button"
               onClick={() => downloadSampleExcel()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-blue-300 dark:hover:border-blue-600 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 transition cursor-pointer"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-slate-300 hover:text-slate-900 dark:border-slate-700 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:text-white"
             >
-              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+              <Download className="h-3 w-3" aria-hidden="true" />
               {t('product.uploadStep.excelTemplate')}
             </button>
           </div>
-        </div>
 
-        <div className="pt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-medium text-slate-500 dark:text-slate-400">
-            {t('product.uploadStep.sampleFilesLabel')}
-          </span>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <a
-              href={`${import.meta.env.BASE_URL}product/samples/sample_bluebeam_takeoff.csv`}
-              download="sample_bluebeam_takeoff.csv"
-              className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 font-medium transition"
-            >
-              {t('product.uploadStep.bluebeamSample')}
-            </a>
-            <a
-              href={`${import.meta.env.BASE_URL}product/samples/sample_planswift_takeoff.csv`}
-              download="sample_planswift_takeoff.csv"
-              className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 font-medium transition"
-            >
-              {t('product.uploadStep.planswiftSample')}
-            </a>
-            <a
-              href={`${import.meta.env.BASE_URL}product/samples/sample_trimble_agtek_takeoff.csv`}
-              download="sample_trimble_agtek_takeoff.csv"
-              className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 font-medium transition"
-            >
-              {t('product.uploadStep.trimbleSample')}
-            </a>
-            <a
-              href={`${import.meta.env.BASE_URL}product/samples/sample_edge_cases_takeoff.csv`}
-              download="sample_edge_cases_takeoff.csv"
-              className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 font-medium transition"
-            >
-              {t('product.uploadStep.edgeCasesSample', 'Edge Cases Mega Sample')}
-            </a>
+          <div className="mt-2.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              {t('product.uploadStep.sampleFilesLabel')}
+            </span>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <a
+                href={`${import.meta.env.BASE_URL}product/samples/sample_bluebeam_takeoff.csv`}
+                download="sample_bluebeam_takeoff.csv"
+                className="text-[11px] text-slate-500 underline-offset-2 transition hover:text-blue-600 hover:underline dark:text-slate-400 dark:hover:text-blue-400"
+              >
+                {t('product.uploadStep.bluebeamSample')}
+              </a>
+              <a
+                href={`${import.meta.env.BASE_URL}product/samples/sample_planswift_takeoff.csv`}
+                download="sample_planswift_takeoff.csv"
+                className="text-[11px] text-slate-500 underline-offset-2 transition hover:text-blue-600 hover:underline dark:text-slate-400 dark:hover:text-blue-400"
+              >
+                {t('product.uploadStep.planswiftSample')}
+              </a>
+              <a
+                href={`${import.meta.env.BASE_URL}product/samples/sample_trimble_agtek_takeoff.csv`}
+                download="sample_trimble_agtek_takeoff.csv"
+                className="text-[11px] text-slate-500 underline-offset-2 transition hover:text-blue-600 hover:underline dark:text-slate-400 dark:hover:text-blue-400"
+              >
+                {t('product.uploadStep.trimbleSample')}
+              </a>
+              <a
+                href={`${import.meta.env.BASE_URL}product/samples/sample_edge_cases_takeoff.csv`}
+                download="sample_edge_cases_takeoff.csv"
+                className="text-[11px] text-slate-500 underline-offset-2 transition hover:text-blue-600 hover:underline dark:text-slate-400 dark:hover:text-blue-400"
+              >
+                {t('product.uploadStep.edgeCasesSample', 'Edge Cases Mega Sample')}
+              </a>
+            </div>
           </div>
         </div>
-      </div>
+      </details>
 
-      <details className="group mt-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm text-slate-600 dark:text-slate-300 transition-colors overflow-hidden">
-        <summary className="flex items-center justify-between gap-3 px-4 py-3.5 cursor-pointer select-none list-none hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">
-          <div>
-            <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+      <details className="group mt-3 rounded-xl border border-slate-200/80 bg-white/60 text-xs text-slate-500 dark:border-slate-800/80 dark:bg-slate-900/40 dark:text-slate-400">
+        <summary className="flex cursor-pointer select-none list-none items-center justify-between gap-3 px-4 py-2.5 hover:bg-slate-50/70 dark:hover:bg-slate-800/50">
+          <span className="flex flex-wrap items-baseline gap-x-2">
+            <span className="flex items-center gap-1.5 font-semibold">
+              <Table2 className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
               {t('product.uploadStep.supportedColumnsSummary')}
             </span>
-            <span className="hidden sm:inline text-xs text-slate-500 dark:text-slate-400 ml-2">
-              — {t('product.uploadStep.supportedColumnsHint')}
+            <span className="hidden text-[11px] text-slate-500 sm:inline dark:text-slate-400">
+              {t('product.uploadStep.supportedColumnsHint')}
             </span>
-          </div>
-          <ChevronDown className="w-4 h-4 text-slate-400 transition-transform duration-200 group-open:rotate-180 shrink-0" aria-hidden="true" />
+          </span>
+          <ChevronDown
+            className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-open:rotate-180"
+            aria-hidden="true"
+          />
         </summary>
 
         <div className="px-5 pb-5 pt-2 border-t border-slate-200/80 dark:border-slate-800">
@@ -765,25 +809,15 @@ export default function UploadStep({
             </div>
           </div>
         </div>
-
-          <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-            {t('product.uploadStep.needMoreDetail')}{' '}
-            <Link
-              to="/guide"
-              className="font-medium text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 underline"
-            >
-              {t('product.uploadStep.readFullGuide')}
-            </Link>
-            .
-          </p>
         </div>
+
       </details>
 
-      <p className="mt-4 text-center text-xs text-slate-500 dark:text-slate-400">
+      <p className="mt-4 text-center text-[11px] text-slate-400 dark:text-slate-500">
         {t('product.uploadStep.needMoreDetail')}{' '}
         <Link
           to="/guide"
-          className="font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 underline"
+          className="font-medium text-slate-500 underline underline-offset-2 transition hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400"
         >
           {t('product.uploadStep.readFullGuide')}
         </Link>

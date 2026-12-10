@@ -1,6 +1,7 @@
 import { lazy, useState } from 'react';
-import { Navigate, Route, Routes, useNavigate, useParams, Link } from 'react-router-dom';
+import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import Stepper from '@/product/components/Stepper';
+import BackToProjectsLink from '@/product/components/BackToProjectsLink';
 import NotFoundPage from '@/core/components/shared/NotFoundPage';
 import UploadStep from '@/product/components/UploadStep';
 import ProjectDashboard from '@/product/components/ProjectDashboard';
@@ -103,6 +104,8 @@ export default function UserWorkspace() {
     setItems([]);
     setColumns([]);
     setImportContext({ file: null, mappingData: null });
+    // Scope boundaries belong to a project: a new takeoff must not inherit the previous one's.
+    setRates((previousRates) => ({ ...previousRates, scopeItems: [] }));
     navigate(`/${username}/upload`);
   };
 
@@ -123,12 +126,17 @@ export default function UserWorkspace() {
 
     // Apply AI full-authority rate/markup/crew/equipment/misc/scope overrides (or deterministic
     // detected labor mode & sheet-derived scope items) onto the workspace rates.
+    // Scope boundaries are replaced, not merged: a fresh import supplies them (AI or sheet), and an
+    // import with none must leave the project at zero rather than inherit a previous takeoff's.
     setRates((prevRates) =>
-      mergeAiRatesOverrides(prevRates, {
-        ratesOverrides: options?.ratesOverrides,
-        detectedLaborMode: options?.detectedLaborMode,
-        scopeItems: options?.scopeItems,
-      }),
+      mergeAiRatesOverrides(
+        { ...prevRates, scopeItems: [] },
+        {
+          ratesOverrides: options?.ratesOverrides,
+          detectedLaborMode: options?.detectedLaborMode,
+          scopeItems: options?.scopeItems,
+        },
+      ),
     );
 
     navigate(`/${username}/edit`);
@@ -169,12 +177,7 @@ export default function UserWorkspace() {
           <>
             <div className="bg-slate-50/80 dark:bg-slate-900/60 border-b border-slate-200/70 dark:border-slate-800/80">
               <div className="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-                <Link
-                  to={`/${username}`}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition"
-                >
-                  {t('product.projectWorkspace.backToProjects')}
-                </Link>
+                <BackToProjectsLink username={username || ''} />
                 {items.length > 0 && (
                   <button
                     type="button"

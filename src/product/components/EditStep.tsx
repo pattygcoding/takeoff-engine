@@ -4,7 +4,7 @@ import { useTranslation } from '@/core/components/context/I18nContext';
 import { parseTakeoffFile, buildMappingModalDataFromItems, requestAiMapping } from '@/product/lib/csv';
 import { mergeAiRatesOverrides } from '@/product/lib/aiSettingsMerge';
 import { useAiAssist } from '@/product/lib/useAiAssist';
-import { DEFAULT_SCOPE_ITEMS, SCOPE_STATUS } from '@/product/lib/scope';
+import { SCOPE_STATUS } from '@/product/lib/scope';
 import { formatCurrency } from '@/product/lib/calculations';
 import TakeoffGrid from './TakeoffGrid';
 import RatesDrawer from './RatesDrawer';
@@ -12,6 +12,7 @@ import ColumnMappingModal from './ColumnMappingModal';
 import ScopeInclusionsModal from './ScopeInclusionsModal';
 import SaveStatusChip from './SaveStatusChip';
 import StepTotalsBar from './StepTotalsBar';
+import LockedHint from '@/core/components/shared/LockedHint';
 import type { LiveEstimate } from '@/product/lib/useLiveEstimate';
 import type { ProjectAutosave } from '@/product/lib/useProjectAutosave';
 import type { TakeoffFileLike } from '@/product/lib/csv';
@@ -366,9 +367,8 @@ export default function EditStep({
     }
   };
 
-  const activeScopeItems = Array.isArray(rates?.scopeItems) && rates.scopeItems.length > 0
-    ? rates.scopeItems
-    : DEFAULT_SCOPE_ITEMS;
+  // A takeoff starts with no scope boundaries; the import (AI or spreadsheet) supplies them.
+  const activeScopeItems = Array.isArray(rates?.scopeItems) ? rates.scopeItems : [];
   const includedScopeCount = activeScopeItems.filter((s) => s.status === SCOPE_STATUS.INCLUDED).length;
   const excludedScopeCount = activeScopeItems.filter((s) => s.status === SCOPE_STATUS.EXCLUDED).length;
   const addonScopeCount = activeScopeItems.filter((s) => s.status === SCOPE_STATUS.OPTIONAL_ADDON).length;
@@ -463,26 +463,34 @@ export default function EditStep({
                 <span>{isReparsing ? '...' : t('product.editStep.remapColumnsBtn', 'Match Columns')}</span>
               </button>
 
-              {/* Always shown so it stays a discoverable second chance; disabled with the reason why. */}
-              <button
-                type="button"
-                onClick={handleOpenAiRemap}
-                disabled={aiRemapDisabled}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 dark:border-violet-800 bg-violet-50 dark:bg-violet-950/50 px-3 py-1.5 text-xs font-semibold text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/50 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                title={aiRemapDisabledReason ?? t('product.aiAssist.remapHint')}
+              {/* Always shown so it stays a discoverable second chance; disabled with the reason why.
+                  LockedHint adds the hover/tap explanation a disabled button cannot offer itself. */}
+              <LockedHint
+                active={Boolean(aiRemapDisabledReason)}
+                title={t('product.aiAssist.lockedTitle', 'AI remapping is unavailable')}
+                reason={aiRemapDisabledReason ?? t('product.aiAssist.remapHint')}
+                closeLabel={t('core.common.close', 'Close')}
               >
-                {aiRemapDisabled ? (
-                  <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                ) : (
-                  <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                )}
-                <span>{t('product.aiAssist.remapBtn')}</span>
-                {ai.usage && !ai.usage.unlimited && (
-                  <span className="font-mono text-[10px] opacity-75">
-                    {ai.usage.used}/{ai.usage.max}
-                  </span>
-                )}
-              </button>
+                <button
+                  type="button"
+                  onClick={handleOpenAiRemap}
+                  disabled={aiRemapDisabled}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 dark:border-violet-800 bg-violet-50 dark:bg-violet-950/50 px-3 py-1.5 text-xs font-semibold text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/50 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  title={aiRemapDisabledReason ?? t('product.aiAssist.remapHint')}
+                >
+                  {aiRemapDisabled ? (
+                    <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{t('product.aiAssist.remapBtn')}</span>
+                  {ai.usage && !ai.usage.unlimited && (ai.usage.max ?? 0) > 0 && (
+                    <span className="font-mono text-[10px] opacity-75">
+                      {ai.usage.used}/{ai.usage.max}
+                    </span>
+                  )}
+                </button>
+              </LockedHint>
             </div>
           )}
 
@@ -550,16 +558,27 @@ export default function EditStep({
               </span>
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
-              <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-semibold">
-                {t('product.scopeModal.includedCount', { count: includedScopeCount })}
-              </span>
-              <span className="px-2 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 font-semibold">
-                {t('product.scopeModal.excludedCount', { count: excludedScopeCount })}
-              </span>
-              {addonScopeCount > 0 && (
-                <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 font-semibold">
-                  +{addonScopeCount} {t('product.scopeModal.btnAddon')}
+              {activeScopeItems.length === 0 ? (
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {t(
+                    'product.editStep.scopeEmptyHint',
+                    'No inclusions or exclusions yet — AI imports add them automatically.',
+                  )}
                 </span>
+              ) : (
+                <>
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-semibold">
+                    {t('product.scopeModal.includedCount', { count: includedScopeCount })}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 font-semibold">
+                    {t('product.scopeModal.excludedCount', { count: excludedScopeCount })}
+                  </span>
+                  {addonScopeCount > 0 && (
+                    <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 font-semibold">
+                      +{addonScopeCount} {t('product.scopeModal.btnAddon')}
+                    </span>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -591,7 +610,7 @@ export default function EditStep({
           variant="panel"
           expanded={scopeExpanded}
           onToggleExpanded={() => setScopeExpanded((prev) => !prev)}
-          scopeItems={rates?.scopeItems || DEFAULT_SCOPE_ITEMS}
+          scopeItems={rates?.scopeItems ?? []}
           readOnly={readOnly}
           onSave={(newScopeItems) => onRatesChange({ ...rates, scopeItems: newScopeItems })}
         />

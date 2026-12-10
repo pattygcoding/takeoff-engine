@@ -17,6 +17,13 @@ const TRANSLATIONS: Record<string, string> = {
   'product.uploadStep.modeAiTitle': 'Import with AI',
   'product.uploadStep.modeAiDesc': 'The AI picks the header row and columns.',
   'product.uploadStep.modeAiBadge': 'AI',
+  'product.uploadStep.aiHeroBadge': 'Recommended',
+  'product.uploadStep.aiFeatureMapping': 'Finds the header row and maps every column',
+  'product.uploadStep.aiFeatureSettings': 'Pulls in rates, markups, and scope from the sheet',
+  'product.uploadStep.aiFeatureReview': 'Nothing imports until you review and confirm',
+  'product.uploadStep.otherWaysLabel': 'Prefer not to use the AI?',
+  'product.uploadStep.otherWaysHint': 'Both routes skip the AI and hand you the sheet as-is.',
+  'product.uploadStep.templatesSamplesSummary': 'Templates & sample takeoffs',
   'product.uploadStep.modeManualTitle': 'Enter manually',
   'product.uploadStep.modeManualDesc': 'Skip the file and type your line items straight into the grid.',
   'product.uploadStep.modeManualCta': 'Start with a blank grid',
@@ -139,16 +146,28 @@ afterEach(() => {
 });
 
 describe('Step 1 import method chooser', () => {
-  it('offers the parser, the AI import and manual entry, with the parser selected by default', () => {
+  it('offers the AI import, the parser and manual entry, with the AI import selected by default', () => {
     renderUploadStep();
 
     const parser = screen.getByRole('button', { name: /Upload spreadsheet/ });
     const ai = screen.getByRole('button', { name: /Import with AI/ });
     const manual = screen.getByRole('button', { name: /Enter manually/ });
 
-    expect(parser.getAttribute('aria-pressed')).toBe('true');
-    expect(ai.getAttribute('aria-pressed')).toBe('false');
+    expect(ai.getAttribute('aria-pressed')).toBe('true');
+    expect(parser.getAttribute('aria-pressed')).toBe('false');
     expect(manual.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('moves the upload target over to the parser when the user opts out of the AI', () => {
+    renderUploadStep();
+
+    const parser = screen.getByRole('button', { name: /Upload spreadsheet/ });
+    fireEvent.click(parser);
+
+    expect(parser.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: /Import with AI/ }).getAttribute('aria-pressed')).toBe('false');
+    // The dropzone is still on the page, it just lives inside the parser option now.
+    expect(fileInput()).toBeTruthy();
   });
 
   it('starts a blank grid when manual entry is chosen', () => {
@@ -202,6 +221,7 @@ describe('Step 1 import method chooser', () => {
     });
     const { onItemsParsed } = renderUploadStep();
 
+    fireEvent.click(screen.getByRole('button', { name: /Upload spreadsheet/ }));
     chooseFile(fileInput());
 
     await waitFor(() => expect(onItemsParsed).toHaveBeenCalledTimes(1));

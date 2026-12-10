@@ -79,16 +79,13 @@ export function getScopeChangeDiff(items: ScopeItem[] = []): ScopeChange[] {
 }
 
 /**
- * Pre-defined standard scope templates across common civil, plumbing, mechanical, and commercial trades.
+ * Curated scope template library (standard trade boundaries).
+ *
+ * Reference data only: a new takeoff starts with **no** inclusions or exclusions. The import — AI
+ * or spreadsheet — is what adds scope boundaries, and the estimator can add their own. The list is
+ * kept for explicitly applied presets/templates, never auto-seeded into a project.
  */
 export const DEFAULT_SCOPE_ITEMS = defaultScopeItemsJson;
-
-/**
- * Returns a cloned initial scope list
- */
-export function getInitialScopeItems(): ScopeItem[] {
-  return structuredClone(DEFAULT_SCOPE_ITEMS);
-}
 
 /**
  * Categorizes a scope array into included, excluded, optional add-ons, and not applicable
