@@ -39,6 +39,7 @@ import {
 } from '@/product/constants/calculations.constants';
 import { COMMON_SYSTEMS } from '@/product/constants/systemCatalog.constants';
 import { EQUIPMENT_ONLY_COLUMN_KEYS } from '@/product/constants/csv.constants';
+import { isEquipmentItem } from '@/product/lib/equipment';
 import SystemCombobox from './SystemCombobox';
 import type {
   ColumnDefinition,
@@ -108,7 +109,7 @@ type ItemId = string | number | undefined;
 /** Row tint: equipment rows, missing-scope rows, and selected rows each get their own highlight. */
 function takeoffRowClass(item: TakeoffItem, isSelected: boolean): string {
   let tint = '';
-  if (item.isEquipment) tint = 'bg-amber-50/50 dark:bg-amber-950/25 border-l-4 border-l-amber-500';
+  if (isEquipmentItem(item)) tint = 'bg-amber-50/50 dark:bg-amber-950/25 border-l-4 border-l-amber-500';
   else if (item.hasMissingScope) tint = 'bg-amber-50/40 dark:bg-amber-950/20';
   const selected = isSelected ? 'bg-blue-50/40 dark:bg-blue-950/30' : '';
   return `hover:bg-slate-50 dark:hover:bg-slate-800/50 ${tint} ${selected}`;
@@ -299,8 +300,8 @@ export default function TakeoffGrid({
 
   // Equipment rentals render in their own grid immediately below the takeoff rows; both lists honour
   // the same system/search filters so the two grids always describe the same slice of the takeoff.
-  const mainItems = useMemo(() => filteredItems.filter((item) => !item.isEquipment), [filteredItems]);
-  const equipmentItems = useMemo(() => filteredItems.filter((item) => item.isEquipment), [filteredItems]);
+  const mainItems = useMemo(() => filteredItems.filter((item) => !isEquipmentItem(item)), [filteredItems]);
+  const equipmentItems = useMemo(() => filteredItems.filter((item) => isEquipmentItem(item)), [filteredItems]);
 
   const handleToggleSelectAll = () => {
     if (filteredItems.length > 0 && filteredItems.every((it) => selectedItemIds.has(it.id))) {
@@ -829,7 +830,7 @@ export default function TakeoffGrid({
         case 'item_description':
           return (
             <div className="flex items-center gap-1.5 flex-wrap">
-              {item.isEquipment && (
+              {isEquipmentItem(item) && (
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
                   <Truck className="w-2.5 h-2.5" /> {t('product.takeoffGrid.equipmentBadge', 'Equipment Rental')}
                 </span>

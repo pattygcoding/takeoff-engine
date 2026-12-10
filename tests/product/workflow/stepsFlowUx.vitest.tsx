@@ -304,6 +304,54 @@ describe('Steps 1–3 workflow UX improvements', () => {
       expect(equipmentTable.textContent).toContain('Equipment Ownership');
       expect(equipmentTable.textContent).toContain('Standby Days');
     });
+
+    it('moves an imported rental into the equipment grid even without the explicit flag', () => {
+      // The edge-case import never sets `isEquipment`; the system bucket + weekly unit identify it.
+      const importedRental = {
+        id: 'imp-1',
+        system: 'Equipment & Mobilization',
+        description: 'Mini-Excavator Rental',
+        sizeSpec: '3-5 Ton',
+        quantity: 1,
+        unit: 'WK',
+        materialCostPerUnit: 0,
+      } as TakeoffItem;
+
+      render(
+        <TakeoffGrid
+          items={[...MULTI_SYSTEM_ITEMS, importedRental]}
+          onChange={vi.fn()}
+          rates={DEFAULT_RATES as unknown as Rates}
+        />,
+      );
+
+      const [takeoffTable, equipmentTable] = document.querySelectorAll('table');
+      expect(screen.getByDisplayValue('Mini-Excavator Rental').closest('table')).toBe(equipmentTable);
+      expect(takeoffTable.textContent).not.toContain('Mini-Excavator Rental');
+    });
+
+    it('keeps a priced fee filed under the equipment bucket in the takeoff grid', () => {
+      const mobilizationFee = {
+        id: 'fee-1',
+        system: 'Equipment & Mobilization',
+        description: 'Mobilization Fee',
+        quantity: 1,
+        unit: 'EA',
+        materialCostPerUnit: 5000,
+      } as TakeoffItem;
+
+      render(
+        <TakeoffGrid
+          items={[...MULTI_SYSTEM_ITEMS, mobilizationFee]}
+          onChange={vi.fn()}
+          rates={DEFAULT_RATES as unknown as Rates}
+        />,
+      );
+
+      const [takeoffTable, equipmentTable] = document.querySelectorAll('table');
+      expect(screen.getByDisplayValue('Mobilization Fee').closest('table')).toBe(takeoffTable);
+      expect(equipmentTable.textContent).not.toContain('Mobilization Fee');
+    });
   });
 
   describe('Scope boundaries start empty', () => {
