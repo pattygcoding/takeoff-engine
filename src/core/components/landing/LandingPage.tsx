@@ -32,6 +32,9 @@ import {
   STARTER_PLAN_SEATS,
   PRO_PLAN_SEATS,
   ENTERPRISE_PLAN_SEATS,
+  STARTER_AI_ASSISTS,
+  PRO_AI_ASSISTS,
+  ENTERPRISE_AI_ASSISTS,
 } from '@/core/constants';
 
 const SUPPORT_EMAIL = 'pattygsocials@gmail.com';
@@ -245,6 +248,7 @@ export default function LandingPage() {
       features: [
         t('core.landing.pricing.starter.f1', { seats: STARTER_PLAN_SEATS }),
         ...[2, 3, 4, 5].map((n) => t(`core.landing.pricing.starter.f${n}`)),
+        t('core.landing.pricing.starter.f6', { count: STARTER_AI_ASSISTS }),
       ],
     },
     {
@@ -255,6 +259,7 @@ export default function LandingPage() {
       features: [
         t('core.landing.pricing.pro.f1', { seats: PRO_PLAN_SEATS }),
         ...[2, 3, 4, 5].map((n) => t(`core.landing.pricing.pro.f${n}`)),
+        t('core.landing.pricing.pro.f6', { count: PRO_AI_ASSISTS }),
       ],
     },
     {
@@ -265,6 +270,7 @@ export default function LandingPage() {
         t('core.landing.pricing.enterprise.f1', { seats: ENTERPRISE_PLAN_SEATS }),
         t('core.landing.pricing.enterprise.f2', { price: EXTRA_SEAT_MONTHLY_PRICE }),
         ...[3, 4, 5].map((n) => t(`core.landing.pricing.enterprise.f${n}`)),
+        t('core.landing.pricing.enterprise.f6', { count: ENTERPRISE_AI_ASSISTS }),
       ],
     },
   ];

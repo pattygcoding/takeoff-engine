@@ -1,5 +1,11 @@
 {
   "core": {
+    "appHeader": {
+      "tagline": "Construction Estimating",
+      "publicSite": "Open the public site & free calculator",
+      "logIn": "Log In",
+      "signUp": "Sign Up"
+    },
     "catalogPricing": {
       "loading": "Loading pricing...",
       "unavailableShort": "Pricing unavailable",
@@ -235,6 +241,7 @@
           "f3": "Standard PDF Export",
           "f4": "2 Custom Rate Libraries",
           "f5": "Cloud Save & Project Dashboard",
+          "f6": "{{count}} AI-assisted imports / month",
           "cta": "Choose Starter"
         },
         "pro": {
@@ -249,6 +256,7 @@
           "f3": "Custom Branding & Logos",
           "f4": "Client Portal & E-Signatures",
           "f5": "Unlimited Custom Rate Libraries",
+          "f6": "{{count}} AI-assisted imports / seat / month",
           "cta": "Upgrade to Pro"
         },
         "enterprise": {
@@ -262,6 +270,7 @@
           "f3": "All 17+ Advanced PDF Formats",
           "f4": "Team Workspaces & Member Roles",
           "f5": "All Pro features + priority support",
+          "f6": "{{count}} AI-assisted imports / seat / month",
           "cta": "Choose Enterprise"
         }
       },

@@ -1,15 +1,10 @@
 import { lazy, Suspense, useState, useEffect, useRef } from 'react';
-import { Link, Navigate, Route, Routes, useNavigate, useLocation } from 'react-router-dom';
-import { Globe } from 'lucide-react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
-// Core Auth & User Components
-import UserMenu from '@/core/components/auth/UserMenu';
-
-// Core Billing & Shared Components
+// Core Shared Components
 import UpgradeModal from '@/core/components/billing/UpgradeModal';
 import AppFooter from '@/core/components/shared/AppFooter';
-import LanguageSelector from '@/core/components/shared/LanguageSelector';
-import ThemeToggle from '@/core/components/shared/ThemeToggle';
+import AppHeader from '@/core/components/shared/AppHeader';
 import ErrorBoundary from '@/core/components/shared/ErrorBoundary';
 import NotFoundPage from '@/core/components/shared/NotFoundPage';
 
@@ -18,7 +13,7 @@ import { AuthProvider, useAuth } from '@/core/components/context/AuthContext';
 import { ModalProvider } from '@/core/components/context/ModalContext';
 import { I18nProvider, useTranslation } from '@/core/components/context/I18nContext';
 import { ThemeProvider } from '@/core/components/context/ThemeContext';
-import { PricingProvider, useAccountCreationDisabled } from '@/core/components/context/PricingContext';
+import { PricingProvider } from '@/core/components/context/PricingContext';
 
 // Product Routes (Decoupled Domain Layer)
 import { renderProductRoutes } from '@/product/routes/ProductRoutes';
@@ -46,73 +41,6 @@ const PrivacyPolicyPage = lazy(() => import('@/core/components/legal/PrivacyPoli
 const RefundPolicyPage = lazy(() => import('@/core/components/legal/RefundPolicyPage'));
 const TermsOfServicePage = lazy(() => import('@/core/components/legal/TermsOfServicePage'));
 const AccessibilityPage = lazy(() => import('@/core/components/legal/AccessibilityPage'));
-
-/** The signed-in app shell header: brand mark, theme/language controls, and account menu. */
-function AppHeader() {
-  const { user, isAuthenticated } = useAuth();
-  const { t } = useTranslation();
-  const accountCreationDisabled = useAccountCreationDisabled();
-  const navigate = useNavigate();
-  const brandPath = isAuthenticated && user?.username ? `/${user.username}` : '/home';
-
-  return (
-    <header className="no-print bg-[var(--lp-paper)] border-b-2 border-[var(--lp-ink)] py-3 sm:py-4 transition-colors duration-200">
-      <div className="max-w-6xl mx-auto px-4 flex flex-wrap gap-3 items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Link
-            className="flex items-center gap-2.5 cursor-pointer font-extrabold text-[17px] tracking-[-0.02em]"
-            to={brandPath}
-          >
-            <span aria-hidden="true" className="relative w-[26px] h-[26px] shrink-0 bg-[var(--lp-ink)]">
-              <span className="absolute right-0 bottom-0 w-[11px] h-[11px] bg-[var(--lp-accent)]" />
-            </span>{' '}
-            Takeoff Engine
-            <span className="hidden sm:inline text-sm font-medium text-[var(--lp-muted)]">Construction Estimating</span>
-          </Link>
-
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              navigate('/home');
-            }}
-            aria-label="View public marketing site & free trench calculator"
-            className="inline-flex items-center justify-center w-9 h-9 border border-[var(--lp-ink)] hover:bg-[var(--lp-ink)] hover:text-[var(--lp-paper)] transition-colors cursor-pointer"
-            title="View public marketing site & free trench calculator"
-          >
-            <Globe aria-hidden="true" className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="flex items-center gap-3 sm:gap-5">
-          <ThemeToggle variant="landing" />
-          <LanguageSelector variant="landing" />
-
-          {isAuthenticated ? (
-            <UserMenu />
-          ) : (
-            <div className="flex items-center gap-4">
-              <button
-                onClick={() => navigate('/login')}
-                className="text-sm font-medium hover:text-[var(--lp-accent-text)] transition-colors cursor-pointer"
-              >
-                Log In
-              </button>
-              <button
-                onClick={() => navigate('/register')}
-                disabled={accountCreationDisabled}
-                title={accountCreationDisabled ? t('core.catalogPricing.accountCreationDisabled') : undefined}
-                className="lp-btn lp-btn-sm"
-              >
-                Sign Up
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    </header>
-  );
-}
 
 /** Every application route; auth gates are applied per route. */
 function AppRoutes() {

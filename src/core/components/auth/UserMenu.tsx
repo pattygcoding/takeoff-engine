@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/core/components/context/AuthContext';
 import { useTranslation } from '@/core/components/context/I18nContext';
 import { authApi } from '@/core/lib/auth/auth';
 import UpgradeModal from '@/core/components/billing/UpgradeModal';
-import { Zap, ChevronDown, X } from 'lucide-react';
+import { Zap, ChevronDown, X, Settings, Home, KeyRound, LogOut } from 'lucide-react';
 import { useSingleFlight } from '@/core/lib/shared/useSingleFlight';
 import { hasFullAccess, remainingTrialCredits } from '@/core/lib/billing/entitlements';
 import type { UserProfile } from '@/types/models';
@@ -18,6 +18,18 @@ function planLabel(user: UserProfile | null): string {
   return user?.subscription_tier === 'pro' ? 'Pro Plan' : 'Free Trial';
 }
 
+/**
+ * Short form of {@link planLabel} for the header chip. The long label would wrap the control rail,
+ * and the full wording still shows in the chip's tooltip.
+ */
+function planChipLabel(user: UserProfile | null): string {
+  if (user?.role === 'admin') return 'Super-Admin';
+  if (user?.role === 'payment_exempt') return 'VIP Member';
+  if (user?.subscription_tier === 'starter') return 'Starter';
+  if (user?.subscription_tier === 'enterprise') return 'Enterprise';
+  return user?.subscription_tier === 'pro' ? 'Pro' : 'Free Trial';
+}
+
 export default function UserMenu() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -25,6 +37,7 @@ export default function UserMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -40,6 +53,25 @@ export default function UserMenu() {
   const isAdmin = user?.role === 'admin';
 
   const credits = remainingTrialCredits(user);
+
+  // Dismiss the account menu on an outside click or Escape, like the language selector does.
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    function handleClickOutside(event: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setIsOpen(false);
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen]);
 
   const handleUpdatePassword = guard('update-password', async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,132 +98,156 @@ export default function UserMenu() {
   if (!user) return null;
 
   return (
-    <div className="flex items-center gap-3">
-      {/* Usage Meter Badge */}
+    <div ref={menuRef} className="flex min-w-0 items-center gap-2">
+      {/* Usage meter: plan chip for exempt roles, remaining-export chip for everyone else. */}
       {isExempt ? (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shadow-sm">
-          <svg aria-hidden="true" className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-          </svg>
-          <span>{planLabel(user)}</span>
+        <span
+          title={planLabel(user)}
+          className="hidden h-7 items-center gap-1.5 border border-emerald-600/50 px-2 text-[10px] font-bold uppercase tracking-[0.1em] text-emerald-700 md:inline-flex dark:border-emerald-500/50 dark:text-emerald-300"
+        >
+          <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 bg-emerald-500" />
+          <span className="whitespace-nowrap">{planChipLabel(user)}</span>
         </span>
       ) : (
         <button
+          type="button"
           onClick={() => setShowUpgradeModal(true)}
-          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer ${
-            credits > 0
-              ? 'bg-amber-50/80 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800 hover:bg-amber-100/80 dark:hover:bg-amber-900/80'
-              : 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800 hover:bg-red-100 dark:hover:bg-red-900/80 animate-pulse'
-          }`}
           title="Click to view upgrade plans"
+          className={`hidden h-7 cursor-pointer items-center gap-1.5 border px-2 text-[10px] font-bold uppercase tracking-[0.1em] transition-colors md:inline-flex ${
+            credits > 0
+              ? 'border-amber-600/50 text-amber-700 hover:bg-amber-500/10 dark:border-amber-500/50 dark:text-amber-300'
+              : 'animate-pulse border-red-600/50 text-red-700 hover:bg-red-500/10 dark:border-red-500/50 dark:text-red-300'
+          }`}
         >
-          <span className="text-amber-500 font-bold"><Zap className="w-3.5 h-3.5" /></span>
-          <span>{credits} {credits === 1 ? 'credit' : 'credits'} left</span>
-          <span className="font-semibold underline ml-0.5">Upgrade</span>
+          <Zap aria-hidden="true" className="h-3 w-3 shrink-0" />
+          <span className="whitespace-nowrap">{credits} {credits === 1 ? 'credit' : 'credits'}</span>
+          <span className="whitespace-nowrap underline decoration-dotted underline-offset-2">Upgrade</span>
         </button>
       )}
 
       <div className="relative">
         <button
-          onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition text-sm text-slate-700 dark:text-slate-200 font-medium cursor-pointer"
+          type="button"
+          onClick={() => setIsOpen((open) => !open)}
+          aria-expanded={isOpen}
+          className="flex h-9 cursor-pointer items-center gap-2 border border-[var(--lp-ink)] bg-transparent pl-1 pr-2 text-[var(--lp-ink)] transition-colors hover:bg-[var(--lp-tint)] sm:pr-2.5"
         >
-          <span className="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-[var(--lp-ink)] text-[11px] font-extrabold text-[var(--lp-paper)]">
             {(user.first_name || user.username || '?')[0].toUpperCase()}
           </span>
-          <span className="max-w-[120px] truncate">{user.first_name || user.username}</span>
-          <ChevronDown className="w-3 h-3 text-slate-400" />
+          <span className="sr-only max-w-[7rem] truncate text-[13px] font-semibold sm:not-sr-only">
+            {user.first_name || user.username}
+          </span>
+          <ChevronDown
+            aria-hidden="true"
+            className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+          />
         </button>
 
         {isOpen && (
-          <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-900 rounded-xl shadow-xl border border-slate-100 dark:border-slate-800 py-2 z-50">
-            <div className="px-4 py-2 border-b border-slate-100 dark:border-slate-800">
-              <p className="text-sm font-semibold text-slate-800 dark:text-white">
-                {user.first_name} {user.last_name}
-              </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">@{user.username}</p>
-              {user.email && <p className="text-xs text-slate-400 dark:text-slate-500 truncate">{user.email}</p>}
-              <div className="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                <span className="text-[11px] uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-500 block mb-0.5">
+          <div className="absolute right-0 top-full z-50 mt-2 w-64 border-2 border-[var(--lp-ink)] bg-[var(--lp-card)] py-1 text-[var(--lp-ink)] shadow-[var(--lp-shadow-lift)]">
+            <div className="border-b border-[var(--lp-rule)] px-4 py-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-extrabold">
+                    {user.first_name} {user.last_name}
+                  </p>
+                  <p className="truncate text-[11px] font-medium text-[var(--lp-muted)]">@{user.username}</p>
+                  {user.email && <p className="truncate text-[11px] text-[var(--lp-muted)]">{user.email}</p>}
+                </div>
+                <span
+                  title={planLabel(user)}
+                  className="shrink-0 border border-[var(--lp-ink)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em]"
+                >
+                  {planChipLabel(user)}
+                </span>
+              </div>
+              <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[var(--lp-rule)] pt-2">
+                <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--lp-muted)]">
                   {t('core.userMenu.signInName')}
                 </span>
-                <p className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                <span className="text-right text-[11px] font-semibold">
                   {isExempt ? t('core.userMenu.unlimitedExports') : t('core.userMenu.freeTrialExports', { credits })}
-                </p>
+                </span>
               </div>
             </div>
 
             {!isExempt && (
               <button
+                type="button"
                 onClick={() => {
                   setIsOpen(false);
                   setShowUpgradeModal(true);
                 }}
-                className="w-full text-left px-4 py-2 text-sm text-blue-600 dark:text-blue-400 font-medium hover:bg-blue-50 dark:hover:bg-blue-950/50 transition flex items-center justify-between cursor-pointer"
+                className="flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-[13px] font-semibold text-[var(--lp-accent-text)] transition-colors hover:bg-[var(--lp-tint)]"
               >
-                <span>Upgrade Plan</span>
-                <span className="text-xs bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded">Pro</span>
+                <span>{t('core.userMenu.upgradePlan')}</span>
+                <span className="border border-current px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em]">Pro</span>
               </button>
             )}
 
             {isAdmin && (
               <button
+                type="button"
                 onClick={() => {
                   setIsOpen(false);
                   navigate('/admin');
                 }}
-                className="w-full text-left px-4 py-2 text-sm text-purple-700 dark:text-purple-400 font-semibold hover:bg-purple-50 dark:hover:bg-purple-950/50 transition flex items-center gap-2 cursor-pointer"
+                className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-[13px] font-semibold text-[var(--lp-accent-text)] transition-colors hover:bg-[var(--lp-tint)]"
               >
-                <Zap className="w-4 h-4" />
+                <Zap aria-hidden="true" className="h-4 w-4" />
                 <span>{t('core.userMenu.superAdminPortal')}</span>
               </button>
             )}
 
             <button
+              type="button"
               onClick={() => {
                 setIsOpen(false);
                 navigate(`/${user.username}/settings`);
               }}
-              className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition flex items-center gap-2 cursor-pointer"
+              className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-[13px] font-medium text-[var(--lp-ink)] transition-colors hover:bg-[var(--lp-tint)]"
             >
-              <svg aria-hidden="true" className="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
+              <Settings aria-hidden="true" className="h-4 w-4 text-[var(--lp-muted)]" />
               <span>{t('core.userMenu.accountSettings')}</span>
             </button>
 
             <button
+              type="button"
               onClick={() => {
                 setIsOpen(false);
                 navigate('/home');
               }}
-              className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition flex items-center gap-2 cursor-pointer"
+              className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-[13px] font-medium text-[var(--lp-ink)] transition-colors hover:bg-[var(--lp-tint)]"
             >
-              <svg aria-hidden="true" className="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-              </svg>
+              <Home aria-hidden="true" className="h-4 w-4 text-[var(--lp-muted)]" />
               <span>{t('core.userMenu.publicSite')}</span>
             </button>
 
             <button
+              type="button"
               onClick={() => {
                 setIsOpen(false);
                 setShowPasswordModal(true);
               }}
-              className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
+              className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-[13px] font-medium text-[var(--lp-ink)] transition-colors hover:bg-[var(--lp-tint)]"
             >
-              {t('core.userMenu.changePassword')}
+              <KeyRound aria-hidden="true" className="h-4 w-4 text-[var(--lp-muted)]" />
+              <span>{t('core.userMenu.changePassword')}</span>
             </button>
 
+            <div aria-hidden="true" className="my-1 border-t border-[var(--lp-rule)]" />
+
             <button
+              type="button"
               onClick={() => {
                 setIsOpen(false);
                 void logout();
               }}
-              className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 transition cursor-pointer"
+              className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-[13px] font-semibold text-[var(--lp-danger)] transition-colors hover:bg-[var(--lp-danger)]/10"
             >
-              {t('core.userMenu.logOut')}
+              <LogOut aria-hidden="true" className="h-4 w-4" />
+              <span>{t('core.userMenu.logOut')}</span>
             </button>
           </div>
         )}

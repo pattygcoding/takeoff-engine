@@ -128,6 +128,15 @@ body:has(dialog[open]) {
   overflow: hidden;
 }
 
+/* Magic UI animated theme toggler (core/components/shared/AnimatedThemeToggler.tsx): the new theme
+   is revealed by an animated clip-path written on ::view-transition-new(root), so the default
+   cross-fade between the two snapshots has to be switched off. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important; /* NOSONAR: universal reduced-motion reset must beat every rule */

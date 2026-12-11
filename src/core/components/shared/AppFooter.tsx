@@ -27,7 +27,7 @@ export default function AppFooter() {
     <footer
       className="no-print border-t transition-colors text-xs py-10 bg-slate-900 border-slate-800 text-slate-400 mt-auto"
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+      <div className="max-w-6xl mx-auto px-4">
         {/* Main Multi-Column Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 pb-8 border-b border-slate-800">
           {/* Col 1: Brand & Description */}

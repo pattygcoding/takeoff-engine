@@ -1,5 +1,6 @@
 import React from 'react';
 import { Sun, Moon } from 'lucide-react';
+import AnimatedThemeToggler from '@/core/components/shared/AnimatedThemeToggler';
 import { useTheme } from '@/core/components/context/ThemeContext';
 import { useTranslation } from '@/core/components/context/I18nContext';
 
@@ -12,16 +13,14 @@ export default function ThemeToggle({ className = '', variant = 'header' }: Read
     : t('core.theme.switchToDark', 'Switch to dark mode');
 
   if (variant === 'landing') {
+    // Magic UI's animated toggler keeps the flat, ink-outlined landing chrome while adding the
+    // circular theme reveal.
     return (
-      <button
-        type="button"
-        onClick={toggleTheme}
-        className={`w-9 h-9 inline-flex items-center justify-center border border-[var(--lp-ink)] hover:bg-[var(--lp-ink)] hover:text-[var(--lp-paper)] transition-colors cursor-pointer ${className}`}
+      <AnimatedThemeToggler
         title={title}
-        aria-label={title}
-      >
-        {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-      </button>
+        label={title}
+        className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center border border-[var(--lp-ink)] bg-transparent text-[var(--lp-ink)] transition-colors hover:bg-[var(--lp-ink)] hover:text-[var(--lp-paper)] ${className}`}
+      />
     );
   }
 

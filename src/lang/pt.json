@@ -234,6 +234,7 @@
           "f3": "Exportação padrão para PDF",
           "f4": "2 bibliotecas de taxas personalizadas",
           "f5": "Salvamento na nuvem e painel de projetos",
+          "f6": "{{count}} importações assistidas por IA / mês",
           "cta": "Escolher inicial"
         },
         "pro": {
@@ -248,6 +249,7 @@
           "f3": "Marca e logotipos personalizados",
           "f4": "Portal do cliente e assinaturas eletrônicas",
           "f5": "Bibliotecas de taxas personalizadas ilimitadas",
+          "f6": "{{count}} importações assistidas por IA / assento / mês",
           "cta": "Fazer upgrade para Pro"
         },
         "enterprise": {
@@ -261,6 +263,7 @@
           "f3": "Todos os 17+ formatos avançados de PDF",
           "f4": "Espaços de trabalho de equipe e funções de membros",
           "f5": "Todos os recursos Pro + suporte prioritário",
+          "f6": "{{count}} importações assistidas por IA / assento / mês",
           "cta": "Escolher Empresarial"
         }
       },
