@@ -15,7 +15,7 @@ function planLabel(user: UserProfile | null): string {
   if (user?.role === 'payment_exempt') return 'VIP Member / All Features Unlocked';
   if (user?.subscription_tier === 'starter') return 'Starter Plan';
   if (user?.subscription_tier === 'enterprise') return 'Enterprise Plan';
-  return user?.subscription_tier === 'pro' ? 'Pro Plan' : 'Free Trial';
+  return user?.subscription_tier === 'pro' ? 'Pro Plan' : 'Free Plan';
 }
 
 /**
@@ -27,7 +27,7 @@ function planChipLabel(user: UserProfile | null): string {
   if (user?.role === 'payment_exempt') return 'VIP Member';
   if (user?.subscription_tier === 'starter') return 'Starter';
   if (user?.subscription_tier === 'enterprise') return 'Enterprise';
-  return user?.subscription_tier === 'pro' ? 'Pro' : 'Free Trial';
+  return user?.subscription_tier === 'pro' ? 'Pro' : 'Free Plan';
 }
 
 export default function UserMenu() {

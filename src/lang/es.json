@@ -73,7 +73,7 @@
         "title": "Convierta los takeoffs de construcción en propuestas profesionales en",
         "titleHighlight": "60 segundos",
         "subtitle": "Importe hojas CSV y Excel directamente desde Bluebeam, PlanSwift o Trimble. Calcule automáticamente volúmenes de zanjas, horas de mano de obra de producción y propuestas para clientes con firmas digitales.",
-        "ctaTrial": "Empiece la prueba gratuita (5 takeoffs gratis)",
+        "ctaTrial": "Empiece gratis (5 exportaciones de takeoff)",
         "ctaCalculator": "Probar la calculadora en vivo",
         "badgeNoCard": "No se requiere tarjeta de crédito",
         "badgeInstantExports": "Exportaciones instantáneas en PDF",
@@ -100,7 +100,11 @@
         "t6Desc": "Envíe un enlace de solo lectura. Su cliente revisa el takeoff y firma digitalmente, de modo que el total firmado queda registrado en la propuesta.",
         "t6ClientUrl": "te.pub/p/0147",
         "ctaCalculator": "Probar la calculadora en vivo",
-        "ctaPricing": "Comparar planes"
+        "ctaDemo": "Vea la demostración de 60 segundos",
+        "ctaProposal": "Ver una propuesta de ejemplo",
+        "ctaFreeExports": "Empiece con 5 exportaciones gratis",
+        "ctaPricing": "Comparar planes",
+        "ctaESign": "Ver planes con firma electrónica"
       },
       "preview": {
         "tablist": "Pantallas de vista previa del producto",
@@ -225,7 +229,7 @@
         "row3Excel": "Formato de documento manual",
         "row3Ent": "Informes torpes",
         "row4Label": "Portal público y firma electrónica del cliente",
-        "row4Te": "Incluido",
+        "row4Te": "Incluido (Nivel inicial y superiores)",
         "row4Excel": "Ninguno (requiere DocuSign)",
         "row4Ent": "Ninguno",
         "row5Label": "Bibliotecas reutilizables de tarifas y materiales",
@@ -244,11 +248,11 @@
         "colPrice": "Precio",
         "colIncluded": "Incluido",
         "freeTrial": {
-          "tier": "Prueba gratuita",
+          "tier": "Plan gratuito",
           "price": "$0",
           "cadence": "/ para siempre",
           "noCard": "no se requiere tarjeta de crédito",
-          "description": "Perfecto para evaluar sus primeras ofertas de trabajo.",
+          "description": "Perfecto para sus primeras ofertas: 5 exportaciones gratis que nunca caducan.",
           "f1": "5 exportaciones de takeoff gratuitas",
           "f2": "Mapeador de columnas CSV y Excel",
           "f3": "Matemáticas completas de zanjas y producción",
@@ -263,7 +267,7 @@
           "description": "Ideal para estimadores independientes que ofertan semanalmente.",
           "f1": "{{seats}} puesto de estimador",
           "f2": "Cálculos ilimitados",
-          "f3": "Exportación estándar a PDF",
+          "f3": "Exportación estándar a PDF y firmas electrónicas del cliente",
           "f4": "2 bibliotecas personalizadas de tarifas",
           "f5": "Guardado en la nube y panel de proyectos",
           "f6": "{{count}} importaciones asistidas por IA / mes",
@@ -279,7 +283,7 @@
           "f1": "{{seats}} puestos de estimador incluidos",
           "f2": "Los 17+ formatos PDF avanzados",
           "f3": "Marca y logotipos personalizados",
-          "f4": "Portal del cliente y firmas electrónicas",
+          "f4": "Portal del cliente con marca personalizada y firmas electrónicas",
           "f5": "Bibliotecas personalizadas de tarifas ilimitadas",
           "f6": "{{count}} importaciones asistidas por IA / puesto / mes",
           "cta": "Mejorar a Pro"
@@ -315,7 +319,7 @@
     },
     "userMenu": {
       "unlimitedExports": "Exportaciones ilimitadas",
-      "freeTrialExports": "{{credits}} de 5 exportaciones de prueba gratuitas restantes",
+      "freeTrialExports": "{{credits}} de 5 exportaciones gratuitas restantes",
       "superAdminPortal": "Portal de superadministrador",
       "accountSettings": "Configuración de la cuenta",
       "publicSite": "Sitio público y calculadora",
@@ -531,7 +535,7 @@
       "accessEndsOn": "El acceso termina el",
       "renewsOn": "Se renueva el",
       "unlimitedProposalsAndExports": "Propuestas y exportaciones ilimitadas habilitadas",
-      "freeTrialExportsRemaining": "{{count}} exportaciones de prueba gratuitas restantes",
+      "freeTrialExportsRemaining": "{{count}} exportaciones gratuitas restantes",
       "billingProviderLabel": "Proveedor de facturación",
       "paddleMerchantOfRecord": "Paddle Merchant of Record",
       "billingProviderDescription": "Facturación de suscripciones segura y conforme a PCI-DSS con manejo automático de impuestos.",
@@ -679,7 +683,7 @@
       "resetLinkSent": "Enlace de restablecimiento de contraseña enviado a su correo.",
       "selectPlanTitle": "Elija su plan para comenzar",
       "selectPlanSubtitle": "Seleccione el plan que mejor se adapte a su flujo de trabajo. Puede cambiar o cancelar su suscripción en cualquier momento.",
-      "freeTierTitle": "Prueba gratuita",
+      "freeTierTitle": "Plan gratuito",
       "freeTierBadge": "Gratis para siempre",
       "freeTierPrice": "$0",
       "freeTierCadence": "/ para siempre",
@@ -689,14 +693,14 @@
       "freeTierFeature3": "Mapeador de columnas CSV y Excel",
       "freeTierFeature4": "Motor completo de cálculo de zanjas y matemáticas",
       "freeTierFeature5": "1 biblioteca personalizada de tarifas",
-      "freeTierCta": "Continuar con la prueba gratuita",
+      "freeTierCta": "Continuar con el plan gratuito",
       "starterTierTitle": "Inicial",
       "starterTierPrice": "${{price}}",
       "starterTierCadence": "/ mes",
       "starterTierDesc": "Para estimadores independientes y contratistas que ofertan semanalmente.",
       "starterTierFeature1": "{{seats}} puesto de usuario",
       "starterTierFeature2": "Cálculos ilimitados",
-      "starterTierFeature3": "Exportaciones estándar a Word y PDF",
+      "starterTierFeature3": "Exportaciones estándar a PDF y firmas electrónicas del cliente",
       "starterTierFeature4": "2 bibliotecas personalizadas de tarifas",
       "starterTierFeature5": "Guardados en la nube y panel de proyectos",
       "starterTierCta": "Seleccionar Inicial",
@@ -708,7 +712,7 @@
       "proTierFeature1": "{{seats}} puestos de estimador incluidos",
       "proTierFeature2": "Los 17+ formatos PDF y exportaciones a Word",
       "proTierFeature3": "Marca personalizada y logotipos de la empresa",
-      "proTierFeature4": "Portal de propuestas y firmas del cliente",
+      "proTierFeature4": "Portal de propuestas con marca y firmas del cliente",
       "proTierFeature5": "Bibliotecas personalizadas de tarifas ilimitadas",
       "proTierCta": "Seleccionar Pro",
       "enterpriseTierTitle": "Empresarial",
@@ -723,7 +727,7 @@
       "enterpriseTierCta": "Seleccionar Empresarial",
       "launchingCheckout": "Iniciando el pago...",
       "monthlyBilled": "Facturado mensualmente",
-      "skipForNow": "O continúe al panel con la prueba gratuita"
+      "skipForNow": "O continúe al panel con el plan gratuito"
     },
     "authModal": {
       "welcomeBack": "Bienvenido de nuevo",
@@ -1103,7 +1107,7 @@
       },
       "register": {
         "title": "Cree su cuenta | Estimación con Takeoff Engine",
-        "description": "Comience a crear estimaciones de construcción y propuestas para clientes precisas en minutos. Prueba gratuita incluida."
+        "description": "Comience a crear estimaciones de construcción y propuestas para clientes precisas en minutos. Plan gratuito con 5 exportaciones gratis incluido."
       },
       "forgot": {
         "title": "Restablecer contraseña | Takeoff Engine",

@@ -157,7 +157,7 @@ describe('create-account page while pricing is unavailable', () => {
 describe('landing page sign-up entry points', () => {
   const signUpButtonNames = [
     'Get Started Free',
-    'Start Free Trial (5 Free Takeoffs)',
+    'Start Free (5 Takeoff Exports)',
     'Import Complete Multi-Line Takeoff Sheet',
     'Create Free Account',
     'Choose Starter',
@@ -175,7 +175,7 @@ describe('landing page sign-up entry points', () => {
     await waitFor(() => expect(screen.getAllByText(new RegExp(DISABLED_MESSAGE)).length).toBeGreaterThan(0));
 
     const buttons = signUpButtons();
-    // Desktop nav + mobile nav + free-trial plan all share the "Get Started Free" label.
+    // Desktop nav + mobile nav + free-plan card all share the "Get Started Free" label.
     expect(screen.getAllByRole('button', { name: 'Get Started Free', hidden: true })).toHaveLength(3);
     for (const button of buttons) expect(button.disabled).toBe(true);
     expect(container.querySelector('a[href="/register"]')).toBeNull();

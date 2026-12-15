@@ -79,7 +79,7 @@
         "title": "Turn Construction Takeoffs Into Professional Proposals in",
         "titleHighlight": "60 Seconds",
         "subtitle": "Import CSV & Excel sheets directly from Bluebeam, PlanSwift, or Trimble. Auto-calculate trench volumes, production labor hours, and client proposals with digital signatures.",
-        "ctaTrial": "Start Free Trial (5 Free Takeoffs)",
+        "ctaTrial": "Start Free (5 Takeoff Exports)",
         "ctaCalculator": "Test Live Calculator",
         "badgeNoCard": "No credit card required",
         "badgeInstantExports": "Instant PDF exports",
@@ -106,7 +106,11 @@
         "t6Desc": "Send a read-only link. Your client reviews the takeoff and signs digitally, so the signed total is recorded on the proposal.",
         "t6ClientUrl": "te.pub/p/0147",
         "ctaCalculator": "Try the live calculator",
-        "ctaPricing": "Compare plans"
+        "ctaDemo": "Watch the 60-second demo",
+        "ctaProposal": "See a sample proposal",
+        "ctaFreeExports": "Start with 5 free exports",
+        "ctaPricing": "Compare plans",
+        "ctaESign": "See plans with e-signature"
       },
       "preview": {
         "tablist": "Product preview screens",
@@ -232,7 +236,7 @@
         "row3Excel": "Manual document formatting",
         "row3Ent": "Clunky reports",
         "row4Label": "Public Portal & Client E-Signature",
-        "row4Te": "Included",
+        "row4Te": "Included (Starter & up)",
         "row4Excel": "None (Requires DocuSign)",
         "row4Ent": "None",
         "row5Label": "Reusable Rate & Material Libraries",
@@ -251,11 +255,11 @@
         "colPrice": "Price",
         "colIncluded": "Included",
         "freeTrial": {
-          "tier": "Free Trial",
+          "tier": "Free Plan",
           "price": "$0",
           "cadence": "/ forever",
           "noCard": "no credit card required",
-          "description": "Perfect for evaluating your first job bids.",
+          "description": "Perfect for your first bids: 5 free exports that never expire.",
           "f1": "5 Free Takeoff Exports",
           "f2": "CSV & Excel column mapper",
           "f3": "Full trench & production math",
@@ -270,7 +274,7 @@
           "description": "Great for solo estimators bidding jobs weekly.",
           "f1": "{{seats}} Estimator Seat",
           "f2": "Unlimited Calculations",
-          "f3": "Standard PDF Export",
+          "f3": "Standard PDF Export & Client E-Signatures",
           "f4": "2 Custom Rate Libraries",
           "f5": "Cloud Save & Project Dashboard",
           "f6": "{{count}} AI-assisted imports / month",
@@ -286,7 +290,7 @@
           "f1": "{{seats}} Estimator Seats Included",
           "f2": "All 17+ Advanced PDF Formats",
           "f3": "Custom Branding & Logos",
-          "f4": "Client Portal & E-Signatures",
+          "f4": "Custom-Branded Client Portal & E-Signatures",
           "f5": "Unlimited Custom Rate Libraries",
           "f6": "{{count}} AI-assisted imports / seat / month",
           "cta": "Upgrade to Pro"
@@ -322,7 +326,7 @@
     },
     "userMenu": {
       "unlimitedExports": "Unlimited Exports",
-      "freeTrialExports": "{{credits}} of 5 free trial exports remaining",
+      "freeTrialExports": "{{credits}} of 5 free exports remaining",
       "superAdminPortal": "Super-Admin Portal",
       "accountSettings": "Account Settings",
       "publicSite": "Public Site & Calculator",
@@ -538,7 +542,7 @@
       "accessEndsOn": "Access ends on",
       "renewsOn": "Renews on",
       "unlimitedProposalsAndExports": "Unlimited proposals and exports enabled",
-      "freeTrialExportsRemaining": "{{count}} free trial exports remaining",
+      "freeTrialExportsRemaining": "{{count}} free exports remaining",
       "billingProviderLabel": "Billing Provider",
       "paddleMerchantOfRecord": "Paddle Merchant of Record",
       "billingProviderDescription": "Secure PCI-DSS compliant subscription billing and automated tax handling.",
@@ -686,7 +690,7 @@
       "resetLinkSent": "Password reset link sent to your email.",
       "selectPlanTitle": "Choose Your Plan to Get Started",
       "selectPlanSubtitle": "Select the plan that best fits your workflow. You can change or cancel your subscription at any time.",
-      "freeTierTitle": "Free Trial",
+      "freeTierTitle": "Free Plan",
       "freeTierBadge": "Free Forever",
       "freeTierPrice": "$0",
       "freeTierCadence": "/ forever",
@@ -696,14 +700,14 @@
       "freeTierFeature3": "CSV & Excel Column Mapper",
       "freeTierFeature4": "Full Trench & Math Calculation Engine",
       "freeTierFeature5": "1 Custom Rate Library",
-      "freeTierCta": "Continue with Free Trial",
+      "freeTierCta": "Continue with Free Plan",
       "starterTierTitle": "Starter",
       "starterTierPrice": "${{price}}",
       "starterTierCadence": "/ mo",
       "starterTierDesc": "For solo estimators and contractors bidding weekly.",
       "starterTierFeature1": "{{seats}} User Seat",
       "starterTierFeature2": "Unlimited Calculations",
-      "starterTierFeature3": "Standard Word & PDF Exports",
+      "starterTierFeature3": "Standard PDF Exports & Client E-Signatures",
       "starterTierFeature4": "2 Custom Rate Libraries",
       "starterTierFeature5": "Cloud Saves & Project Dashboard",
       "starterTierCta": "Select Starter",
@@ -715,7 +719,7 @@
       "proTierFeature1": "{{seats}} Estimator Seats Included",
       "proTierFeature2": "All 17+ PDF Formats & Word Exports",
       "proTierFeature3": "Custom Branding & Company Logos",
-      "proTierFeature4": "Client Proposal Portal & Signatures",
+      "proTierFeature4": "Custom-Branded Client Portal & Signatures",
       "proTierFeature5": "Unlimited Custom Rate Libraries",
       "proTierCta": "Select Pro",
       "enterpriseTierTitle": "Enterprise",
@@ -730,7 +734,7 @@
       "enterpriseTierCta": "Select Enterprise",
       "launchingCheckout": "Launching Checkout...",
       "monthlyBilled": "Billed monthly",
-      "skipForNow": "Or continue to dashboard with Free Trial"
+      "skipForNow": "Or continue to dashboard with Free Plan"
     },
     "authModal": {
       "welcomeBack": "Welcome Back",
@@ -1110,7 +1114,7 @@
       },
       "register": {
         "title": "Create Your Account | Takeoff Engine Estimating",
-        "description": "Start creating accurate construction estimates and client proposals in minutes. Free trial included."
+        "description": "Start creating accurate construction estimates and client proposals in minutes. Free plan with 5 free exports included."
       },
       "forgot": {
         "title": "Reset Password | Takeoff Engine",

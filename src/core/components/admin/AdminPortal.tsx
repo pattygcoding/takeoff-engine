@@ -192,7 +192,7 @@ function AdminUserRow({
         ) : (
           <button
             type="button"
-            title="Click to edit free trial credits"
+            title="Click to edit free plan credits"
             onClick={() => onSetCredits(u)}
             className="inline-flex items-center justify-center gap-1 px-2 py-0.5 bg-slate-800 hover:bg-slate-700 text-blue-300 hover:text-white border border-slate-700 hover:border-blue-500/50 rounded-lg text-xs font-bold transition cursor-pointer"
           >

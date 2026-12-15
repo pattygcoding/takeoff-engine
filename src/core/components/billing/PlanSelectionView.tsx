@@ -44,12 +44,12 @@ export default function PlanSelectionView({
 
       {/* 4 Plan Cards Grid styled after Dark Theme Pricing UI */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-8">
-        {/* 1. Free Trial */}
+        {/* 1. Free Plan */}
         <div className="bg-slate-900 p-6 rounded-3xl border border-slate-800 flex flex-col justify-between hover:border-slate-700 transition">
           <div>
             <div className="flex justify-between items-center mb-1">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                {t('core.landing.pricing.freeTrial.tier', 'Free Trial')}
+                {t('core.landing.pricing.freeTrial.tier', 'Free Plan')}
               </span>
             </div>
             <div className="mt-4 flex items-baseline gap-1">
@@ -198,7 +198,7 @@ export default function PlanSelectionView({
           onClick={onSkip}
           className="text-xs font-semibold text-slate-400 hover:text-blue-400 transition cursor-pointer inline-flex items-center gap-1"
         >
-          {t('core.loginPage.skipForNow', 'Or continue to dashboard with Free Trial')} <ArrowRight className="w-3 h-3" />
+          {t('core.loginPage.skipForNow', 'Or continue to dashboard with Free Plan')} <ArrowRight className="w-3 h-3" />
         </button>
       </div>
     </div>

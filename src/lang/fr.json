@@ -73,7 +73,7 @@
         "title": "Transformez vos métrés de construction en devis professionnels en",
         "titleHighlight": "60 secondes",
         "subtitle": "Importez des feuilles CSV et Excel directement depuis Bluebeam, PlanSwift ou Trimble. Calculez automatiquement les volumes de tranchées, les heures de main-d'œuvre de production et les devis clients avec signatures numériques.",
-        "ctaTrial": "Commencer l'essai gratuit (5 métrés gratuits)",
+        "ctaTrial": "Commencer gratuitement (5 exports de métré)",
         "ctaCalculator": "Tester la calculatrice en direct",
         "badgeNoCard": "Aucune carte de crédit requise",
         "badgeInstantExports": "Exports instantanés PDF",
@@ -100,7 +100,11 @@
         "t6Desc": "Envoyez un lien en lecture seule. Votre client vérifie le métré et signe numériquement, et le total signé est enregistré sur le devis.",
         "t6ClientUrl": "te.pub/p/0147",
         "ctaCalculator": "Tester la calculatrice en direct",
-        "ctaPricing": "Comparer les plans"
+        "ctaDemo": "Voir la démo de 60 secondes",
+        "ctaProposal": "Voir un exemple de devis",
+        "ctaFreeExports": "Commencer avec 5 exports gratuits",
+        "ctaPricing": "Comparer les plans",
+        "ctaESign": "Voir les plans avec signature électronique"
       },
       "preview": {
         "tablist": "Écrans d'aperçu du produit",
@@ -225,7 +229,7 @@
         "row3Excel": "Mise en forme manuelle des documents",
         "row3Ent": "Rapports lourds",
         "row4Label": "Portail public et signature électronique du client",
-        "row4Te": "Inclus",
+        "row4Te": "Inclus (Niveau de démarrage et supérieurs)",
         "row4Excel": "Aucun (nécessite DocuSign)",
         "row4Ent": "Aucun",
         "row5Label": "Bibliothèques réutilisables de tarifs et de matériaux",
@@ -244,11 +248,11 @@
         "colPrice": "Prix",
         "colIncluded": "Inclus",
         "freeTrial": {
-          "tier": "Essai gratuit",
+          "tier": "Plan gratuit",
           "price": "$0",
           "cadence": "/ pour toujours",
           "noCard": "aucune carte de crédit requise",
-          "description": "Parfait pour évaluer vos premières offres de travail.",
+          "description": "Parfait pour vos premières offres : 5 exports gratuits qui n'expirent jamais.",
           "f1": "5 exports de métré gratuits",
           "f2": "Mappeur de colonnes CSV et Excel",
           "f3": "Calcul complet des tranchées et de la production",
@@ -263,7 +267,7 @@
           "description": "Idéal pour les estimateurs indépendants qui soumissionnent chaque semaine.",
           "f1": "{{seats}} siège d'estimateur",
           "f2": "Calculs illimités",
-          "f3": "Export standard PDF",
+          "f3": "Export standard PDF et signatures électroniques du client",
           "f4": "2 bibliothèques de tarifs personnalisées",
           "f5": "Sauvegarde cloud et tableau de bord de projets",
           "f6": "{{count}} imports assistés par IA / mois",
@@ -279,7 +283,7 @@
           "f1": "{{seats}} sièges d'estimateur inclus",
           "f2": "Tous les 17+ formats PDF avancés",
           "f3": "Image de marque et logos personnalisés",
-          "f4": "Portail client et signatures électroniques",
+          "f4": "Portail client à votre image et signatures électroniques",
           "f5": "Bibliothèques de tarifs personnalisées illimitées",
           "f6": "{{count}} imports assistés par IA / siège / mois",
           "cta": "Passer à Pro"
@@ -315,7 +319,7 @@
     },
     "userMenu": {
       "unlimitedExports": "Exports illimités",
-      "freeTrialExports": "{{credits}} exports d'essai gratuits restants sur 5",
+      "freeTrialExports": "{{credits}} exports gratuits restants sur 5",
       "superAdminPortal": "Portail super-administrateur",
       "accountSettings": "Paramètres du compte",
       "publicSite": "Site public et calculatrice",
@@ -531,7 +535,7 @@
       "accessEndsOn": "L'accès se termine le",
       "renewsOn": "Renouvellement le",
       "unlimitedProposalsAndExports": "Devis et exports illimités activés",
-      "freeTrialExportsRemaining": "{{count}} exports d'essai gratuits restants",
+      "freeTrialExportsRemaining": "{{count}} exports gratuits restants",
       "billingProviderLabel": "Fournisseur de facturation",
       "paddleMerchantOfRecord": "Paddle Merchant of Record",
       "billingProviderDescription": "Facturation d'abonnement sécurisée conforme PCI-DSS et gestion automatique des taxes.",
@@ -679,7 +683,7 @@
       "resetLinkSent": "Lien de réinitialisation de mot de passe envoyé à votre e-mail.",
       "selectPlanTitle": "Choisissez votre plan pour commencer",
       "selectPlanSubtitle": "Sélectionnez le plan qui correspond le mieux à votre flux de travail. Vous pouvez modifier ou annuler votre abonnement à tout moment.",
-      "freeTierTitle": "Essai gratuit",
+      "freeTierTitle": "Plan gratuit",
       "freeTierBadge": "Gratuit pour toujours",
       "freeTierPrice": "$0",
       "freeTierCadence": "/ pour toujours",
@@ -689,14 +693,14 @@
       "freeTierFeature3": "Mappeur de colonnes CSV et Excel",
       "freeTierFeature4": "Moteur complet de calcul des tranchées et de mathématiques",
       "freeTierFeature5": "1 bibliothèque de tarifs personnalisée",
-      "freeTierCta": "Continuer avec l'essai gratuit",
+      "freeTierCta": "Continuer avec le plan gratuit",
       "starterTierTitle": "Démarrage",
       "starterTierPrice": "${{price}}",
       "starterTierCadence": "/ mois",
       "starterTierDesc": "Pour les estimateurs indépendants et les entrepreneurs qui soumissionnent chaque semaine.",
       "starterTierFeature1": "{{seats}} siège d'utilisateur",
       "starterTierFeature2": "Calculs illimités",
-      "starterTierFeature3": "Exports standard Word et PDF",
+      "starterTierFeature3": "Exports standard PDF et signatures électroniques du client",
       "starterTierFeature4": "2 bibliothèques de tarifs personnalisées",
       "starterTierFeature5": "Sauvegardes cloud et tableau de bord de projets",
       "starterTierCta": "Sélectionner Démarrage",
@@ -708,7 +712,7 @@
       "proTierFeature1": "{{seats}} sièges d'estimateur inclus",
       "proTierFeature2": "Tous les 17+ formats PDF et exports Word",
       "proTierFeature3": "Image de marque personnalisée et logos d'entreprise",
-      "proTierFeature4": "Portail de devis et signatures du client",
+      "proTierFeature4": "Portail de devis à votre image et signatures du client",
       "proTierFeature5": "Bibliothèques de tarifs personnalisées illimitées",
       "proTierCta": "Sélectionner Pro",
       "enterpriseTierTitle": "Entreprise",
@@ -723,7 +727,7 @@
       "enterpriseTierCta": "Sélectionner Entreprise",
       "launchingCheckout": "Lancement du paiement...",
       "monthlyBilled": "Facturé mensuellement",
-      "skipForNow": "Ou continuer vers le tableau de bord avec l'essai gratuit"
+      "skipForNow": "Ou continuer vers le tableau de bord avec le plan gratuit"
     },
     "authModal": {
       "welcomeBack": "Content de vous revoir",
@@ -1103,7 +1107,7 @@
       },
       "register": {
         "title": "Créez votre compte | Estimation Takeoff Engine",
-        "description": "Commencez à créer des estimations de construction et des devis clients précis en quelques minutes. Essai gratuit inclus."
+        "description": "Commencez à créer des estimations de construction et des devis clients précis en quelques minutes. Plan gratuit avec 5 exports gratuits inclus."
       },
       "forgot": {
         "title": "Réinitialiser le mot de passe | Takeoff Engine",

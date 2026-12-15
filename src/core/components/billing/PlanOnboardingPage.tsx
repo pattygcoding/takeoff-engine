@@ -296,7 +296,7 @@ export default function PlanOnboardingPage() {
             features={[
               { text: t('core.landing.pricing.starter.f1', { seats: STARTER_PLAN_SEATS }), bold: true },
               { text: t('core.landing.pricing.starter.f2', 'Unlimited Calculations'), bold: true },
-              { text: t('core.landing.pricing.starter.f3', 'Standard Word & PDF Export') },
+              { text: t('core.landing.pricing.starter.f3', 'Standard PDF Export & Client E-Signatures') },
               { text: t('core.landing.pricing.starter.f4', '2 Custom Rate Libraries') },
               { text: t('core.landing.pricing.starter.f5', 'Cloud Save & Project Dashboard') },
             ]}
@@ -331,7 +331,7 @@ export default function PlanOnboardingPage() {
               { text: t('core.landing.pricing.pro.f1', { seats: PRO_PLAN_SEATS }), bold: true },
               { text: t('core.landing.pricing.pro.f2', 'All 17+ Advanced PDF Formats'), bold: true },
               { text: t('core.landing.pricing.pro.f3', 'Custom Branding & Logos'), bold: true },
-              { text: t('core.landing.pricing.pro.f4', 'Client Portal & E-Signatures'), bold: true },
+              { text: t('core.landing.pricing.pro.f4', 'Custom-Branded Client Portal & E-Signatures'), bold: true },
               { text: t('core.landing.pricing.pro.f5', 'Unlimited Custom Rate Libraries') },
             ]}
             isCurrent={currentTier === 'pro'}
@@ -386,7 +386,7 @@ export default function PlanOnboardingPage() {
             onClick={handleSelectFree}
             className="text-xs font-semibold text-slate-400 hover:text-blue-400 transition cursor-pointer inline-flex items-center gap-1"
           >
-            {t('core.loginPage.skipForNow', 'Or continue to dashboard with Free Trial')} <ArrowRight className="w-3 h-3" />
+            {t('core.loginPage.skipForNow', 'Or continue to dashboard with Free Plan')} <ArrowRight className="w-3 h-3" />
           </button>
         </div>
       </div>

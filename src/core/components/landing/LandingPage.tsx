@@ -451,7 +451,8 @@ export default function LandingPage() {
             {/* Interactive product preview: the real workspace screens, live inside a
                 browser/laptop frame that is drawn with the palette (no stock device art). */}
             <figure
-              className="lp-rise"
+              id="preview"
+              className="lp-rise scroll-mt-20"
               style={{ animationDelay: '180ms' }}
               aria-label={t('core.landing.sampleDoc.ariaLabel')}
             >
@@ -551,8 +552,8 @@ export default function LandingPage() {
                   ]}
                 />
               }
-              cta={t('core.landing.bento.ctaCalculator')}
-              href="#calculator"
+              cta={t('core.landing.bento.ctaDemo')}
+              href="#demo"
             />
             <BentoCard
               className="lp-rise sm:col-span-2 lg:col-span-3"
@@ -569,8 +570,8 @@ export default function LandingPage() {
                   totalAmount={sampleTotal}
                 />
               }
-              cta={t('core.landing.bento.ctaCalculator')}
-              href="#calculator"
+              cta={t('core.landing.bento.ctaProposal')}
+              href="#preview"
             />
             <BentoCard
               className="lp-rise lg:col-span-2"
@@ -606,8 +607,8 @@ export default function LandingPage() {
                     .map(({ label, qty, unit }) => ({ label, qty, rate: unit }))}
                 />
               }
-              cta={t('core.landing.bento.ctaCalculator')}
-              href="#calculator"
+              cta={t('core.landing.bento.ctaFreeExports')}
+              href="#pricing"
             />
             <BentoCard
               className="lp-rise sm:col-span-2 lg:col-span-2"
@@ -633,7 +634,7 @@ export default function LandingPage() {
                   eSigned={sampleProposal.eSigned}
                 />
               }
-              cta={t('core.landing.bento.ctaPricing')}
+              cta={t('core.landing.bento.ctaESign')}
               href="#pricing"
             />
           </BentoGrid>
