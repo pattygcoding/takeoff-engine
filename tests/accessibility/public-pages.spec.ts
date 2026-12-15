@@ -161,6 +161,47 @@ test('landing calculator inputs are labelled and results are announced', async (
   await expect(page.locator('#calculator [aria-live="polite"]')).toContainText('555.6');
 });
 
+test('landing 3D trench visualizer mounts on scroll, exposes accessible controls, and passes axe', async ({ page }) => {
+  await dismissLandingNotice(page);
+  const calculator = page.locator('#calculator');
+  await calculator.scrollIntoViewIfNeeded();
+
+  const visualizer = page.getByTestId('trench-visualizer-3d');
+  await expect(visualizer).toBeVisible();
+
+  // Verify live sync between calculator inputs and CAD dimension callouts
+  await page.getByLabel('Average Cut Depth (FT)').fill('8');
+  await page.getByLabel('Pipe Diameter (Inches)').fill('12');
+  await expect(visualizer).toContainText('8 FT');
+  await expect(visualizer).toContainText('12"');
+
+  // If WebGL mounted (not 2D fallback), verify native toggle button, target size >= 44px, and non-focus-trapping canvas
+  const explodeBtn = visualizer.getByRole('button', { name: 'Explode Layers' });
+  if ((await explodeBtn.count()) > 0) {
+    await expect(explodeBtn).toHaveAttribute('aria-pressed', 'false');
+    const box = await explodeBtn.boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+    await explodeBtn.click();
+    await expect(explodeBtn).toHaveAttribute('aria-pressed', 'true');
+
+    const resetBtn = visualizer.getByRole('button', { name: 'Reset View' });
+    const resetBox = await resetBtn.boundingBox();
+    expect(resetBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(resetBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await resetBtn.click();
+
+    const canvas = visualizer.locator('canvas');
+    await expect(canvas).toHaveAttribute('tabindex', '-1');
+    await expect(canvas).toHaveAttribute('aria-hidden', 'true');
+  }
+
+  const results = await new AxeBuilder({ page }).include('#calculator').withTags(LANDING_AXE_TAGS).analyze();
+  expect(results.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((n) => n.target) }))).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+});
+
 test('failed login exposes an announced error associated with the form', async ({ page }) => {
   await page.route('**/auth/login', (route) => route.fulfill({
     status: 401,

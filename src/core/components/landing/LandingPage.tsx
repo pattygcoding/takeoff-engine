@@ -19,6 +19,7 @@ import DotPattern from '@/core/components/landing/DotPattern';
 import GridPattern from '@/core/components/landing/GridPattern';
 import { BentoCard, BentoGrid } from '@/core/components/landing/BentoGrid';
 import ProductPreviewMockup, { type PreviewRow } from '@/core/components/landing/ProductPreviewMockup';
+import TrenchVisualizerSection from '@/core/components/landing/TrenchVisualizerSection';
 import {
   ColumnMappingVisual,
   EditableGridVisual,
@@ -640,8 +641,9 @@ export default function LandingPage() {
             description={t('core.landing.calculator.description')}
           />
 
-          <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] bg-[var(--lp-card)] text-[var(--lp-ink)] border-2 border-[var(--lp-ink)]">
-            <div className="p-6 sm:p-8 lg:px-[34px] lg:pt-8 lg:pb-9 border-b-2 lg:border-b-0 lg:border-r-2 border-[var(--lp-ink)]">
+          <div className="bg-[var(--lp-card)] text-[var(--lp-ink)] border-2 border-[var(--lp-ink)]">
+            <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_1fr]">
+              <div className="p-6 sm:p-8 lg:px-[34px] lg:pt-8 lg:pb-9 border-b-2 lg:border-b-0 lg:border-r-2 border-[var(--lp-ink)]">
               <h3 className="text-[13px] font-bold uppercase tracking-[0.07em] pb-3.5 mb-[26px] border-b border-[var(--lp-ink)]">
                 {t('core.landing.calculator.parametersTitle')}
               </h3>
@@ -716,6 +718,14 @@ export default function LandingPage() {
                 </button>
               </p>
             </div>
+            </div>
+
+            <TrenchVisualizerSection
+              pipeRunLength={pipeLength}
+              cutDepth={trenchDepth}
+              trenchWidth={trenchWidth}
+              pipeDiameter={pipeDiameterInches}
+            />
           </div>
         </div>
       </section>
