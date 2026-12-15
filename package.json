@@ -27,6 +27,7 @@
     "preview": "vite preview",
     "og:image": "node scripts/generate-og-image.mjs",
     "prerender": "node scripts/prerender-public.mjs",
+    "demo:record": "infisical run --env=dev -- node scripts/record-demo.ts",
     "predeploy": "npm run build && infisical run --env=prod -- node scripts/prerender-public.mjs",
     "deploy": "gh-pages -d dist"
   },

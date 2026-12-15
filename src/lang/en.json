@@ -87,8 +87,8 @@
       },
       "bento": {
         "tag": "Capabilities",
-        "title": "Every estimating step, in one workspace",
-        "description": "From the spreadsheet your estimator already has to the signed proposal in your client's inbox - without leaving the browser.",
+        "title": "From takeoff sheet to signed proposal",
+        "description": "Import the CSV or Excel file you already use, price the job, and send a proposal your client can sign online.",
         "t1Title": "Import any takeoff sheet",
         "t1Desc": "Bluebeam, PlanSwift or Trimble exports land as a clean multi-line takeoff, with headers matched by intelligent aliases.",
         "t2Title": "Client-ready proposals in 60 seconds",
@@ -123,6 +123,12 @@
         "eSignStatus": "Sent for signature",
         "eSignClientUrl": "te.pub/p/0147",
         "eSignNote": "Your client opens a read-only portal, checks every line, and signs in one tap."
+      },
+      "demo": {
+        "eyebrow": "Product demo",
+        "title": "See a full takeoff in under a minute",
+        "description": "Import a spreadsheet, map the columns, edit pricing and export a client-ready proposal.",
+        "videoLabel": "Recorded product demo: uploading a takeoff spreadsheet through to exporting a proposal."
       },
 
       "topbar": {

@@ -81,8 +81,8 @@
       },
       "bento": {
         "tag": "Capacidades",
-        "title": "Todos los pasos de estimación, en un solo espacio de trabajo",
-        "description": "Desde la hoja de cálculo que su estimador ya utiliza hasta la propuesta firmada en la bandeja de entrada de su cliente, sin salir del navegador.",
+        "title": "De la hoja de takeoff a la propuesta firmada",
+        "description": "Importe el archivo CSV o Excel que ya usa, calcule el precio del trabajo y envíe una propuesta que su cliente pueda firmar en línea.",
         "t1Title": "Importe cualquier hoja de takeoff",
         "t1Desc": "Las exportaciones de Bluebeam, PlanSwift o Trimble llegan como un takeoff limpio de varias líneas, con los encabezados emparejados mediante alias inteligentes.",
         "t2Title": "Propuestas listas para el cliente en 60 segundos",
@@ -117,6 +117,12 @@
         "eSignStatus": "Enviada para firma",
         "eSignClientUrl": "te.pub/p/0147",
         "eSignNote": "Su cliente abre un portal de solo lectura, revisa cada línea y firma en un toque."
+      },
+      "demo": {
+        "eyebrow": "Demostración del producto",
+        "title": "Vea un takeoff completo en menos de un minuto",
+        "description": "Importe una hoja de cálculo, empareje las columnas, edite los precios y exporte una propuesta lista para el cliente.",
+        "videoLabel": "Demostración grabada del producto: desde la importación de una hoja de takeoff hasta la exportación de una propuesta."
       },
       "topbar": {
         "tagline": "Plataforma de estimación civil y de servicios públicos"

@@ -81,8 +81,8 @@
       },
       "bento": {
         "tag": "Fonctionnalités",
-        "title": "Toutes les étapes d'estimation, dans un seul espace de travail",
-        "description": "De la feuille de calcul que votre estimateur utilise déjà au devis signé dans la boîte de réception de votre client, sans quitter le navigateur.",
+        "title": "De la feuille de métré au devis signé",
+        "description": "Importez le fichier CSV ou Excel que vous utilisez déjà, chiffrez le chantier et envoyez un devis que votre client peut signer en ligne.",
         "t1Title": "Importez n'importe quelle feuille de métré",
         "t1Desc": "Les exports Bluebeam, PlanSwift ou Trimble arrivent sous forme de métré multi-lignes propre, avec des en-têtes associés par alias intelligents.",
         "t2Title": "Des devis prêts pour le client en 60 secondes",
@@ -117,6 +117,12 @@
         "eSignStatus": "Envoyé pour signature",
         "eSignClientUrl": "te.pub/p/0147",
         "eSignNote": "Votre client ouvre un portail en lecture seule, vérifie chaque ligne et signe en un geste."
+      },
+      "demo": {
+        "eyebrow": "Démonstration du produit",
+        "title": "Découvrez un métré complet en moins d'une minute",
+        "description": "Importez une feuille de calcul, associez les colonnes, modifiez les prix et exportez un devis prêt pour le client.",
+        "videoLabel": "Démonstration enregistrée du produit : de l'import d'une feuille de métré jusqu'à l'export d'un devis."
       },
       "topbar": {
         "tagline": "Plateforme d'estimation civile et de services publics"

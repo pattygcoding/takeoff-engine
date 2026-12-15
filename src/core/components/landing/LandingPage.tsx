@@ -19,6 +19,7 @@ import DotPattern from '@/core/components/landing/DotPattern';
 import GridPattern from '@/core/components/landing/GridPattern';
 import { BentoCard, BentoGrid } from '@/core/components/landing/BentoGrid';
 import ProductPreviewMockup, { type PreviewRow } from '@/core/components/landing/ProductPreviewMockup';
+import DemoVideo from '@/core/components/landing/DemoVideo';
 import TrenchVisualizerSection from '@/core/components/landing/TrenchVisualizerSection';
 import {
   ColumnMappingVisual,
@@ -500,6 +501,27 @@ export default function LandingPage() {
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      {/* Product demo — the recorded, silent proof of the whole workflow
+          (ingest → map → edit → price → results → export). The interactive mockup
+          above is the hero visual; this section shows the real app in motion. */}
+      <section
+        id="demo"
+        className="relative mt-[72px] sm:mt-[104px] scroll-mt-20 border-t-2 border-[var(--lp-ink)] py-[72px] sm:py-[104px]"
+      >
+        <div className="relative max-w-[1160px] mx-auto px-5 sm:px-7">
+          <div className="lp-rise">
+            <SectionHeader
+              label={t('core.landing.demo.eyebrow')}
+              title={t('core.landing.demo.title')}
+              description={t('core.landing.demo.description')}
+            />
+          </div>
+          <div className="lp-rise" style={{ animationDelay: '90ms' }}>
+            <DemoVideo />
+          </div>
         </div>
       </section>
 
