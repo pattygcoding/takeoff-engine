@@ -22,12 +22,10 @@ interface PanelRowProps {
 }
 
 export interface ProductPreviewMockupProps {
-  /** Address shown in the browser chrome. */
-  urlLabel: string;
   /** Accessible name of the tab list. */
   tablistLabel: string;
   tabLabels: Record<PreviewTabKey, string>;
-  /** Small status note beside the address bar. */
+  /** Small status note shown in the browser chrome. */
   hint: string;
   fileLabel: string;
   mappedLabel: string;
@@ -63,7 +61,6 @@ export interface ProductPreviewMockupProps {
  * (arrow keys, Home/End), and each panel is labelled by its tab.
  */
 export default function ProductPreviewMockup({
-  urlLabel,
   tablistLabel,
   tabLabels,
   hint,
@@ -112,8 +109,7 @@ export default function ProductPreviewMockup({
             <span className="h-2.5 w-2.5 bg-[var(--lp-inverse-rule)]" />
             <span className="h-2.5 w-2.5 bg-[var(--lp-accent-on-ink)]" />
           </span>
-          <span className="min-w-0 flex-1 truncate font-mono text-[11px]">{urlLabel}</span>
-          <span className="hidden shrink-0 font-mono text-[10.5px] sm:inline">{hint}</span>
+          <span className="ml-auto min-w-0 truncate font-mono text-[10.5px]">{hint}</span>
         </div>
 
         {/* Screen switcher */}

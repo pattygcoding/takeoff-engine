@@ -6,9 +6,9 @@ import BrandMark from '@/core/components/shared/BrandMark';
  *
  * It reuses the landing page's hero copy and inverse palette so the auth screens
  * read as the same product as the marketing site: an ink panel that stays dark in
- * both themes, carrying the wordmark, the accent-marked hero headline, the trial
- * value props and a trust line. Below `lg` it is hidden, leaving the single form
- * column that is the correct mobile layout.
+ * both themes, carrying the wordmark, the hero headline, the trial value props
+ * and a trust line. Below `lg` it is hidden, leaving the single form column
+ * that is the correct mobile layout.
  */
 export default function AuthBrandPanel() {
   const { t } = useTranslation();
@@ -35,9 +35,7 @@ export default function AuthBrandPanel() {
         </p>
         <h2 className="mt-4 text-[30px] font-extrabold leading-[1.16] tracking-[-0.03em] text-white lg:text-[34px]">
           {t('core.landing.hero.title')}{' '}
-          <mark className="whitespace-nowrap bg-[var(--lp-accent)] px-[0.12em] text-white">
-            {t('core.landing.hero.titleHighlight')}
-          </mark>
+          <span className="whitespace-nowrap">{t('core.landing.hero.titleHighlight')}</span>
         </h2>
         <ul className="mt-7 space-y-3 text-[14px] leading-[1.5]">
           {valueProps.map((valueProp) => (

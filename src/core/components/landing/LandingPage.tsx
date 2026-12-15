@@ -417,9 +417,7 @@ export default function LandingPage() {
         <div className="relative max-w-[1160px] mx-auto px-5 sm:px-7">
           <h1 className="lp-rise text-[38px] sm:text-[50px] lg:text-[68px] leading-[1.14] tracking-[-0.04em] font-extrabold max-w-[1010px]">
             {t('core.landing.hero.title')}{' '}
-            <mark className="bg-[var(--lp-accent)] text-white px-[0.12em] whitespace-nowrap">
-              {t('core.landing.hero.titleHighlight')}
-            </mark>
+            <span className="whitespace-nowrap">{t('core.landing.hero.titleHighlight')}</span>
           </h1>
 
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.05fr] gap-12 lg:gap-[72px] mt-14 items-start">
@@ -458,7 +456,6 @@ export default function LandingPage() {
               aria-label={t('core.landing.sampleDoc.ariaLabel')}
             >
               <ProductPreviewMockup
-                urlLabel={t('core.landing.preview.urlBar')}
                 tablistLabel={t('core.landing.preview.tablist')}
                 hint={t('core.landing.preview.hint')}
                 tabLabels={{
