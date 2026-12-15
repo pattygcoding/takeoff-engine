@@ -10,6 +10,7 @@ import {
 } from '@/core/components/context/PricingContext';
 import { useTheme } from '@/core/components/context/ThemeContext';
 import LanguageSelector from '@/core/components/shared/LanguageSelector';
+import BrandMark from '@/core/components/shared/BrandMark';
 import SeoHead from '@/core/components/shared/SeoHead';
 import { preloadRoutesOnIdle } from '@/core/lib/shared/preloadRoutes';
 import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
@@ -48,17 +49,6 @@ const STEP_BORDERS = [
   'border-t lg:border-t-0 lg:border-l lg:pl-6',
   'border-t lg:border-t-0 sm:border-l sm:pl-6',
 ];
-
-function LogoMark({ inverse = false }: Readonly<{ inverse?: boolean }>) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`relative w-[26px] h-[26px] shrink-0 ${inverse ? 'bg-white' : 'bg-[var(--lp-ink)]'}`}
-    >
-      <span className="absolute right-0 bottom-0 w-[11px] h-[11px] bg-[var(--lp-accent)]" />
-    </span>
-  );
-}
 
 function SectionHeader({
   label,
@@ -306,7 +296,7 @@ export default function LandingPage() {
       <nav className="sticky top-0 z-30 bg-[var(--lp-paper)] border-b-2 border-[var(--lp-ink)]">
         <div className="max-w-[1160px] mx-auto px-5 sm:px-7 h-[68px] flex items-center gap-6 lg:gap-9">
           <Link to="/home" className="flex items-center gap-[11px] font-extrabold text-[17px] tracking-[-0.02em]">
-            <LogoMark />
+            <BrandMark />
             Takeoff Engine
           </Link>
 
@@ -886,7 +876,7 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr] gap-11">
             <div>
               <Link to="/home" className="flex items-center gap-[11px] font-extrabold text-[17px] tracking-[-0.02em] text-white mb-4">
-                <LogoMark inverse />
+                <BrandMark variant="on-dark" className="h-[26px] w-[26px] text-white" />
                 {t('core.footer.brandName')}
               </Link>
               <p className="text-[13px] max-w-[26em]">{t('core.footer.tagline')}</p>

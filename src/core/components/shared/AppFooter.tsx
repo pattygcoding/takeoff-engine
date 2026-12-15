@@ -4,7 +4,7 @@ import { useTranslation } from '@/core/components/context/I18nContext';
 import { useAuth } from '@/core/components/context/AuthContext';
 import { isClientProposalPath, isPublicLandingPath } from '@/core/lib/shared/publicRoutes';
 import { APP_VERSION } from '@/core/constants/appVersion.constants';
-import { Ruler } from 'lucide-react';
+import BrandMark from '@/core/components/shared/BrandMark';
 
 export default function AppFooter() {
   const navigate = useNavigate();
@@ -33,7 +33,7 @@ export default function AppFooter() {
           {/* Col 1: Brand & Description */}
           <div className="space-y-3 md:col-span-1">
             <div className="flex items-center gap-2">
-              <span className="text-xl"><Ruler className="w-5 h-5 text-blue-400" /></span>
+              <BrandMark variant="on-dark" className="h-6 w-6 text-white" />
               <span className="font-extrabold text-base tracking-tight text-white">
                 {t('core.footer.brandName')}
               </span>

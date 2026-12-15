@@ -1,4 +1,5 @@
 import { useTranslation } from '@/core/components/context/I18nContext';
+import BrandMark from '@/core/components/shared/BrandMark';
 
 /**
  * Desktop-only brand panel shown beside the sign-in / sign-up / reset form.
@@ -22,9 +23,7 @@ export default function AuthBrandPanel() {
     <div className="hidden flex-col justify-between gap-10 bg-[var(--lp-inverse)] p-9 text-[var(--lp-inverse-text)] lg:flex lg:p-11">
       {/* The same mark the app header and landing page draw, inverted for the dark panel. */}
       <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="relative h-[26px] w-[26px] shrink-0 bg-white">
-          <span className="absolute right-0 bottom-0 h-[11px] w-[11px] bg-[var(--lp-accent)]" />
-        </span>
+        <BrandMark variant="on-dark" className="h-[26px] w-[26px] text-white" />
         <span className="text-[17px] font-extrabold tracking-[-0.02em] text-white">
           {t('core.footer.brandName')}
         </span>

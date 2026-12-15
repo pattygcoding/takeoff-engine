@@ -3,19 +3,11 @@ import { Globe } from 'lucide-react';
 import UserMenu from '@/core/components/auth/UserMenu';
 import LanguageSelector from '@/core/components/shared/LanguageSelector';
 import InteractiveHoverButton from '@/core/components/shared/InteractiveHoverButton';
+import BrandMark from '@/core/components/shared/BrandMark';
 import ThemeToggle from '@/core/components/shared/ThemeToggle';
 import { useAuth } from '@/core/components/context/AuthContext';
 import { useTranslation } from '@/core/components/context/I18nContext';
 import { useAccountCreationDisabled } from '@/core/components/context/PricingContext';
-
-/** The brand mark: an ink square with the accent square tucked into its bottom-right corner. */
-function LogoMark() {
-  return (
-    <span aria-hidden="true" className="relative h-[26px] w-[26px] shrink-0 bg-[var(--lp-ink)]">
-      <span className="absolute bottom-0 right-0 h-[11px] w-[11px] bg-[var(--lp-accent)]" />
-    </span>
-  );
-}
 
 /**
  * Signed-in app shell header.
@@ -40,7 +32,7 @@ export default function AppHeader() {
         {/* Brand block: wordmark, the product descriptor and the language switch share the left side. */}
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <Link to={brandPath} className="flex min-w-0 items-center gap-2 font-extrabold tracking-[-0.02em] sm:gap-2.5">
-            <LogoMark />
+            <BrandMark />
             <span className="truncate text-[14px] sm:text-[17px]">
               {t('core.footer.brandName', 'Takeoff Engine')}
             </span>
