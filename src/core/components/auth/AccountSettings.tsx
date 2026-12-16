@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { Info, Crown, AlertTriangle, CalendarClock, Check, X } from 'lucide-react';
 import { useAuth } from '@/core/components/context/AuthContext';
 import { authApi } from '@/core/lib/auth/auth';
@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { isValidPassword, isValidPhoneNumber, PASSWORD_MIN_LENGTH } from '@/core/lib/shared/validators';
 import TeamWorkspaceManager from './TeamWorkspaceManager';
 import UpgradeModal from '@/core/components/billing/UpgradeModal';
+import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
 import { useSingleFlight } from '@/core/lib/shared/useSingleFlight';
 
 interface SubscriptionDetails {
@@ -117,6 +118,7 @@ function PasswordField({
   onToggle,
   placeholder,
   minLength,
+  autoComplete = 'new-password',
   t,
 }: Readonly<{
   label: string;
@@ -126,17 +128,21 @@ function PasswordField({
   onToggle: () => void;
   placeholder: string;
   minLength?: number;
+  autoComplete?: string;
   t: TranslateFn;
 }>) {
+  const inputId = useId();
   return (
     <div>
-      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+      <label htmlFor={inputId} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
         {label}
       </label>
       <div className="relative">
         <input
+          id={inputId}
           type={show ? 'text' : 'password'}
           required
+          autoComplete={autoComplete}
           minLength={minLength}
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -146,7 +152,7 @@ function PasswordField({
         <button
           type="button"
           onClick={onToggle}
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 text-sm focus:outline-none cursor-pointer"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center text-slate-500 hover:text-slate-600 dark:text-slate-400 dark:hover:text-slate-200 text-sm focus:outline-none cursor-pointer"
           aria-label={show ? t('core.loginPage.hidePassword', 'Hide password') : t('core.loginPage.showPassword', 'Show password')}
         >
           {show ? (
@@ -552,7 +558,7 @@ export default function AccountSettings() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
             <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 space-y-1.5">
-              <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">{t('core.accountSettings.currentStatusLabel')}</span>
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-500 uppercase tracking-wider">{t('core.accountSettings.currentStatusLabel')}</span>
               <p className="text-sm font-bold text-slate-800 dark:text-slate-200 capitalize">
                 {currentStatusLabel(subDetails, user, t)}
               </p>
@@ -562,7 +568,7 @@ export default function AccountSettings() {
             </div>
 
             <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 space-y-1.5">
-              <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">{t('core.accountSettings.billingProviderLabel')}</span>
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-500 uppercase tracking-wider">{t('core.accountSettings.billingProviderLabel')}</span>
               <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
                 {t('core.accountSettings.paddleMerchantOfRecord')}
               </p>
@@ -654,25 +660,27 @@ export default function AccountSettings() {
           </div>
 
           {profileMsg && (
-            <div className="mb-4 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-sm border border-emerald-200 dark:border-emerald-800 flex items-center gap-1.5">
-              <Check className="w-4 h-4 shrink-0" /> {profileMsg}
+            <div role="status" className="mb-4 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-sm border border-emerald-200 dark:border-emerald-800 flex items-center gap-1.5">
+              <Check className="w-4 h-4 shrink-0" aria-hidden="true" /> {profileMsg}
             </div>
           )}
           {profileErr && (
-            <div className="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300 text-sm border border-red-200 dark:border-red-800 flex items-center gap-1.5">
-              <X className="w-4 h-4 shrink-0" /> {profileErr}
+            <div role="alert" className="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300 text-sm border border-red-200 dark:border-red-800 flex items-center gap-1.5">
+              <X className="w-4 h-4 shrink-0" aria-hidden="true" /> {profileErr}
             </div>
           )}
 
           <form onSubmit={handleUpdateProfile} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                <label htmlFor="account-first-name" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                   {t('core.accountSettings.firstNameLabel')}
                 </label>
                 <input
+                  id="account-first-name"
                   type="text"
                   required
+                  autoComplete="given-name"
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   className="w-full px-3.5 py-2.5 text-sm border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
@@ -680,12 +688,14 @@ export default function AccountSettings() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                <label htmlFor="account-last-name" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                   {t('core.accountSettings.lastNameLabel')}
                 </label>
                 <input
+                  id="account-last-name"
                   type="text"
                   required
+                  autoComplete="family-name"
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   className="w-full px-3.5 py-2.5 text-sm border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
@@ -695,38 +705,42 @@ export default function AccountSettings() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                <label htmlFor="account-username" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                   {t('core.accountSettings.usernameLabel')}
                 </label>
                 <input
+                  id="account-username"
                   type="text"
                   disabled
                   value={user?.username || ''}
                   className="w-full px-3.5 py-2.5 text-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 rounded-xl cursor-not-allowed"
                 />
-                <span className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 block">{t('core.accountSettings.usernameCannotChange')}</span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-500 mt-1 block">{t('core.accountSettings.usernameCannotChange')}</span>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                <label htmlFor="account-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                   {t('core.accountSettings.emailAddressLabel')}
                 </label>
                 <input
+                  id="account-email"
                   type="email"
                   disabled
                   value={user?.email || ''}
                   className="w-full px-3.5 py-2.5 text-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 rounded-xl cursor-not-allowed"
                 />
-                <span className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 block">{t('core.accountSettings.emailManagedBySupabase')}</span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-500 mt-1 block">{t('core.accountSettings.emailManagedBySupabase')}</span>
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+              <label htmlFor="account-phone" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                 {t('core.accountSettings.phoneNumberLabel')}
               </label>
               <input
+                id="account-phone"
                 type="tel"
+                autoComplete="tel"
                 placeholder={t('core.accountSettings.phoneNumberPlaceholder')}
                 value={phoneNumber}
                 onChange={(e) => setPhoneNumber(e.target.value)}
@@ -804,7 +818,7 @@ export default function AccountSettings() {
                     </button>
                   </div>
                 ) : (
-                  <div className="w-24 h-16 border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl flex items-center justify-center text-xs text-slate-400 dark:text-slate-500">
+                  <div className="w-24 h-16 border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl flex items-center justify-center text-xs text-slate-500 dark:text-slate-500">
                     {t('core.accountSettings.noLogo')}
                   </div>
                 )}
@@ -832,11 +846,13 @@ export default function AccountSettings() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                <label htmlFor="account-company-name" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                   {t('core.accountSettings.companyNameLabel')}
                 </label>
                 <input
+                  id="account-company-name"
                   type="text"
+                  autoComplete="organization"
                   placeholder={t('core.accountSettings.companyNamePlaceholder')}
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
@@ -845,10 +861,11 @@ export default function AccountSettings() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                <label htmlFor="account-license-number" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                   {t('core.accountSettings.licenseNumberLabel')}
                 </label>
                 <input
+                  id="account-license-number"
                   type="text"
                   placeholder={t('core.accountSettings.licenseNumberPlaceholder')}
                   value={licenseNumber}
@@ -860,11 +877,13 @@ export default function AccountSettings() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                <label htmlFor="account-company-address" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                   {t('core.accountSettings.companyAddressLabel')}
                 </label>
                 <input
+                  id="account-company-address"
                   type="text"
+                  autoComplete="street-address"
                   placeholder={t('core.accountSettings.companyAddressPlaceholder')}
                   value={companyAddress}
                   onChange={(e) => setCompanyAddress(e.target.value)}
@@ -873,17 +892,19 @@ export default function AccountSettings() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                <label htmlFor="account-brand-color" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                   {t('core.accountSettings.brandColorLabel')}
                 </label>
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
+                    aria-label={`${t('core.accountSettings.brandColorLabel')} (${t('core.accountSettings.brandColorPicker', 'color picker')})`}
                     value={brandColor || '#0284c7'}
                     onChange={(e) => setBrandColor(e.target.value)}
                     className="w-10 h-10 p-0.5 border border-slate-300 dark:border-slate-700 rounded-lg cursor-pointer bg-transparent"
                   />
                   <input
+                    id="account-brand-color"
                     type="text"
                     value={brandColor || '#0284c7'}
                     onChange={(e) => setBrandColor(e.target.value)}
@@ -920,13 +941,13 @@ export default function AccountSettings() {
           </div>
 
           {passwordMsg && (
-            <div className="mb-4 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-sm border border-emerald-200 dark:border-emerald-800 flex items-center gap-1.5">
-              <Check className="w-4 h-4 shrink-0" /> {passwordMsg}
+            <div role="status" className="mb-4 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-sm border border-emerald-200 dark:border-emerald-800 flex items-center gap-1.5">
+              <Check className="w-4 h-4 shrink-0" aria-hidden="true" /> {passwordMsg}
             </div>
           )}
           {passwordErr && (
-            <div className="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300 text-sm border border-red-200 dark:border-red-800 flex items-center gap-1.5">
-              <X className="w-4 h-4 shrink-0" /> {passwordErr}
+            <div role="alert" className="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300 text-sm border border-red-200 dark:border-red-800 flex items-center gap-1.5">
+              <X className="w-4 h-4 shrink-0" aria-hidden="true" /> {passwordErr}
             </div>
           )}
 
@@ -938,6 +959,7 @@ export default function AccountSettings() {
               show={showOldPassword}
               onToggle={() => setShowOldPassword(!showOldPassword)}
               placeholder={t('core.accountSettings.currentPasswordPlaceholder', '••••••••')}
+              autoComplete="current-password"
               t={t}
             />
 
@@ -1017,14 +1039,18 @@ export default function AccountSettings() {
 
       {/* Subscription Cancellation & Retention Modal (US-021) */}
       {showCancelModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/75 backdrop-blur-sm animate-fade-in">
+        <AccessibleDialog
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/75 backdrop-blur-sm animate-fade-in"
+          aria-labelledby="cancel-subscription-title"
+          onClose={() => setShowCancelModal(false)}
+        >
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-6 sm:p-7 relative text-slate-900 dark:text-slate-100">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center">
-                <AlertTriangle className="w-5 h-5" />
+                <AlertTriangle className="w-5 h-5" aria-hidden="true" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">{t('core.accountSettings.cancelSubscriptionTitle')}</h3>
+                <h2 id="cancel-subscription-title" className="text-lg font-bold text-slate-900 dark:text-white">{t('core.accountSettings.cancelSubscriptionTitle')}</h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">{t('core.accountSettings.cancelSubscriptionSubtitle')}</p>
               </div>
             </div>
@@ -1039,17 +1065,18 @@ export default function AccountSettings() {
             </div>
 
             {cancelErr && (
-              <div className="mb-4 p-2.5 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 text-xs border border-red-200 dark:border-red-900 flex items-center gap-1.5">
-                <X className="w-3.5 h-3.5 shrink-0" /> {cancelErr}
+              <div role="alert" id="cancel-subscription-error" className="mb-4 p-2.5 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 text-xs border border-red-200 dark:border-red-900 flex items-center gap-1.5">
+                <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> {cancelErr}
               </div>
             )}
 
-            <form onSubmit={handleCancelSubscription} className="space-y-4">
+            <form onSubmit={handleCancelSubscription} aria-describedby={cancelErr ? 'cancel-subscription-error' : undefined} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                <label htmlFor="cancel-reason" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                   {t('core.accountSettings.cancellationReasonLabel')}
                 </label>
                 <select
+                  id="cancel-reason"
                   value={cancelReason}
                   onChange={(e) => setCancelReason(e.target.value)}
                   className="w-full px-3.5 py-2.5 text-sm border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
@@ -1064,10 +1091,11 @@ export default function AccountSettings() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                <label htmlFor="cancel-reason-details" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                   {t('core.accountSettings.feedbackLabel')}
                 </label>
                 <textarea
+                  id="cancel-reason-details"
                   rows={2}
                   placeholder={t('core.accountSettings.feedbackPlaceholder')}
                   value={cancelReasonDetails}
@@ -1094,14 +1122,18 @@ export default function AccountSettings() {
               </div>
             </form>
           </div>
-        </div>
+        </AccessibleDialog>
       )}
 
       {/* Delete Confirmation Modal */}
       {showDeleteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/75 backdrop-blur-sm animate-fade-in">
+        <AccessibleDialog
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/75 backdrop-blur-sm animate-fade-in"
+          aria-labelledby="delete-account-title"
+          onClose={() => setShowDeleteModal(false)}
+        >
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-6 relative text-slate-900 dark:text-slate-100">
-            <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">{t('core.accountSettings.deleteConfirmTitle')}</h3>
+            <h2 id="delete-account-title" className="text-xl font-bold text-slate-900 dark:text-white mb-2">{t('core.accountSettings.deleteConfirmTitle')}</h2>
             <p className="text-xs text-slate-600 dark:text-slate-300 mb-4 leading-relaxed">
               {t('core.accountSettings.deleteConfirmMessage', { username: user?.username })}
             </p>
@@ -1110,8 +1142,8 @@ export default function AccountSettings() {
             </p>
 
             {deleteErr && (
-              <div className="mb-4 p-2.5 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 text-xs border border-red-200 dark:border-red-900 flex items-center gap-1.5">
-                <X className="w-3.5 h-3.5 shrink-0" /> {deleteErr}
+              <div role="alert" className="mb-4 p-2.5 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 text-xs border border-red-200 dark:border-red-900 flex items-center gap-1.5">
+                <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> {deleteErr}
               </div>
             )}
 
@@ -1145,7 +1177,7 @@ export default function AccountSettings() {
               </button>
             </div>
           </div>
-        </div>
+        </AccessibleDialog>
       )}
     </div>
   );

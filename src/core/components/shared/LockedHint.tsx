@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Lock } from 'lucide-react';
+import { useModalDialog } from '@/core/lib/shared/useModalDialog';
 
 interface LockedHintProps {
   /** When false the wrapped control renders untouched — no overlay, tooltip or dialog. */
@@ -36,18 +37,17 @@ export default function LockedHint({
   const [dialogOpen, setDialogOpen] = useState(false);
   const triggerRef = useRef<HTMLSpanElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLSpanElement>(null);
   const id = useId();
 
-  // Esc closes the dialog, matching every other modal in the app.
+  // Esc closes the dialog, matching every other modal in the app. useModalDialog traps focus inside
+  // the explanation, takes focus on open, locks background scroll and restores the trigger on close.
   useEffect(() => {
     if (!dialogOpen) return undefined;
     closeRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setDialogOpen(false);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    return undefined;
   }, [dialogOpen]);
+  useModalDialog(dialogOpen, dialogRef, () => setDialogOpen(false));
 
   if (!active) return <>{children}</>;
 
@@ -118,6 +118,8 @@ export default function LockedHint({
             onClick={closeDialog}
           />
           <span
+            ref={dialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby={`${id}-title`}

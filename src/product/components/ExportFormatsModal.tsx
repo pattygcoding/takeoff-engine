@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from '@/core/components/context/I18nContext';
+import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
 
 /**
  * ExportFormatsModal
@@ -140,7 +141,11 @@ export default function ExportFormatsModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 overflow-y-auto animate-fade-in text-slate-900 dark:text-slate-100">
+    <AccessibleDialog
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 overflow-y-auto animate-fade-in text-slate-900 dark:text-slate-100"
+      aria-labelledby="export-formats-title"
+      onClose={onClose}
+    >
       <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl max-w-5xl w-full border border-slate-200 dark:border-slate-800 overflow-hidden my-6">
         {/* Header */}
         <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-gradient-to-r from-slate-50 to-white dark:from-slate-900 dark:to-slate-850">
@@ -151,7 +156,7 @@ export default function ExportFormatsModal({
               </svg>
             </div>
             <div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white">{t('product.exportFormatsModal.title')}</h3>
+              <h2 id="export-formats-title" className="text-lg font-bold text-slate-900 dark:text-white">{t('product.exportFormatsModal.title')}</h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">{t('product.exportFormatsModal.subtitle')}</p>
             </div>
           </div>
@@ -159,7 +164,7 @@ export default function ExportFormatsModal({
             type="button"
             onClick={onClose}
             aria-label={t('core.common.close', 'Close')}
-            className="w-8 h-8 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer"
+            className="inline-flex h-9 w-9 rounded-full text-slate-500 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 items-center justify-center transition cursor-pointer"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -169,9 +174,9 @@ export default function ExportFormatsModal({
         <div className="p-6 space-y-6 max-h-[72vh] overflow-y-auto">
           {/* Row 1: 5 Formats */}
           <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-3 px-1">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3 px-1">
               {t('product.exportFormatsModal.standardAndExecutive')}
-            </div>
+            </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
               {formats.slice(0, 5).map((format) => (
                 <FormatCard
@@ -187,9 +192,9 @@ export default function ExportFormatsModal({
 
           {/* Row 2: 2 Formats */}
           <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-3 px-1">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3 px-1">
               {t('product.exportFormatsModal.advancedContractorSubmittals')}
-            </div>
+            </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
               {formats.slice(5).map((format) => (
                 <FormatCard
@@ -207,7 +212,7 @@ export default function ExportFormatsModal({
         {/* Footer Actions */}
         <div className="px-6 py-4 bg-slate-50 dark:bg-slate-900/90 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span aria-hidden="true" className="w-2 h-2 rounded-full bg-emerald-500"></span>
             <span>{t('product.exportFormatsModal.allExportsIncludeNote')}</span>
           </div>
           <div className="flex items-center gap-2.5 w-full sm:w-auto">
@@ -235,7 +240,7 @@ export default function ExportFormatsModal({
           </div>
         </div>
       </div>
-    </div>
+    </AccessibleDialog>
   );
 }
 
@@ -260,6 +265,7 @@ function FormatCard({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={isSelected}
       className={`group relative flex w-full flex-col justify-between rounded-2xl border-2 p-3 text-left transition-all duration-200 cursor-pointer select-none bg-white dark:bg-slate-800 ${
         isSelected
           ? 'border-blue-600 ring-4 ring-blue-50 dark:ring-blue-950 shadow-md transform -translate-y-0.5'
@@ -277,7 +283,7 @@ function FormatCard({
         >
           {format.tag}
         </span>
-        <span className="text-[10px] font-medium text-slate-400 dark:text-slate-500">{format.extension}</span>
+        <span className="text-[10px] font-medium text-slate-500 dark:text-slate-500">{format.extension}</span>
       </div>
 
       {/* Word-like Document Miniature Preview */}

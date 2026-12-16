@@ -1,11 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
- * Static accessibility guard for the Edit (step 2) and Review (step 3) takeoff pages.
+ * Static accessibility guard for every frontend component.
  *
  * Lighthouse reports "Buttons do not have an accessible name" and "Form elements do not have
  * associated labels" when a `<button>` renders only an icon, or an `<input>`/`<select>` has no
@@ -16,24 +16,16 @@ import { fileURLToPath } from 'node:url';
  */
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
-/**
- * Components rendered on the edit (step 2) and review (step 3) takeoff pages: the workspace shell,
- * the step surface, and the on-demand surfaces a user can open from them (rates drawer, column
- * mapping, scope panel, export modal).
- */
-const EDIT_AND_REVIEW_COMPONENTS = [
-  'src/product/components/ProjectWorkspace.tsx',
-  'src/product/components/Stepper.tsx',
-  'src/product/components/EditStep.tsx',
-  'src/product/components/TakeoffGrid.tsx',
-  'src/product/components/ScopeInclusionsModal.tsx',
-  'src/product/components/ResultsStep.tsx',
-  'src/product/components/RatesDrawer.tsx',
-  'src/product/components/ColumnMappingModal.tsx',
-  'src/product/components/ExportFormatsModal.tsx',
-  'src/product/components/ScopeSummaryDisplay.tsx',
-  'src/product/components/QuoteContactPanel.tsx',
-];
+/** Every `.tsx` component under `src/`, as project-relative POSIX paths. */
+function getComponentFiles(directory = path.join(projectRoot, 'src')): string[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const entryPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) return getComponentFiles(entryPath);
+    return entry.name.endsWith('.tsx')
+      ? [path.relative(projectRoot, entryPath).replaceAll('\\', '/')]
+      : [];
+  });
+}
 
 const CONTROL_TAGS = new Set(['button', 'input', 'select', 'textarea']);
 
@@ -159,6 +151,10 @@ function findFormControlViolations(source: string): Violation[] {
       hasAttribute(tag, 'aria-label') || hasAttribute(tag, 'aria-labelledby') || hasAttribute(tag, 'title');
     const id = literalAttributeValue(tag, 'id');
     const explicitlyAssociated = Boolean(id && htmlFor.has(id));
+    // Runtime ids (e.g. useId) cannot be compared statically; accept a dynamic `id={...}` paired with
+    // any `<label htmlFor={...}>` — the browser axe suites verify the association once rendered.
+    const dynamicallyAssociated =
+      /\bid\s*=\s*\{/.test(tag.markup) && tags.some((candidate) => candidate.name === 'label' && /\bhtmlFor\s*=\s*\{/.test(candidate.markup));
     const wrappedByLabel = labels.some(([start, end]) => tag.start >= start && tag.end <= end);
     const isHiddenInput = literalAttributeValue(tag, 'type') === 'hidden';
 
@@ -177,7 +173,7 @@ function findFormControlViolations(source: string): Violation[] {
       ['submit', 'button', 'reset'].includes(literalAttributeValue(tag, 'type') ?? '') &&
       hasAttribute(tag, 'value');
 
-    if (!ariaLabelled && !explicitlyAssociated && !wrappedByLabel && !nativeValueName) {
+    if (!ariaLabelled && !explicitlyAssociated && !dynamicallyAssociated && !wrappedByLabel && !nativeValueName) {
       violations.push({
         line: lineOf(source, tag.start),
         tag: tag.name,
@@ -206,13 +202,14 @@ describe('form control label scanner', () => {
     assert.deepEqual(findFormControlViolations('<button>Save</button>'), []);
     assert.deepEqual(findFormControlViolations('<input aria-label="Quantity" />'), []);
     assert.deepEqual(findFormControlViolations('<label htmlFor="qty">Quantity</label><input id="qty" />'), []);
+    assert.deepEqual(findFormControlViolations('<label htmlFor={id}>Quantity</label><input id={id} />'), []);
     assert.deepEqual(findFormControlViolations('<label>Quantity <input /></label>'), []);
     assert.deepEqual(findFormControlViolations('<input type="hidden" name="x" />'), []);
   });
 });
 
-describe('Edit and review takeoff pages expose named controls', () => {
-  for (const relativePath of EDIT_AND_REVIEW_COMPONENTS) {
+describe('every frontend component exposes named controls', () => {
+  for (const relativePath of getComponentFiles()) {
     it(`${relativePath} labels every button and form control`, () => {
       const source = readFileSync(path.join(projectRoot, relativePath), 'utf8');
       const violations = findFormControlViolations(source);

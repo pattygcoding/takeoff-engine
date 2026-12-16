@@ -8,6 +8,7 @@ import { AccountCreationDisabledNotice, useAccountCreationDisabled } from '@/cor
 import { isValidPassword, isValidPhoneNumber, PASSWORD_MIN_LENGTH } from '@/core/lib/shared/validators';
 import { CURRENT_TERMS_VERSION } from '@/core/constants';
 import { useSingleFlight } from '@/core/lib/shared/useSingleFlight';
+import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
 
 export default function AuthModal({
   isOpen,
@@ -135,24 +136,29 @@ export default function AuthModal({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <AccessibleDialog
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto"
+      aria-labelledby={`auth-modal-title-${view}`}
+      onClose={onClose}
+    >
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-md w-full p-6 sm:p-8 relative my-8 border border-slate-100 dark:border-slate-800 text-slate-900 dark:text-slate-100">
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-          aria-label="Close"
+          className="absolute top-4 right-4 text-slate-500 hover:text-slate-600 dark:hover:text-slate-200 p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+          aria-label={t('core.common.close', 'Close')}
         >
-          <X className="w-4 h-4" />
+          <X className="w-4 h-4" aria-hidden="true" />
         </button>
 
         {error && (
-          <div className="mb-4 p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-sm text-red-700 dark:text-red-300">
+          <div role="alert" id="auth-modal-error" className="mb-4 p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-sm text-red-700 dark:text-red-300">
             {error}
           </div>
         )}
 
         {message && (
-          <div className="mb-4 p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 text-sm text-emerald-700 dark:text-emerald-300">
+          <div role="status" className="mb-4 p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 text-sm text-emerald-700 dark:text-emerald-300">
             {message}
           </div>
         )}
@@ -161,28 +167,35 @@ export default function AuthModal({
         {view === 'login' && (
           <div>
             <div className="text-center mb-6">
-              <h2 className="text-2xl font-bold text-slate-800 dark:text-white">{t('core.authModal.welcomeBack')}</h2>
+              <h2 id="auth-modal-title-login" className="text-2xl font-bold text-slate-800 dark:text-white">{t('core.authModal.welcomeBack')}</h2>
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t('core.authModal.loginSubtitle')}</p>
             </div>
 
-            <form onSubmit={handleLogin} className="space-y-4">
+            <form
+              onSubmit={handleLogin}
+              aria-describedby={error ? 'auth-modal-error' : undefined}
+              aria-busy={loading}
+              className="space-y-4"
+            >
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                <label htmlFor="auth-login-identifier" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
                   {t('core.authModal.usernameOrEmail')}
                 </label>
                 <input
+                  id="auth-login-identifier"
                   type="text"
                   required
+                  autoComplete="username"
                   value={loginIdentifier}
                   onChange={(e) => setLoginIdentifier(e.target.value)}
                   placeholder={t('core.authModal.usernameOrEmailPlaceholder')}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-slate-100 text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-slate-100 text-sm placeholder:text-slate-500 dark:placeholder:text-slate-500"
                 />
               </div>
 
               <div>
                 <div className="flex justify-between items-center mb-1">
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                  <label htmlFor="auth-login-password" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                     {t('core.authModal.password')}
                   </label>
                   <button
@@ -194,12 +207,14 @@ export default function AuthModal({
                   </button>
                 </div>
                 <input
+                  id="auth-login-password"
                   type="password"
                   required
+                  autoComplete="current-password"
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
                   placeholder={t('core.authModal.passwordPlaceholder')}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-slate-100 text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-slate-100 text-sm placeholder:text-slate-500 dark:placeholder:text-slate-500"
                 />
               </div>
 
@@ -231,52 +246,63 @@ export default function AuthModal({
         {view === 'register' && (
           <div>
             <div className="text-center mb-6">
-              <h2 className="text-2xl font-bold text-slate-800 dark:text-white">{t('core.authModal.createAccount')}</h2>
+              <h2 id="auth-modal-title-register" className="text-2xl font-bold text-slate-800 dark:text-white">{t('core.authModal.createAccount')}</h2>
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t('core.authModal.getStartedSubtitle')}</p>
             </div>
 
             <AccountCreationDisabledNotice className="mb-4 text-red-700 dark:text-red-300" />
-            <form onSubmit={handleRegister} className="space-y-3.5">
+            <form
+              onSubmit={handleRegister}
+              aria-describedby={error ? 'auth-modal-error' : undefined}
+              aria-busy={loading}
+              className="space-y-3.5"
+            >
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                  <label htmlFor="auth-register-first-name" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
                     {t('core.authModal.firstName')}
                   </label>
                   <input
+                    id="auth-register-first-name"
                     type="text"
                     required
+                    autoComplete="given-name"
                     value={registerFirstName}
                     onChange={(e) => setRegisterFirstName(e.target.value)}
                     placeholder={t('core.authModal.firstNamePlaceholder')}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-slate-100 text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-slate-100 text-sm placeholder:text-slate-500 dark:placeholder:text-slate-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                  <label htmlFor="auth-register-last-name" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
                     {t('core.authModal.lastName')}
                   </label>
                   <input
+                    id="auth-register-last-name"
                     type="text"
                     required
+                    autoComplete="family-name"
                     value={registerLastName}
                     onChange={(e) => setRegisterLastName(e.target.value)}
                     placeholder={t('core.authModal.lastNamePlaceholder')}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-slate-100 text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-slate-100 text-sm placeholder:text-slate-500 dark:placeholder:text-slate-500"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                <label htmlFor="auth-register-username" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
                   {t('core.authModal.username')}
                 </label>
                 <input
+                  id="auth-register-username"
                   type="text"
                   required
+                  autoComplete="username"
                   value={registerUsername}
                   onChange={(e) => setRegisterUsername(e.target.value)}
                   placeholder={t('core.authModal.usernamePlaceholder')}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-slate-100 text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-slate-100 text-sm placeholder:text-slate-500 dark:placeholder:text-slate-500"
                 />
               </div>
 
@@ -285,6 +311,7 @@ export default function AuthModal({
                 <input
                   type="text"
                   name="_gotcha"
+                  aria-label="Leave this field empty"
                   tabIndex={-1}
                   autoComplete="off"
                   value={honeypot}
@@ -293,44 +320,50 @@ export default function AuthModal({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                <label htmlFor="auth-register-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
                   {t('core.authModal.email')}
                 </label>
                 <input
+                  id="auth-register-email"
                   type="email"
                   required
+                  autoComplete="email"
                   value={registerEmail}
                   onChange={(e) => setRegisterEmail(e.target.value)}
                   placeholder={t('core.authModal.emailPlaceholder')}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-slate-100 text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-slate-100 text-sm placeholder:text-slate-500 dark:placeholder:text-slate-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                <label htmlFor="auth-register-phone" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
                   {t('core.authModal.phoneOptional')}
                 </label>
                 <input
+                  id="auth-register-phone"
                   type="tel"
+                  autoComplete="tel"
                   value={registerPhone}
                   onChange={(e) => setRegisterPhone(e.target.value)}
                   placeholder={t('core.authModal.phonePlaceholder')}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-slate-100 text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-slate-100 text-sm placeholder:text-slate-500 dark:placeholder:text-slate-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                <label htmlFor="auth-register-password" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
                   {t('core.authModal.passwordMinChars')}
                 </label>
                 <input
+                  id="auth-register-password"
                   type="password"
                   required
+                  autoComplete="new-password"
                   minLength={PASSWORD_MIN_LENGTH}
                   value={registerPassword}
                   onChange={(e) => setRegisterPassword(e.target.value)}
                   placeholder={t('core.authModal.passwordPlaceholder')}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-slate-100 text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-slate-100 text-sm placeholder:text-slate-500 dark:placeholder:text-slate-500"
                 />
               </div>
 
@@ -394,24 +427,31 @@ export default function AuthModal({
         {view === 'forgot' && (
           <div>
             <div className="text-center mb-6">
-              <h2 className="text-2xl font-bold text-slate-800 dark:text-white">{t('core.authModal.forgotPasswordTitle')}</h2>
+              <h2 id="auth-modal-title-forgot" className="text-2xl font-bold text-slate-800 dark:text-white">{t('core.authModal.forgotPasswordTitle')}</h2>
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
                 {t('core.authModal.forgotPasswordSubtitle')}
               </p>
             </div>
 
-            <form onSubmit={handleForgotPassword} className="space-y-4">
+            <form
+              onSubmit={handleForgotPassword}
+              aria-describedby={error ? 'auth-modal-error' : undefined}
+              aria-busy={loading}
+              className="space-y-4"
+            >
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                <label htmlFor="auth-forgot-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
                   {t('core.authModal.emailAddress')}
                 </label>
                 <input
+                  id="auth-forgot-email"
                   type="email"
                   required
+                  autoComplete="email"
                   value={forgotEmail}
                   onChange={(e) => setForgotEmail(e.target.value)}
                   placeholder={t('core.authModal.yourEmailPlaceholder')}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-slate-100 text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-slate-100 text-sm placeholder:text-slate-500 dark:placeholder:text-slate-500"
                 />
               </div>
 
@@ -436,6 +476,6 @@ export default function AuthModal({
           </div>
         )}
       </div>
-    </div>
+    </AccessibleDialog>
   );
 }

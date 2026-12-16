@@ -495,7 +495,7 @@ export default function ExportHubPage({
 
           {/* Row 1 (5 items) */}
           <div className="mb-4">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2 px-1">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-2 px-1">
               {t('product.exportHub.row1Title')}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -521,7 +521,7 @@ export default function ExportHubPage({
 
           {/* Row 2 (5 items) */}
           <div className="mb-4">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2 px-1">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-2 px-1">
               {t('product.exportHub.row2Title')}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -547,7 +547,7 @@ export default function ExportHubPage({
 
           {/* Row 3 (5 items) */}
           <div className="mb-4">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2 px-1">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-2 px-1">
               {t('product.exportHub.row3Title')}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -573,7 +573,7 @@ export default function ExportHubPage({
 
           {/* Row 4 (2 items) */}
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2 px-1">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-2 px-1">
               {t('product.exportHub.row4Title')}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -606,9 +606,9 @@ export default function ExportHubPage({
                 <Lock className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-amber-900 dark:text-amber-200">
+                <h3 className="text-sm font-bold text-amber-900 dark:text-amber-200">
                   {t('product.exportHub.isAProFeature', { name: currentFormat.name })}
-                </h4>
+                </h3>
                 <p className="text-xs text-amber-700 dark:text-amber-300">
                   {t('product.exportHub.isAProFeatureDesc')}
                 </p>
@@ -647,7 +647,7 @@ export default function ExportHubPage({
               onClick={scrollToFormatSelection}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 border border-slate-200 dark:border-slate-700 hover:border-blue-200 rounded-xl text-xs font-bold transition shadow-2xs cursor-pointer"
             >
-              <svg aria-hidden="true" className="w-4 h-4 text-slate-400 group-hover:text-blue-600 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg aria-hidden="true" className="w-4 h-4 text-slate-500 group-hover:text-blue-600 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 10l7-7m0 0l7 7m-7-7v18" />
               </svg>
               <span>{t('product.exportHub.backToDocSelection')}</span>
@@ -716,6 +716,7 @@ function FormatCard({
     <button
       type="button"
       onClick={handleCardActivate}
+      aria-pressed={isSelected}
       className={`group relative flex w-full flex-col justify-between rounded-2xl border-2 p-3 text-left transition-all duration-200 cursor-pointer select-none bg-white dark:bg-slate-800 ${
         isSelected
           ? 'border-blue-600 ring-4 ring-blue-50 dark:ring-blue-950 shadow-md transform -translate-y-0.5'
@@ -726,7 +727,7 @@ function FormatCard({
         <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${format.badgeColor}`}>
           {format.tag}
         </span>
-        <span className="text-[9px] font-semibold text-slate-400 dark:text-slate-500 line-clamp-1">{format.category}</span>
+        <span className="text-[9px] font-semibold text-slate-500 dark:text-slate-500 line-clamp-1">{format.category}</span>
       </div>
 
       {/* Live miniature of the actual document, like a Word template gallery */}
@@ -747,7 +748,7 @@ function FormatCard({
 
       <div>
         <div className="flex items-center justify-between gap-1.5">
-          <h4 className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1 flex-1">{format.name}</h4>
+          <h3 className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1 flex-1">{format.name}</h3>
           
           <div className="flex items-center gap-1 shrink-0">
             {isSelected && (

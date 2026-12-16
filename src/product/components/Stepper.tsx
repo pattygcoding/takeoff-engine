@@ -4,10 +4,10 @@ import { Check, Lock } from 'lucide-react';
 /** Button tint for a step in the takeoff wizard. */
 function stepButtonClass(isActive: boolean, isLocked: boolean, isComplete: boolean, isReachable: boolean): string {
   if (isActive) return 'bg-blue-600 text-white shadow-xs ring-2 ring-blue-600/20';
-  if (isLocked) return 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-75';
+  if (isLocked) return 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-500 cursor-not-allowed opacity-75';
   if (isComplete) return 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/80 hover:bg-blue-100 dark:hover:bg-blue-900/60 cursor-pointer';
   if (isReachable) return 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-blue-300 dark:hover:border-blue-700 hover:text-blue-600 dark:hover:text-blue-300 cursor-pointer';
-  return 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed';
+  return 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-500 cursor-not-allowed';
 }
 
 /** Badge fill for a step in the takeoff wizard. */
@@ -57,6 +57,13 @@ export default function Stepper({
               onClick={() => !isDisabled && onStepClick?.(s.id)}
               disabled={isDisabled}
               aria-current={isActive ? 'step' : undefined}
+              aria-label={
+                isStepLocked
+                  ? t('product.stepper.stepLockedMessage', { label: s.label })
+                  : isComplete
+                    ? `${s.label} (${t('product.stepper.completedBadge', 'completed')})`
+                    : s.label
+              }
               title={
                 isStepLocked
                   ? t('product.stepper.stepLockedMessage', { label: s.label })

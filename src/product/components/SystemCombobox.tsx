@@ -208,8 +208,8 @@ export default function SystemCombobox({
 
   const inputClass =
     variant === 'field'
-      ? 'min-w-0 flex-1 bg-transparent text-xs text-slate-900 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:opacity-80 dark:text-slate-100'
-      : 'min-w-0 flex-1 bg-transparent text-xs font-medium text-slate-700 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:opacity-80 dark:text-slate-300';
+      ? 'min-w-0 flex-1 bg-transparent text-xs text-slate-900 outline-none placeholder:text-slate-500 disabled:cursor-not-allowed disabled:opacity-80 dark:text-slate-100'
+      : 'min-w-0 flex-1 bg-transparent text-xs font-medium text-slate-700 outline-none placeholder:text-slate-500 disabled:cursor-not-allowed disabled:opacity-80 dark:text-slate-300';
 
 
   return (
@@ -250,7 +250,7 @@ export default function SystemCombobox({
             aria-label={t('product.takeoffGrid.systemShowOptions', 'Show system options')}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => (open ? closeMenu() : openMenu())}
-            className="shrink-0 cursor-pointer rounded p-0.5 text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200"
+            className="shrink-0 cursor-pointer rounded p-0.5 text-slate-500 transition hover:text-slate-600 dark:hover:text-slate-200"
           >
             <ChevronDown
               className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
@@ -274,7 +274,7 @@ export default function SystemCombobox({
               className="min-h-0 flex-1 overflow-y-auto p-1"
             >
               {entries.length === 0 ? (
-                <p className="px-2 py-3 text-center text-[11px] text-slate-400">
+                <p className="px-2 py-3 text-center text-[11px] text-slate-500">
                   {t('product.takeoffGrid.systemNoMatches', 'No matching systems')}
                 </p>
               ) : (
@@ -293,12 +293,12 @@ export default function SystemCombobox({
                   return (
                     <Fragment key={`${entry.kind}-${entry.value}`}>
                       {showUsedHeader && (
-                        <p className="px-2 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.1em] text-slate-400 dark:text-slate-500">
+                        <p className="px-2 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-500">
                           {t('product.takeoffGrid.systemUsedLabel', 'Used in this takeoff')}
                         </p>
                       )}
                       {showCommonHeader && (
-                        <p className="px-2 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.1em] text-slate-400 dark:text-slate-500">
+                        <p className="px-2 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-500">
                           {t('product.takeoffGrid.systemCommonLabel', 'Common systems')}
                         </p>
                       )}
@@ -340,7 +340,7 @@ export default function SystemCombobox({
                 })
               )}
             </div>
-            <p className="border-t border-slate-100 px-2.5 py-1.5 text-[10px] leading-relaxed text-slate-400 dark:border-slate-800 dark:text-slate-500">
+            <p className="border-t border-slate-100 px-2.5 py-1.5 text-[10px] leading-relaxed text-slate-500 dark:border-slate-800 dark:text-slate-500">
               {t(
                 'product.takeoffGrid.systemHint',
                 'Type to create your own. AI-imported systems appear here too.',

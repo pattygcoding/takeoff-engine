@@ -16,7 +16,7 @@ import {
 } from './DocumentHeaderSignoff';
 
 const KEY = 'product.templates.standardEstimate';
-const ACCENT = '#3b82f6';
+const ACCENT = '#1d4ed8';
 
 /**
  * 1. Internal Cost Estimate Document Layout

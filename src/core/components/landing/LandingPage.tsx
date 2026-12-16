@@ -753,10 +753,10 @@ export default function LandingPage() {
             <table className="w-full min-w-[760px] border-collapse bg-[var(--lp-card)] border-2 border-[var(--lp-ink)] text-[15px]">
               <thead>
                 <tr className="text-xs tracking-[0.06em] uppercase font-bold">
-                  <th className="px-[22px] py-4 text-left border-b-2 border-[var(--lp-ink)] text-[var(--lp-muted)] bg-[var(--lp-paper)]">{t('core.landing.comparison.thCapability')}</th>
-                  <th className="px-[22px] py-4 text-left border-b-2 border-[var(--lp-ink)] bg-[var(--lp-accent)] text-white">{t('core.landing.comparison.thTakeoffEngine')}</th>
-                  <th className="px-[22px] py-4 text-left border-b-2 border-[var(--lp-ink)] text-[var(--lp-muted)] bg-[var(--lp-paper)]">{t('core.landing.comparison.thExcel')}</th>
-                  <th className="px-[22px] py-4 text-left border-b-2 border-[var(--lp-ink)] text-[var(--lp-muted)] bg-[var(--lp-paper)]">{t('core.landing.comparison.thEnterprise')}</th>
+                  <th scope="col" className="px-[22px] py-4 text-left border-b-2 border-[var(--lp-ink)] text-[var(--lp-muted)] bg-[var(--lp-paper)]">{t('core.landing.comparison.thCapability')}</th>
+                  <th scope="col" className="px-[22px] py-4 text-left border-b-2 border-[var(--lp-ink)] bg-[var(--lp-accent)] text-white">{t('core.landing.comparison.thTakeoffEngine')}</th>
+                  <th scope="col" className="px-[22px] py-4 text-left border-b-2 border-[var(--lp-ink)] text-[var(--lp-muted)] bg-[var(--lp-paper)]">{t('core.landing.comparison.thExcel')}</th>
+                  <th scope="col" className="px-[22px] py-4 text-left border-b-2 border-[var(--lp-ink)] text-[var(--lp-muted)] bg-[var(--lp-paper)]">{t('core.landing.comparison.thEnterprise')}</th>
                 </tr>
               </thead>
               <tbody>

@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { isValidPassword, isValidPhoneNumber, PASSWORD_MIN_LENGTH } from '@/core/lib/shared/validators';
 import { PricingStatus, usePricingDisplay } from '@/core/components/context/PricingContext';
 import { useSingleFlight } from '@/core/lib/shared/useSingleFlight';
+import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
 import type { AdminStats, AdminUser, AuditLog, PromoCode } from '@/types/models';
 
 interface AdminUserFormData {
@@ -153,6 +154,7 @@ function AdminUserRow({
       </td>
       <td className="py-3 px-4">
         <select
+          aria-label={`Role for ${u.username || u.email || 'user'}`}
           value={u.role || 'user'}
           disabled={isSelf}
           onChange={(e) => onRoleChange(u, e.target.value)}
@@ -167,6 +169,7 @@ function AdminUserRow({
       </td>
       <td className="py-3 px-4">
         <select
+          aria-label={`Plan tier for ${u.username || u.email || 'user'}`}
           value={u.subscription_tier || 'free'}
           onChange={(e) => onTierChange(u, e.target.value)}
           className="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 font-semibold"
@@ -912,6 +915,7 @@ export default function AdminPortal() {
                 <div className="w-full sm:w-72">
                   <input
                     type="text"
+                    aria-label="Search users by name, email, or username"
                     placeholder="Search by name, email, or username..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
@@ -930,18 +934,18 @@ export default function AdminPortal() {
               </div>
             </div>
 
-            <div className="overflow-x-auto border border-slate-800 rounded-2xl">
+            <div tabIndex={0} className="overflow-x-auto border border-slate-800 rounded-2xl">
               <table className="min-w-full text-xs">
                 <thead className="bg-slate-800/60 text-slate-400 font-semibold uppercase tracking-wider border-b border-slate-800">
                   <tr>
-                    <th className="py-3 px-4 text-left">User</th>
-                    <th className="py-3 px-4 text-left">Role</th>
-                    <th className="py-3 px-4 text-left">Plan / Tier</th>
-                    <th className="py-3 px-4 text-center">Status</th>
-                    <th className="py-3 px-4 text-center">Trial Credits</th>
-                    <th className="py-3 px-4 text-center">VIP Bypass</th>
-                    <th className="py-3 px-4 text-left">Joined</th>
-                    <th className="py-3 px-4 text-right">Moderation Actions</th>
+                    <th scope="col" className="py-3 px-4 text-left">User</th>
+                    <th scope="col" className="py-3 px-4 text-left">Role</th>
+                    <th scope="col" className="py-3 px-4 text-left">Plan / Tier</th>
+                    <th scope="col" className="py-3 px-4 text-center">Status</th>
+                    <th scope="col" className="py-3 px-4 text-center">Trial Credits</th>
+                    <th scope="col" className="py-3 px-4 text-center">VIP Bypass</th>
+                    <th scope="col" className="py-3 px-4 text-left">Joined</th>
+                    <th scope="col" className="py-3 px-4 text-right">Moderation Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800">
@@ -1046,15 +1050,15 @@ export default function AdminPortal() {
             </form>
 
             {/* Active Promo Codes Table */}
-            <div className="overflow-x-auto border border-slate-800 rounded-2xl">
+            <div tabIndex={0} className="overflow-x-auto border border-slate-800 rounded-2xl">
               <table className="min-w-full text-xs">
                 <thead className="bg-slate-800/60 text-slate-400 font-semibold uppercase tracking-wider border-b border-slate-800">
                   <tr>
-                    <th className="py-3 px-4 text-left">Code</th>
-                    <th className="py-3 px-4 text-left">Tier Granted</th>
-                    <th className="py-3 px-4 text-center">Unlimited VIP</th>
-                    <th className="py-3 px-4 text-center">Uses Left</th>
-                    <th className="py-3 px-4 text-left">Created</th>
+                    <th scope="col" className="py-3 px-4 text-left">Code</th>
+                    <th scope="col" className="py-3 px-4 text-left">Tier Granted</th>
+                    <th scope="col" className="py-3 px-4 text-center">Unlimited VIP</th>
+                    <th scope="col" className="py-3 px-4 text-center">Uses Left</th>
+                    <th scope="col" className="py-3 px-4 text-left">Created</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800">
@@ -1092,16 +1096,16 @@ export default function AdminPortal() {
               </div>
             </div>
 
-            <div className="overflow-x-auto border border-slate-800 rounded-2xl">
+            <div tabIndex={0} className="overflow-x-auto border border-slate-800 rounded-2xl">
               <table className="min-w-full text-xs">
                 <thead className="bg-slate-800/60 text-slate-400 font-semibold uppercase tracking-wider border-b border-slate-800">
                   <tr>
-                    <th className="py-3 px-4 text-left">Timestamp</th>
-                    <th className="py-3 px-4 text-left">Admin</th>
-                    <th className="py-3 px-4 text-left">Target User</th>
-                    <th className="py-3 px-4 text-left">Action</th>
-                    <th className="py-3 px-4 text-left">Details &amp; Reason</th>
-                    <th className="py-3 px-4 text-left">IP Address</th>
+                    <th scope="col" className="py-3 px-4 text-left">Timestamp</th>
+                    <th scope="col" className="py-3 px-4 text-left">Admin</th>
+                    <th scope="col" className="py-3 px-4 text-left">Target User</th>
+                    <th scope="col" className="py-3 px-4 text-left">Action</th>
+                    <th scope="col" className="py-3 px-4 text-left">Details &amp; Reason</th>
+                    <th scope="col" className="py-3 px-4 text-left">IP Address</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800 font-mono">
@@ -1150,13 +1154,17 @@ export default function AdminPortal() {
 
       {/* Create User Account Modal */}
       {showCreateUserModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
+        <AccessibleDialog
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto"
+          aria-labelledby="admin-create-user-title"
+          onClose={() => setShowCreateUserModal(false)}
+        >
           <div className="relative w-full max-w-xl bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl my-8">
             <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-6">
               <div>
-                <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                  <UserPlus className="w-5 h-5 text-blue-400" /> Create New User Account
-                </h3>
+                <h2 id="admin-create-user-title" className="text-xl font-bold text-white flex items-center gap-2">
+                  <UserPlus className="w-5 h-5 text-blue-400" aria-hidden="true" /> Create New User Account
+                </h2>
                 <p className="text-xs text-slate-400 mt-0.5">
                   Provision a new user account with custom credentials, role, and subscription tier.
                 </p>
@@ -1164,15 +1172,16 @@ export default function AdminPortal() {
               <button
                 type="button"
                 onClick={() => setShowCreateUserModal(false)}
-                className="text-slate-400 hover:text-white text-lg px-2.5 py-1 rounded-lg hover:bg-slate-800 transition"
+                aria-label="Close create user dialog"
+                className="inline-flex h-9 w-9 items-center justify-center text-slate-400 hover:text-white text-lg rounded-lg hover:bg-slate-800 transition"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
             {createUserError && (
-              <div className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0" /> {createUserError}
+              <div role="alert" className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" /> {createUserError}
               </div>
             )}
 
@@ -1369,7 +1378,7 @@ export default function AdminPortal() {
               </div>
             </form>
           </div>
-        </div>
+        </AccessibleDialog>
       )}
     </div>
   );

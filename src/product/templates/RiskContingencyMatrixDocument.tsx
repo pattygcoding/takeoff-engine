@@ -11,7 +11,7 @@ import {
 } from './DocumentHeaderSignoff';
 
 const KEY = 'product.templates.riskContingency';
-const ACCENT = '#e11d48';
+const ACCENT = '#be123c';
 const TH = 'py-2 px-2 text-[9px] font-bold uppercase tracking-wider text-slate-600';
 
 /**
@@ -62,16 +62,16 @@ export default function RiskContingencyMatrixDocument({ estimate, branding, curr
       <section className="mt-8 break-inside-avoid">
         <DocumentSectionHeading accent={accent}>{t(`${KEY}.detailHeading`)}</DocumentSectionHeading>
         {rows.length === 0 ? (
-          <p className="py-6 text-center text-slate-400 italic">{t('product.templates.shared.noItems')}</p>
+          <p className="py-6 text-center text-slate-500 italic">{t('product.templates.shared.noItems')}</p>
         ) : (
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-y border-slate-300 bg-slate-100">
-                <th className={TH}>{t(`${KEY}.colSystem`)}</th>
-                <th className={TH}>{t(`${KEY}.colSubsurfaceProfile`)}</th>
-                <th className={`${TH} text-center`}>{t(`${KEY}.colRiskLevel`)}</th>
-                <th className={`${TH} text-right`}>{t(`${KEY}.colBaseDirect`)}</th>
-                <th className={`${TH} text-right`}>
+                <th scope="col" className={TH}>{t(`${KEY}.colSystem`)}</th>
+                <th scope="col" className={TH}>{t(`${KEY}.colSubsurfaceProfile`)}</th>
+                <th scope="col" className={`${TH} text-center`}>{t(`${KEY}.colRiskLevel`)}</th>
+                <th scope="col" className={`${TH} text-right`}>{t(`${KEY}.colBaseDirect`)}</th>
+                <th scope="col" className={`${TH} text-right`}>
                   {isFixed
                     ? t(`${KEY}.colContingencyBufferFixed`)
                     : t(`${KEY}.colContingencyBuffer`, { percent: contingencyPct })}

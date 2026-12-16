@@ -15,7 +15,7 @@ import {
 } from './DocumentHeaderSignoff';
 
 const KEY = 'product.templates.itemizedLedger';
-const ACCENT = '#d97706';
+const ACCENT = '#b45309';
 
 /**
  * 4. Itemized Job-Cost Ledger Document Layout

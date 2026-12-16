@@ -6,7 +6,9 @@ import { createBlankItem } from '@/product/lib/csv';
 import {
   COLUMN_TYPES,
   COLUMN_WIDTH_PRESETS,
+  MAX_COLUMN_WIDTH,
   MAX_CUSTOM_COLUMNS,
+  MIN_COLUMN_WIDTH,
   addColumn,
   clampColumnWidth,
   clearCustomColumnValues,
@@ -41,6 +43,7 @@ import { COMMON_SYSTEMS } from '@/product/constants/systemCatalog.constants';
 import { isEquipmentOnlyColumn } from '@/product/constants/csv.constants';
 import { isEquipmentItem } from '@/product/lib/equipment';
 import SystemCombobox from './SystemCombobox';
+import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
 import type {
   ColumnDefinition,
   ColumnPreset,
@@ -655,7 +658,7 @@ export default function TakeoffGrid({
   /** Applies a width preset, keeping the menu open so the sizes can be compared. */
   const handleSetColumnWidth = (column: ColumnDefinition, width: number | null) => {
     if (readOnly || !onColumnsChange) return;
-    applyColumns(setColumnWidth(columns, column.key, width), { keepMenuOpen: true });
+    applyColumns(setColumnWidth(orderedColumns, column.key, width), { keepMenuOpen: true });
   };
 
   const handleRestoreColumn = (column: ColumnDefinition) => {
@@ -773,7 +776,22 @@ export default function TakeoffGrid({
     if (!resizingColumn) return;
     const { key, preview } = resizingColumn;
     setResizingColumn(null);
-    applyColumns(setColumnWidth(columns, key, preview));
+    // Resize against the merged schema so resizing a default-layout column (no stored schema yet)
+    // persists instead of being dropped on an empty list.
+    applyColumns(setColumnWidth(orderedColumns, key, preview));
+  };
+
+  /**
+   * Keyboard equivalent for the pointer drag-resize on a column's handle (WCAG 2.5.7 Dragging
+   * Movements): arrow keys nudge the width, Home/End jump to the minimum/maximum.
+   */
+  const resizeColumnByKey = (column: ColumnDefinition, nextWidth: number) => {
+    if (readOnly || !onColumnsChange) return;
+    const current = column.width ?? FALLBACK_COLUMN_WIDTH;
+    const target = nextWidth === Number.NEGATIVE_INFINITY ? MIN_COLUMN_WIDTH
+      : nextWidth === Number.POSITIVE_INFINITY ? MAX_COLUMN_WIDTH
+        : current + nextWidth;
+    applyColumns(setColumnWidth(orderedColumns, column.key, clampColumnWidth(target)));
   };
 
   /**
@@ -902,7 +920,7 @@ export default function TakeoffGrid({
           );
         case 'labor_role':
           return item.isEquipment ? (
-            <span className="text-xs text-slate-400 dark:text-slate-500 italic">
+            <span className="text-xs text-slate-500 dark:text-slate-500 italic">
               {t('product.takeoffGrid.equipmentNoLabor', 'N/A (Machinery)')}
             </span>
           ) : (
@@ -942,7 +960,7 @@ export default function TakeoffGrid({
           );
         case 'labor':
           return item.isEquipment ? (
-            <span className="text-xs text-slate-400 dark:text-slate-500 italic">
+            <span className="text-xs text-slate-500 dark:text-slate-500 italic">
               {t('product.takeoffGrid.equipmentIncludedFee', 'Rental/Delivery')}
             </span>
           ) : (
@@ -1020,7 +1038,7 @@ export default function TakeoffGrid({
             <button
               type="button"
               onClick={() => removeItem(item.id)}
-              className="text-slate-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
+              className="text-slate-500 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
               title={t('product.takeoffGrid.deleteRow')}
               aria-label={t('product.takeoffGrid.deleteRow')}
             >
@@ -1160,21 +1178,21 @@ export default function TakeoffGrid({
 
               {items.length > 3 && (
                 <div className="relative flex items-center">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" aria-hidden="true" />
+                  <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 pointer-events-none" aria-hidden="true" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={t('product.takeoffGrid.searchPlaceholder')}
                     aria-label={t('product.takeoffGrid.searchLabel')}
-                    className="pl-7 pr-7 py-1 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 w-40 sm:w-48"
+                    className="pl-7 pr-7 py-1 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 w-40 sm:w-48"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
                       aria-label={t('product.takeoffGrid.clearSearch')}
-                      className="absolute right-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                      className="absolute right-2 text-slate-500 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                     >
                       <X className="w-3 h-3" aria-hidden="true" />
                     </button>
@@ -1227,7 +1245,7 @@ export default function TakeoffGrid({
                       style={columnMenuStyle(openPresetsMenu, PRESETS_MENU_WIDTH)}
                       className="fixed z-50 overflow-y-auto p-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl text-left normal-case tracking-normal font-normal"
                     >
-                      <div className="px-2.5 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+                      <div className="px-2.5 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-500">
                         {t('product.takeoffGrid.columns.presets.title', 'Column presets')}
                       </div>
                       {presetsLoading && (
@@ -1258,7 +1276,7 @@ export default function TakeoffGrid({
                               className="min-w-0 flex-1 text-left px-2.5 py-1.5 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                             >
                               <span className="block truncate text-xs font-semibold">{preset.name}</span>
-                              <span className="block text-[10px] text-slate-400 dark:text-slate-500">
+                              <span className="block text-[10px] text-slate-500 dark:text-slate-500">
                                 {t('product.takeoffGrid.columns.presets.columnCount', {
                                   count: presetColumns(preset).length,
                                 })}
@@ -1282,7 +1300,7 @@ export default function TakeoffGrid({
                               className={`shrink-0 px-2 py-1.5 text-[10px] font-semibold rounded-lg cursor-pointer ${
                                 pendingDeletePresetId === preset.id
                                   ? 'bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300'
-                                  : 'text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                  : 'text-slate-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-800'
                               }`}
                             >
                               {pendingDeletePresetId === preset.id ? (
@@ -1378,12 +1396,12 @@ export default function TakeoffGrid({
           </div>
         )}
 
-        <div className="overflow-x-auto">
-        <table className="min-w-full text-sm">
+        <div tabIndex={0} className="overflow-x-auto">
+        <table aria-label={t('product.takeoffGrid.gridLabel', 'Takeoff line items')} className="min-w-full text-sm">
           <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800">
             <tr>
               {!readOnly && (
-                <th className="px-3 py-2 w-8 text-center">
+                <th scope="col" className="px-3 py-2 w-8 text-center">
                   <input
                     type="checkbox"
                     checked={filteredItems.length > 0 && filteredItems.every((it) => selectedItemIds.has(it.id))}
@@ -1453,7 +1471,7 @@ export default function TakeoffGrid({
                           type="button"
                           data-column-menu=""
                           onClick={(event) => toggleColumnMenu(event, column)}
-                          className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                          className="text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
                           title={t('product.takeoffGrid.columns.menuTitle', 'Column options')}
                           aria-label={`${t('product.takeoffGrid.columns.menuTitle', 'Column options')}: ${column.label}`}
                         >
@@ -1477,7 +1495,7 @@ export default function TakeoffGrid({
                               </button>
                             )}
                             {!isCanonicalColumn(column.key) && (
-                              <div className="px-2.5 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+                              <div className="px-2.5 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-500">
                                 {t('product.takeoffGrid.columns.typeHeading', 'Type')}
                               </div>
                             )}
@@ -1507,7 +1525,7 @@ export default function TakeoffGrid({
                                   : t('product.takeoffGrid.columns.showInDocuments', 'Show in client documents')}
                               </button>
                             )}
-                            <div className="px-2.5 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 border-t border-slate-100 dark:border-slate-800">
+                            <div className="px-2.5 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-500 border-t border-slate-100 dark:border-slate-800">
                               {t('product.takeoffGrid.columns.widthHeading', 'Width')}
                             </div>
                             <div className="flex items-center gap-1 px-2.5 pb-1.5">
@@ -1567,7 +1585,7 @@ export default function TakeoffGrid({
                                   : t('product.takeoffGrid.columns.delete', 'Delete column')}
                               </button>
                             ) : (
-                              <p className="px-2.5 py-1.5 text-[11px] text-slate-400 dark:text-slate-500 inline-flex items-center gap-1.5">
+                              <p className="px-2.5 py-1.5 text-[11px] text-slate-500 dark:text-slate-500 inline-flex items-center gap-1.5">
                                 <Trash2 className="w-3.5 h-3.5" />
                                 {t('product.takeoffGrid.columns.deleteMandatoryHint', 'Required by the calculation engine')}
                               </p>
@@ -1579,19 +1597,41 @@ export default function TakeoffGrid({
                   {!readOnly && onColumnsChange && (
                     <span
                       role="separator"
+                      tabIndex={0}
                       aria-orientation="vertical"
                       aria-label={`${t('product.takeoffGrid.columns.resize', 'Resize column')}: ${column.label}`}
+                      aria-valuenow={column.width ?? FALLBACK_COLUMN_WIDTH}
+                      aria-valuemin={MIN_COLUMN_WIDTH}
+                      aria-valuemax={MAX_COLUMN_WIDTH}
+                      title={t('product.takeoffGrid.columns.resizeHint', 'Drag or use the arrow keys to resize this column')}
                       onPointerDown={(event) => startColumnResize(event, column)}
                       onPointerMove={updateColumnResize}
                       onPointerUp={commitColumnResize}
                       onPointerCancel={commitColumnResize}
-                      className="absolute right-0 top-0 h-full w-2 cursor-col-resize touch-none select-none hover:bg-blue-400/50"
+                      onKeyDown={(event) => {
+                        if (event.key === 'ArrowLeft') {
+                          event.preventDefault();
+                          resizeColumnByKey(column, event.shiftKey ? -64 : -16);
+                        } else if (event.key === 'ArrowRight') {
+                          event.preventDefault();
+                          resizeColumnByKey(column, event.shiftKey ? 64 : 16);
+                        } else if (event.key === 'Home') {
+                          event.preventDefault();
+                          resizeColumnByKey(column, Number.NEGATIVE_INFINITY);
+                        } else if (event.key === 'End') {
+                          event.preventDefault();
+                          resizeColumnByKey(column, Number.POSITIVE_INFINITY);
+                        }
+                      }}
+                      className="absolute right-0 top-0 h-full w-2 cursor-col-resize touch-none select-none hover:bg-blue-400/50 focus-visible:bg-blue-500/60"
                     />
                   )}
                 </Th>
                 );
               })}
-              <Th></Th>
+              <Th>
+                <span className="sr-only">{t('product.takeoffGrid.rowActions', 'Row actions')}</span>
+              </Th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-800 dark:text-slate-200">
@@ -1632,7 +1672,7 @@ export default function TakeoffGrid({
                 {t('product.takeoffGrid.addRow')}
               </button>
             </div>
-            <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-500">
               {isFiltered
                 ? t('product.takeoffGrid.showingFilteredCount', {
                     shown: filteredItems.length,
@@ -1651,12 +1691,12 @@ export default function TakeoffGrid({
               <Truck className="h-4 w-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <h3 className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
+              <h2 className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
                 {t('product.takeoffGrid.equipmentGridTitle', 'Equipment & Rentals')}
                 <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
                   {equipmentItems.length}
                 </span>
-              </h3>
+              </h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 {t(
                   'product.takeoffGrid.equipmentGridSubtitle',
@@ -1677,13 +1717,17 @@ export default function TakeoffGrid({
           )}
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-sm">
+        <div tabIndex={0} className="overflow-x-auto">
+          <table aria-label={t('product.takeoffGrid.equipmentGridTitle', 'Equipment & Rentals')} className="min-w-full text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/80">
               <tr>
-                {!readOnly && <th className="w-8 px-3 py-2" />}
+                {!readOnly && (
+                  <th scope="col" className="w-8 px-3 py-2">
+                    <span className="sr-only">{t('product.takeoffGrid.selectColumn', 'Select')}</span>
+                  </th>
+                )}
                 {equipmentColumns.map((column) => (
-                  <th
+                  <th scope="col"
                     key={column.key}
                     style={column.width ? { width: column.width, minWidth: column.width } : undefined}
                     className={`px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 ${
@@ -1697,7 +1741,9 @@ export default function TakeoffGrid({
                       : column.label}
                   </th>
                 ))}
-                <th className="w-8" />
+                <th scope="col" className="w-8">
+                  <span className="sr-only">{t('product.takeoffGrid.rowActions', 'Row actions')}</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-800 dark:divide-slate-800 dark:text-slate-200">
@@ -1724,15 +1770,19 @@ export default function TakeoffGrid({
 
       {/* Add Equipment Rental Modal */}
       {showAddEquipmentModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+        <AccessibleDialog
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+          aria-labelledby="add-equipment-title"
+          onClose={() => setShowAddEquipmentModal(false)}
+        >
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-5 text-slate-900 dark:text-slate-100 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <span className="text-xl"><Truck className="w-5 h-5" /></span>
+                <span className="text-xl"><Truck className="w-5 h-5" aria-hidden="true" /></span>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  <h2 id="add-equipment-title" className="text-base font-bold text-slate-900 dark:text-white">
                     {t('product.takeoffGrid.addEquipmentTitle', 'Add Equipment / Machinery Rental')}
-                  </h3>
+                  </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     {t('product.takeoffGrid.addEquipmentSubtitle', 'Select machinery type, rental duration, and delivery options.')}
                   </p>
@@ -1741,7 +1791,7 @@ export default function TakeoffGrid({
               <button
                 type="button"
                 onClick={() => setShowAddEquipmentModal(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-1"
+                className="text-slate-500 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-1"
                 aria-label={t('core.common.close', 'Close')}
               >
                 <X className="w-4 h-4" aria-hidden="true" />
@@ -1892,7 +1942,7 @@ export default function TakeoffGrid({
                     {t('product.takeoffGrid.dayRate', 'Day Rate')}
                   </label>
                   <div className="flex items-center px-2 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg">
-                    <span className="text-slate-400 text-xs mr-1">$</span>
+                    <span className="text-slate-500 text-xs mr-1">$</span>
                     <input
                       id="equipment-day-rate"
                       type="number"
@@ -1911,7 +1961,7 @@ export default function TakeoffGrid({
                     {t('product.takeoffGrid.weekRate', 'Week Rate')}
                   </label>
                   <div className="flex items-center px-2 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg">
-                    <span className="text-slate-400 text-xs mr-1">$</span>
+                    <span className="text-slate-500 text-xs mr-1">$</span>
                     <input
                       id="equipment-week-rate"
                       type="number"
@@ -1930,7 +1980,7 @@ export default function TakeoffGrid({
                     {t('product.takeoffGrid.monthRate', 'Month Rate')}
                   </label>
                   <div className="flex items-center px-2 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg">
-                    <span className="text-slate-400 text-xs mr-1">$</span>
+                    <span className="text-slate-500 text-xs mr-1">$</span>
                     <input
                       id="equipment-month-rate"
                       type="number"
@@ -2067,7 +2117,7 @@ export default function TakeoffGrid({
                   <span>{t('product.takeoffGrid.includeDelivery', 'Include Delivery & Mobilization')}</span>
                 </label>
                 <div className="flex items-center text-xs">
-                  <span className="text-slate-400 mr-1">$</span>
+                  <span className="text-slate-500 mr-1">$</span>
                   <input
                     type="number"
                     step="any"
@@ -2116,7 +2166,7 @@ export default function TakeoffGrid({
               </div>
             </form>
           </div>
-        </div>
+        </AccessibleDialog>
       )}
     </div>
   );
@@ -2129,7 +2179,7 @@ function Th({
   width = null,
 }: Readonly<{ children?: ReactNode; align?: string; width?: number | null }>) {
   return (
-    <th
+    <th scope="col"
       className={`relative px-3 py-2 font-semibold text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wide ${align === 'right' ? 'text-right' : 'text-left'}`}
       style={width ? { width, minWidth: width } : undefined}
     >

@@ -16,7 +16,7 @@ function languageTriggerClass(isLanding: boolean, isDark: boolean): string {
 /** Chevron colour for the selector's visual variant. */
 function languageChevronClass(isLanding: boolean, isDark: boolean): string {
   if (isLanding) return '';
-  if (isDark) return 'text-slate-400';
+  if (isDark) return 'text-slate-500';
   return 'text-slate-500 dark:text-slate-400';
 }
 

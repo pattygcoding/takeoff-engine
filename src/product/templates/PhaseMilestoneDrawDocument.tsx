@@ -51,12 +51,12 @@ export default function PhaseMilestoneDrawDocument({ estimate, branding, current
         <table className="w-full border-collapse text-left">
           <thead>
             <tr className="border-y border-slate-300 bg-slate-100">
-              <th className={`${TH} w-12`}>{t(`${KEY}.colDrawNum`)}</th>
-              <th className={TH}>{t(`${KEY}.colMilestone`)}</th>
-              <th className={TH}>{t(`${KEY}.colVerification`)}</th>
-              <th className={`${TH} text-right`}>{t(`${KEY}.colPercentDraw`)}</th>
-              <th className={`${TH} text-right`}>{t(`${KEY}.colCumulative`)}</th>
-              <th className={`${TH} text-right`}>{t(`${KEY}.colPaymentAmount`)}</th>
+              <th scope="col" className={`${TH} w-12`}>{t(`${KEY}.colDrawNum`)}</th>
+              <th scope="col" className={TH}>{t(`${KEY}.colMilestone`)}</th>
+              <th scope="col" className={TH}>{t(`${KEY}.colVerification`)}</th>
+              <th scope="col" className={`${TH} text-right`}>{t(`${KEY}.colPercentDraw`)}</th>
+              <th scope="col" className={`${TH} text-right`}>{t(`${KEY}.colCumulative`)}</th>
+              <th scope="col" className={`${TH} text-right`}>{t(`${KEY}.colPaymentAmount`)}</th>
             </tr>
           </thead>
           <tbody>

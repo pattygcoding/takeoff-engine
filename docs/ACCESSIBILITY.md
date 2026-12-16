@@ -33,6 +33,19 @@ navigation, mocked authentication feedback, and shared native dialog behavior. T
 and the underlying page is checked after dismissal. Dialog tests use a local
 fixture without backend accounts or real billing actions.
 
+The same suite also scans the signed-in application (`tests/accessibility/app-pages.spec.ts`)
+with every `/api/**` request mocked: the project dashboard, account settings, upload,
+edit, results and export steps, the admin portal and a client proposal. It verifies
+native `<dialog>` focus trapping and focus restoration (rename project, delete account,
+rates drawer, create user, decline proposal), Escape to close, the project action menu's
+expanded state, keyboard column resizing, form-control names/labels across every
+component, table header `scope`, a top-level `h1` per route, and contrast in both themes.
+No backend accounts or real billing actions are used.
+
+Static node tests (`npm test`) scan every `.tsx` component for unnamed buttons and
+unlabeled form controls, require `alt` on images, require `scope` on table headers, and
+guard that every full-screen overlay uses the shared dialog primitive.
+
 The GitHub Actions workflow runs these browser checks on pushes and pull requests.
 Configure it as a required branch-protection check in repository settings. This
 file does not configure branch protection. Traces and screenshots on failure can
@@ -56,9 +69,11 @@ VoiceOver, TalkBack, or testing on a physical device.
   both themes and all generated locales, including long strings.
 - Audit authenticated projects, spreadsheet import/mapping, editable estimate
   tables, rate libraries, account/team settings, all custom dialogs, onboarding,
-  and upgrade checkout. The billing upgrade modal is not yet migrated to the
-  native dialog wrapper; verify any future migration with Paddle's external
-  overlay so the checkout is not made inert behind a modal.
+  and upgrade checkout beyond the automated checks. Custom dialogs now use the
+  shared native `<dialog>` wrapper (`AccessibleDialog`), except the billing upgrade
+  modal, which keeps the ARIA dialog pattern with the shared `useModalDialog` focus
+  trap so Paddle's external checkout overlay is not made inert; verify that Paddle
+  checkout flow manually after any billing change.
 - Audit client proposal viewing and signing. Provide keyboard and assistive
   technology alternatives to drawing/dragging. Verify review/correction before
   signatures, purchases, deletions, and other consequential submissions.

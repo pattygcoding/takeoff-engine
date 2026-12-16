@@ -388,8 +388,8 @@ export default function EditStep({
   return (
     <div className="max-w-6xl mx-auto px-4 py-6 pb-24">
       {successToast && (
-        <div className="mb-6 p-4 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 rounded-2xl flex items-center gap-2 text-sm font-semibold shadow-xs animate-fade-in">
-          <span><Check className="w-4 h-4" /></span>
+        <div role="status" className="mb-6 p-4 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 rounded-2xl flex items-center gap-2 text-sm font-semibold shadow-xs animate-fade-in">
+          <span aria-hidden="true"><Check className="w-4 h-4" /></span>
           <span>{successToast}</span>
         </div>
       )}
@@ -402,9 +402,9 @@ export default function EditStep({
               </svg>
             </div>
             <div>
-              <h4 className="text-sm font-bold text-amber-900 dark:text-amber-200">
+              <h2 className="text-sm font-bold text-amber-900 dark:text-amber-200">
                 {t('product.editStep.projectLockedTitle', { status: statusLabel })}
-              </h4>
+              </h2>
               <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5">
                 {statusDescription}
               </p>

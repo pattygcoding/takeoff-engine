@@ -141,7 +141,7 @@ function SummaryTable({
 }
 
 function EmptyNotice({ children }: Readonly<{ children: ReactNode }>) {
-  return <p className="py-6 text-center text-slate-400 italic border border-dashed border-slate-300">{children}</p>;
+  return <p className="py-6 text-center text-slate-500 italic border border-dashed border-slate-300">{children}</p>;
 }
 
 /* ------------------------------------------------------------------ */
@@ -414,17 +414,17 @@ export function GeneralBidDocument({ estimate, branding, currentProject, rates }
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-y border-slate-300 bg-slate-100 text-[9px] font-bold uppercase tracking-wider text-slate-600">
-                <th className="py-2 px-2 w-10">#</th>
-                <th className="py-2 px-2">{t(`${KEY}.bidDivision`)}</th>
-                <th className="py-2 px-2 text-right">{t(`${KEY}.lineItems`)}</th>
-                <th className="py-2 px-2 text-right">{t(`${PDF}.pctOfBid`)}</th>
-                <th className="py-2 px-2 text-right">{t(`${KEY}.amount`)}</th>
+                <th scope="col" className="py-2 px-2 w-10">#</th>
+                <th scope="col" className="py-2 px-2">{t(`${KEY}.bidDivision`)}</th>
+                <th scope="col" className="py-2 px-2 text-right">{t(`${KEY}.lineItems`)}</th>
+                <th scope="col" className="py-2 px-2 text-right">{t(`${PDF}.pctOfBid`)}</th>
+                <th scope="col" className="py-2 px-2 text-right">{t(`${KEY}.amount`)}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row, idx) => (
                 <tr key={row.system} className="border-b border-slate-100 even:bg-slate-50/70 break-inside-avoid">
-                  <td className="py-2 px-2 text-slate-400">{String(idx + 1).padStart(2, '0')}</td>
+                  <td className="py-2 px-2 text-slate-500">{String(idx + 1).padStart(2, '0')}</td>
                   <td className="py-2 px-2 font-semibold text-slate-900">{row.system}</td>
                   <td className="py-2 px-2 text-right">{row.count}</td>
                   <td className="py-2 px-2 text-right text-slate-500">{total > 0 ? `${formatNumber((row.amount / total) * 100, 1)}%` : '—'}</td>
@@ -506,12 +506,12 @@ export function ChangeOrdersDocument({
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-y border-slate-300 bg-slate-100 text-[9px] font-bold uppercase tracking-wider text-slate-600">
-                <th className="py-2 px-2 w-16">#</th>
-                <th className="py-2 px-2 w-20">{t(`${KEY}.date`)}</th>
-                <th className="py-2 px-2">{t(`${PDF}.descriptionOfChange`)}</th>
-                <th className="py-2 px-2 w-14 text-right">{t(`${PDF}.days`)}</th>
-                <th className="py-2 px-2 w-20">{t(`${KEY}.status`)}</th>
-                <th className="py-2 px-2 w-24 text-right">{t(`${KEY}.amount`)}</th>
+                <th scope="col" className="py-2 px-2 w-16">#</th>
+                <th scope="col" className="py-2 px-2 w-20">{t(`${KEY}.date`)}</th>
+                <th scope="col" className="py-2 px-2">{t(`${PDF}.descriptionOfChange`)}</th>
+                <th scope="col" className="py-2 px-2 w-14 text-right">{t(`${PDF}.days`)}</th>
+                <th scope="col" className="py-2 px-2 w-20">{t(`${KEY}.status`)}</th>
+                <th scope="col" className="py-2 px-2 w-24 text-right">{t(`${KEY}.amount`)}</th>
               </tr>
             </thead>
             <tbody>
@@ -525,7 +525,7 @@ export function ChangeOrdersDocument({
                   </td>
                   <td className="py-2 px-2 text-right">{co.scheduleDays || 0}</td>
                   <td className="py-2 px-2"><StatusPill status={co.status ?? ''} /></td>
-                  <td className={`py-2 px-2 text-right font-semibold ${co.status === 'rejected' ? 'text-slate-400 line-through' : 'text-slate-900'}`}>
+                  <td className={`py-2 px-2 text-right font-semibold ${co.status === 'rejected' ? 'text-slate-500 line-through' : 'text-slate-900'}`}>
                     {formatCurrency(co.amount)}
                   </td>
                 </tr>
@@ -600,18 +600,18 @@ export function WarrantyDocument({
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-y border-slate-300 bg-slate-100 text-[9px] font-bold uppercase tracking-wider text-slate-600">
-                <th className="py-2 px-2 w-8">#</th>
-                <th className="py-2 px-2 w-20">{t(`${KEY}.dateReported`)}</th>
-                <th className="py-2 px-2">{t(`${KEY}.warrantyIssue`)}</th>
-                <th className="py-2 px-2">{t(`${KEY}.warrantyResolution`)}</th>
-                <th className="py-2 px-2 w-20">{t(`${KEY}.status`)}</th>
-                <th className="py-2 px-2 w-24 text-right">{t(`${KEY}.billableCost`)}</th>
+                <th scope="col" className="py-2 px-2 w-8">#</th>
+                <th scope="col" className="py-2 px-2 w-20">{t(`${KEY}.dateReported`)}</th>
+                <th scope="col" className="py-2 px-2">{t(`${KEY}.warrantyIssue`)}</th>
+                <th scope="col" className="py-2 px-2">{t(`${KEY}.warrantyResolution`)}</th>
+                <th scope="col" className="py-2 px-2 w-20">{t(`${KEY}.status`)}</th>
+                <th scope="col" className="py-2 px-2 w-24 text-right">{t(`${KEY}.billableCost`)}</th>
               </tr>
             </thead>
             <tbody>
               {warrantyItems.map((w, idx) => (
                 <tr key={w.id} className="border-b border-slate-200 align-top break-inside-avoid">
-                  <td className="py-2 px-2 text-slate-400">{idx + 1}</td>
+                  <td className="py-2 px-2 text-slate-500">{idx + 1}</td>
                   <td className="py-2 px-2 text-[10px] text-slate-600 whitespace-nowrap">{formatDate(w.dateReported)}</td>
                   <td className="py-2 px-2">
                     {w.location && <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: accent }}>{w.location}</p>}

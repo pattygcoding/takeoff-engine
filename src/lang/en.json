@@ -442,7 +442,10 @@
       "leaveWorkspaceMessage": "You will lose access to \"{{name}}\" until an administrator invites you again.",
       "leaveWorkspaceConfirmButton": "Leave Workspace",
       "leftWorkspaceSuccess": "You left \"{{name}}\".",
-      "leaveErrorTitle": "Could Not Leave Workspace"
+      "leaveErrorTitle": "Could Not Leave Workspace",
+      "membersLabel": "Team members",
+      "decreaseSeats": "Remove one seat",
+      "increaseSeats": "Add one seat"
     },
     "upgradeModal": {
       "alreadyUnlockedTitle": "Account Already Unlocked",
@@ -634,7 +637,8 @@
       "permanentlyDeleteButton": "Permanently Delete",
       "restoreSubscriptionSuccessMsg": "Your subscription has been successfully restored!",
       "restoreSubscriptionFailedTitle": "Failed to Restore",
-      "currentPasswordRequired": "Current password is required"
+      "currentPasswordRequired": "Current password is required",
+      "brandColorPicker": "color picker"
     },
     "loginPage": {
       "backToHome": "Back to Home",
@@ -1602,7 +1606,8 @@
         "warrantyCoverageText": "Items marked billable fall outside warranty coverage and are invoiced to the owner at the cost shown.",
         "warrantyAcknowledgement": "Acknowledgement",
         "warrantyAcknowledgementText": "The owner acknowledges the warranty items, resolutions, and coverage determinations recorded above."
-      }
+      },
+      "viewsLabel": "Document views"
     },
     "wordExport": {
       "clientProposalTitle": "Client Proposal",
@@ -1773,7 +1778,9 @@
           "percent": "Percent",
           "date": "Date",
           "boolean": "Yes / No"
-        }
+        },
+        "resizeHint": "Drag or use the arrow keys to resize this column",
+        "completedBadge": "completed"
       },
       "system": "System",
       "systemSearchPlaceholder": "Search or type a new system",
@@ -1852,7 +1859,10 @@
       "noMatchingItems": "No line items match your current filter.",
       "resetFilters": "Reset filters",
       "showingFilteredCount": "Showing {{shown}} of {{total}} items",
-      "totalItemsCount": "{{count}} line items"
+      "totalItemsCount": "{{count}} line items",
+      "gridLabel": "Takeoff line items",
+      "rowActions": "Row actions",
+      "selectColumn": "Select"
     },
     "stepper": {
       "ariaLabel": "Takeoff progress",
@@ -1860,7 +1870,8 @@
       "step2Label": "Edit & Review",
       "step3Label": "Results & Proposal",
       "stepLockedMessage": "{{label}} is locked because this project has been awarded.",
-      "lockedBadge": "Locked"
+      "lockedBadge": "Locked",
+      "completedBadge": "completed"
     },
     "projectDashboard": {
       "title": "Estimates & Projects",
@@ -1921,7 +1932,9 @@
       "errRenameTitle": "Rename Error",
       "errRenameMessage": "Failed to rename project.",
       "errStatusUpdateTitle": "Status Update Error",
-      "errStatusUpdateMessage": "Failed to update project status."
+      "errStatusUpdateMessage": "Failed to update project status.",
+      "projectActions": "Project actions",
+      "filterByStatus": "Filter projects by status"
     },
     "projectWorkspace": {
       "saveDraft": "Save draft",
@@ -2592,7 +2605,9 @@
       "emailLabel": "Your Contact Email",
       "emailPlaceholder": "client@company.com",
       "submitting": "Submitting...",
-      "submitBtn": "Send change request"
+      "submitBtn": "Send change request",
+      "dollarAmount": "Dollar amount",
+      "percentageAmount": "Percentage amount"
     }
   }
 }

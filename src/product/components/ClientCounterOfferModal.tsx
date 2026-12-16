@@ -5,6 +5,7 @@ import {
   formatScopeStatusLabel,
 } from '@/product/lib/scope';
 import { useTranslation } from '@/core/components/context/I18nContext';
+import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
 import { toNumberOr } from '@/core/lib/shared/coerce';
 import { Scale, Lightbulb, Check, X, Plus, Minus, ShowerHead } from 'lucide-react';
 import type { ScopeItem } from '@/types/models';
@@ -144,37 +145,49 @@ export default function ClientCounterOfferModal({
   };
 
   const statusOptions = [
-    { value: SCOPE_STATUS.INCLUDED, icon: <Check className="w-3 h-3" />, label: t('product.counterOfferModal.statusIncluded', 'Included') },
-    { value: SCOPE_STATUS.EXCLUDED, icon: <X className="w-3 h-3" />, label: t('product.counterOfferModal.statusExcluded', 'Excluded') },
-    { value: SCOPE_STATUS.OPTIONAL_ADDON, icon: <Plus className="w-3 h-3" />, label: t('product.counterOfferModal.statusOptionalAddon', 'Optional Add-On') },
-    { value: SCOPE_STATUS.NOT_APPLICABLE, icon: <Minus className="w-3 h-3" />, label: t('product.counterOfferModal.statusNotApplicable', 'N/A') },
+    { value: SCOPE_STATUS.INCLUDED, icon: <Check className="w-3 h-3" aria-hidden="true" />, label: t('product.counterOfferModal.statusIncluded', 'Included') },
+    { value: SCOPE_STATUS.EXCLUDED, icon: <X className="w-3 h-3" aria-hidden="true" />, label: t('product.counterOfferModal.statusExcluded', 'Excluded') },
+    { value: SCOPE_STATUS.OPTIONAL_ADDON, icon: <Plus className="w-3 h-3" aria-hidden="true" />, label: t('product.counterOfferModal.statusOptionalAddon', 'Optional Add-On') },
+    { value: SCOPE_STATUS.NOT_APPLICABLE, icon: <Minus className="w-3 h-3" aria-hidden="true" />, label: t('product.counterOfferModal.statusNotApplicable', 'N/A') },
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in overflow-y-auto">
+    <AccessibleDialog
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
+      aria-labelledby="counter-offer-modal-title"
+      onClose={onClose}
+    >
       <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl max-w-2xl w-full p-6 sm:p-7 border border-slate-200 dark:border-slate-800 max-h-[90vh] flex flex-col my-auto text-slate-900 dark:text-slate-100">
         {/* Header */}
         <div className="pb-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-300 flex items-center justify-center shrink-0 border border-amber-300 dark:border-amber-700">
-              <Scale className="w-5 h-5" />
+              <Scale className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white leading-snug">
+              <h2 id="counter-offer-modal-title" className="text-lg font-bold text-slate-900 dark:text-white leading-snug">
                 {t('product.counterOfferModal.title', 'Scope Exclusions & Inclusions / Counter-Offer')}
-              </h3>
+              </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {t('product.counterOfferModal.subtitle', 'Review or modify included and excluded items (fixtures, permits, trenching) and submit a counter-offer.')}
               </p>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('core.common.close', 'Close')}
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
 
         {/* Form Body */}
         <form onSubmit={handleFormSubmit} className="flex-1 overflow-y-auto space-y-4 my-3 pr-1">
           {/* Information Callout */}
           <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-300 text-xs rounded-xl flex items-start gap-2">
-            <span className="text-base"><Lightbulb className="w-4 h-4" /></span>
+            <span className="text-base"><Lightbulb className="w-4 h-4" aria-hidden="true" /></span>
             <p className="leading-relaxed font-medium">
               {t('product.counterOfferModal.notice', 'Select each item’s requested status and proposed add-on amount before sending the proposal revision.')}
             </p>
@@ -182,9 +195,9 @@ export default function ClientCounterOfferModal({
 
           {/* Scope Item Status Controls */}
           <div className="space-y-2">
-            <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+            <h3 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
               {t('product.counterOfferModal.itemsHeader', 'Scope Boundaries & Fixtures')}
-            </h4>
+            </h3>
             <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
               {scopeList
                 .filter((item) => item.status !== SCOPE_STATUS.NOT_APPLICABLE)
@@ -222,13 +235,14 @@ export default function ClientCounterOfferModal({
                         </span>
                       </div>
 
-                      <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      <div role="group" aria-label={`${item.title}: ${t('product.counterOfferModal.itemsHeader', 'Scope Boundaries & Fixtures')}`} className="mt-2.5 flex flex-wrap gap-1.5">
                         {statusOptions.map((option) => {
                           const selected = option.value === item.status;
                           return (
                             <button
                               key={option.value}
                               type="button"
+                              aria-pressed={selected}
                               onClick={() => handleStatusChange(item.id, option.value)}
                               className={`px-2 py-1 text-[10px] font-bold rounded-lg border transition ${statusOptionClass(selected)}`}
                             >
@@ -240,14 +254,15 @@ export default function ClientCounterOfferModal({
 
                       {item.status === SCOPE_STATUS.OPTIONAL_ADDON && (
                         <div className="mt-2.5 flex items-center gap-2">
-                          <label className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                          <label htmlFor={`counter-addon-amount-${item.id}`} className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                             {t('product.counterOfferModal.addonAmountLabel', 'Add-On Amount')}
                           </label>
-                          <div className="inline-flex rounded-lg border border-blue-200 dark:border-blue-800 overflow-hidden shrink-0">
+                          <div role="group" aria-label={t('product.counterOfferModal.addonAmountLabel', 'Add-On Amount')} className="inline-flex rounded-lg border border-blue-200 dark:border-blue-800 overflow-hidden shrink-0">
                             <button
                               type="button"
                               onClick={() => handleAmountTypeChange(item.id, 'flat')}
-                              aria-label="Dollar amount"
+                              aria-pressed={item.costImpactType !== 'percent'}
+                              aria-label={t('product.counterOfferModal.dollarAmount', 'Dollar amount')}
                               className={`w-7 py-1.5 text-xs font-bold transition cursor-pointer ${
                                 item.costImpactType === 'percent'
                                   ? 'bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300'
@@ -259,7 +274,8 @@ export default function ClientCounterOfferModal({
                             <button
                               type="button"
                               onClick={() => handleAmountTypeChange(item.id, 'percent')}
-                              aria-label="Percentage amount"
+                              aria-pressed={item.costImpactType === 'percent'}
+                              aria-label={t('product.counterOfferModal.percentageAmount', 'Percentage amount')}
                               className={`w-7 py-1.5 text-xs font-bold transition cursor-pointer ${
                                 item.costImpactType === 'percent'
                                   ? 'bg-blue-600 text-white'
@@ -270,9 +286,11 @@ export default function ClientCounterOfferModal({
                             </button>
                           </div>
                           <input
+                            id={`counter-addon-amount-${item.id}`}
                             type="number"
                             min="0"
                             step="0.01"
+                            aria-label={`${t('product.counterOfferModal.addonAmountLabel', 'Add-On Amount')}: ${item.title}`}
                             value={Number(item.amount ?? item.originalAmount ?? 0)}
                             onChange={(e) => handleAmountChange(item.id, e.target.value)}
                             className="w-28 px-2 py-1.5 text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-amber-500 focus:outline-none"
@@ -281,7 +299,7 @@ export default function ClientCounterOfferModal({
                       )}
 
                       {addonImpact && (
-                        <div className="mt-2 text-[11px] font-semibold text-blue-700 dark:text-blue-300">
+                        <div aria-live="polite" className="mt-2 text-[11px] font-semibold text-blue-700 dark:text-blue-300">
                           {item.costImpactType === 'percent' ? addonImpact : `Current contractor price: ${addonImpact}`}
                         </div>
                       )}
@@ -298,10 +316,11 @@ export default function ClientCounterOfferModal({
 
           {/* Notes Textarea */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+            <label htmlFor="counter-offer-notes" className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
               {t('product.counterOfferModal.notesLabel', 'Counter-Offer Details & Proposed Revisions')}
             </label>
             <textarea
+              id="counter-offer-notes"
               rows={3}
               required
               placeholder={t('product.counterOfferModal.notesPlaceholder', 'e.g. Please include 2 ADA commercial sinks and all fixtures. We will provide our own site dumpsters.')}
@@ -314,12 +333,14 @@ export default function ClientCounterOfferModal({
           {/* Signer Info */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+              <label htmlFor="counter-offer-name" className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
                 {t('product.counterOfferModal.nameLabel', 'Your Name')}
               </label>
               <input
+                id="counter-offer-name"
                 type="text"
                 required
+                autoComplete="name"
                 placeholder={t('product.counterOfferModal.namePlaceholder', 'Full Name')}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -327,12 +348,14 @@ export default function ClientCounterOfferModal({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+              <label htmlFor="counter-offer-email" className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
                 {t('product.counterOfferModal.emailLabel', 'Your Contact Email')}
               </label>
               <input
+                id="counter-offer-email"
                 type="email"
                 required
+                autoComplete="email"
                 placeholder={t('product.counterOfferModal.emailPlaceholder', 'client@company.com')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -361,6 +384,6 @@ export default function ClientCounterOfferModal({
           </div>
         </form>
       </div>
-    </div>
+    </AccessibleDialog>
   );
 }

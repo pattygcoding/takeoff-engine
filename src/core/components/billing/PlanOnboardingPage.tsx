@@ -230,15 +230,15 @@ export default function PlanOnboardingPage() {
       <div className="max-w-6xl w-full">
         <PricingStatus />
         {error && (
-          <div className="mb-6 max-w-md mx-auto p-3.5 rounded-xl bg-red-900/40 border border-red-500/50 text-sm text-red-200 text-center">
+          <div role="alert" className="mb-6 max-w-md mx-auto p-3.5 rounded-xl bg-red-900/40 border border-red-500/50 text-sm text-red-200 text-center">
             {error}
           </div>
         )}
 
         <div className="text-center mb-8 max-w-2xl mx-auto">
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
             {t('core.loginPage.selectPlanTitle', 'Choose Your Plan to Get Started')}
-          </h2>
+          </h1>
           <p className="text-sm sm:text-base text-slate-400 mt-2">
             {t('core.loginPage.selectPlanSubtitle', 'Select the plan that best fits your workflow. You can change or cancel your subscription at any time.')}
           </p>

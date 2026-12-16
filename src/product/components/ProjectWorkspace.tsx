@@ -247,9 +247,9 @@ export default function ProjectWorkspace({
 
   if (loading) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center">
+      <div role="status" className="min-h-[60vh] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
+          <div aria-hidden="true" className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
           <p className="text-sm font-semibold text-slate-600">
             {t('product.projectWorkspace.loadingTakeoff', { id: projectId || '' })}
           </p>
@@ -260,13 +260,13 @@ export default function ProjectWorkspace({
 
   if (loadError) {
     return (
-      <div className="max-w-2xl mx-auto my-12 p-6 bg-white rounded-2xl shadow-sm border border-red-200 text-center">
+      <div role="alert" className="max-w-2xl mx-auto my-12 p-6 bg-white rounded-2xl shadow-sm border border-red-200 text-center">
         <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-3">
           <svg aria-hidden="true" className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
           </svg>
         </div>
-        <h3 className="text-lg font-bold text-slate-900 mb-1">{t('product.projectWorkspace.couldNotLoadTitle')}</h3>
+        <h1 className="text-lg font-bold text-slate-900 mb-1">{t('product.projectWorkspace.couldNotLoadTitle')}</h1>
         <p className="text-sm text-slate-500 mb-5">{loadError}</p>
         <Link
           to={`/${username}`}
@@ -339,7 +339,7 @@ export default function ProjectWorkspace({
                 className="group flex min-w-0 cursor-pointer items-center gap-2 rounded-xl border border-transparent px-2 py-1 text-left transition hover:border-slate-200 hover:bg-white dark:hover:border-slate-700 dark:hover:bg-slate-800"
               >
                 <span className="min-w-0">
-                  <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">
+                  <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-500">
                     {t('product.projectWorkspace.projectLabel', 'Project')}
                   </span>
                   <span className="flex min-w-0 items-center gap-1.5">
@@ -347,7 +347,7 @@ export default function ProjectWorkspace({
                       {currentProject?.name || draftName}
                     </span>
                     <Pencil
-                      className="h-3.5 w-3.5 shrink-0 text-slate-400 transition group-hover:text-blue-600 dark:group-hover:text-blue-400"
+                      className="h-3.5 w-3.5 shrink-0 text-slate-500 transition group-hover:text-blue-600 dark:group-hover:text-blue-400"
                       aria-hidden="true"
                     />
                   </span>
@@ -356,7 +356,7 @@ export default function ProjectWorkspace({
             ) : (
               <span className="flex min-w-0 items-center gap-2 px-2 py-1">
                 <span className="min-w-0">
-                  <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">
+                  <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-500">
                     {t('product.projectWorkspace.projectLabel', 'Project')}
                   </span>
                   <span className="block max-w-[220px] truncate text-sm font-bold tracking-tight text-slate-900 sm:max-w-[340px] sm:text-base dark:text-white">

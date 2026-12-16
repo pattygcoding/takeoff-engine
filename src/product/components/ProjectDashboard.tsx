@@ -4,6 +4,7 @@ import { useAuth } from '@/core/components/context/AuthContext';
 import { useModal } from '@/core/components/context/ModalContext';
 import { useTranslation } from '@/core/components/context/I18nContext';
 import { useSingleFlight } from '@/core/lib/shared/useSingleFlight';
+import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
 import type { Project } from '@/types/models';
 
 /** Identifier of the project card whose action menu is open. */
@@ -84,6 +85,18 @@ export default function ProjectDashboard({
   useEffect(() => {
     void fetchProjects();
   }, []);
+
+  // Escape closes the open project action menu even when focus is still on its trigger button.
+  useEffect(() => {
+    if (!actionMenuOpenId) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      // A modal dialog open above the menu owns Escape; closing the dialog should restore focus to
+      // the menu item that opened it, so the menu stays mounted until then.
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) setActionMenuOpenId(null);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [actionMenuOpenId]);
 
   // Filter projects
   const filteredProjects = projects.filter((project) => {
@@ -264,7 +277,7 @@ export default function ProjectDashboard({
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 mb-6 shadow-sm flex flex-col sm:flex-row gap-3 items-center justify-between transition-colors">
         <div className="relative w-full sm:w-80">
           <svg aria-hidden="true"
-            className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"
+            className="w-4 h-4 text-slate-500 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -278,6 +291,7 @@ export default function ProjectDashboard({
           </svg>
           <input
             type="text"
+            aria-label={t('product.projectDashboard.searchPlaceholder')}
             placeholder={t('product.projectDashboard.searchPlaceholder')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -286,10 +300,12 @@ export default function ProjectDashboard({
         </div>
 
         {/* Status Filter Tabs */}
-        <div className="flex items-center gap-1 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
+        <div role="group" aria-label={t('product.projectDashboard.filterByStatus', 'Filter projects by status')} className="flex items-center gap-1 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
           {['all', 'draft', 'submitted', 'awarded', 'declined', 'archived'].map((statusKey) => (
             <button
               key={statusKey}
+              type="button"
+              aria-pressed={statusFilter === statusKey}
               onClick={() => setStatusFilter(statusKey)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition cursor-pointer ${
                 statusFilter === statusKey
@@ -305,14 +321,14 @@ export default function ProjectDashboard({
 
       {/* Main Content Area */}
       {loading && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-12 text-center shadow-sm">
-          <div className="inline-block animate-spin w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full mb-3" />
+        <div role="status" className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-12 text-center shadow-sm">
+          <div aria-hidden="true" className="inline-block animate-spin w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full mb-3" />
           <p className="text-slate-500 dark:text-slate-400 font-medium">{t('product.projectDashboard.loading')}</p>
         </div>
       )}
 
       {!loading && error && (
-        <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-2xl p-6 text-center text-red-700 dark:text-red-300 shadow-sm">
+        <div role="alert" className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-2xl p-6 text-center text-red-700 dark:text-red-300 shadow-sm">
           <p className="font-semibold mb-2">{t('product.projectDashboard.errorLoading')}</p>
           <p className="text-sm mb-4">{error}</p>
           <button
@@ -336,11 +352,11 @@ export default function ProjectDashboard({
               />
             </svg>
           </div>
-          <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 mb-1">
+          <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200 mb-1">
             {searchQuery || statusFilter !== 'all'
               ? t('product.projectDashboard.noMatchesFound')
               : t('product.projectDashboard.noProjectsYet')}
-          </h3>
+          </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto mb-6">
             {searchQuery || statusFilter !== 'all'
               ? t('product.projectDashboard.noMatchesHelp')
@@ -383,6 +399,8 @@ export default function ProjectDashboard({
                   <div className="flex items-start justify-between gap-3 mb-2">
                     <button type="button"
                       onClick={() => {
+                        // Keep the action menu mounted while the dialog is open so focus can return to
+                        // the control that opened it when the dialog closes.
                         setStatusModalProject(project);
                         setNewStatusInput(project.status || 'draft');
                       }}
@@ -395,11 +413,16 @@ export default function ProjectDashboard({
                     {/* Action Dropdown Menu */}
                     <div className="relative">
                       <button
+                        type="button"
+                        aria-label={t('product.projectDashboard.projectActions', 'Project actions') + `: ${project.name}`}
+                        aria-haspopup="true"
+                        aria-expanded={actionMenuOpenId === project.id}
+                        aria-controls={`project-actions-menu-${project.id}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           setActionMenuOpenId(actionMenuOpenId === project.id ? null : project.id);
                         }}
-                        className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
                       >
                         <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path
@@ -417,7 +440,18 @@ export default function ProjectDashboard({
                             className="fixed inset-0 z-10"
                             onClick={() => setActionMenuOpenId(null)}
                           />
-                          <div className="absolute right-0 mt-1 w-44 bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 py-1 z-20 text-sm">
+                          <div
+                            id={`project-actions-menu-${project.id}`}
+                            role="group"
+                            aria-label={t('product.projectDashboard.projectActions', 'Project actions')}
+                            onKeyDown={(event) => {
+                              if (event.key === 'Escape') {
+                                setActionMenuOpenId(null);
+                                event.stopPropagation();
+                              }
+                            }}
+                            className="absolute right-0 mt-1 w-44 bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 py-1 z-20 text-sm"
+                          >
                             <button
                               onClick={() => {
                                 setActionMenuOpenId(null);
@@ -425,7 +459,7 @@ export default function ProjectDashboard({
                               }}
                               className="w-full text-left px-4 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2 font-medium cursor-pointer"
                             >
-                              <svg aria-hidden="true" className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <svg aria-hidden="true" className="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                               </svg>
@@ -434,13 +468,13 @@ export default function ProjectDashboard({
 
                             <button
                               onClick={() => {
-                                setActionMenuOpenId(null);
+                                // The menu stays mounted behind the dialog so closing it returns focus here.
                                 setRenameModalProject(project);
                                 setRenameInput(project.name ?? '');
                               }}
                               className="w-full text-left px-4 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2 font-medium cursor-pointer"
                             >
-                              <svg aria-hidden="true" className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <svg aria-hidden="true" className="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                               </svg>
                               {t('product.projectDashboard.rename')}
@@ -451,7 +485,7 @@ export default function ProjectDashboard({
                               disabled={isCloning}
                               className="w-full text-left px-4 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2 font-medium cursor-pointer"
                             >
-                              <svg aria-hidden="true" className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <svg aria-hidden="true" className="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                               </svg>
                               {isCloning ? t('product.projectDashboard.duplicating') : t('product.projectDashboard.duplicate')}
@@ -464,7 +498,7 @@ export default function ProjectDashboard({
                                   onClick={() => handleArchiveToggle(project)}
                                   className="w-full text-left px-4 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2 font-medium cursor-pointer"
                                 >
-                                  <svg aria-hidden="true" className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <svg aria-hidden="true" className="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
                                   </svg>
                                   {t('product.projectDashboard.archiveProject')}
@@ -492,7 +526,7 @@ export default function ProjectDashboard({
                                   onClick={() => handleArchiveToggle(project)}
                                   className="w-full text-left px-4 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2 font-medium cursor-pointer"
                                 >
-                                  <svg aria-hidden="true" className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <svg aria-hidden="true" className="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                                   </svg>
                                   {t('product.projectDashboard.restoreToDraft')}
@@ -535,7 +569,7 @@ export default function ProjectDashboard({
                     </div>
                   </div>
 
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition cursor-pointer line-clamp-1">
+                  <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition cursor-pointer line-clamp-1">
                     <button
                       type="button"
                       onClick={() => handleOpen(project)}
@@ -543,7 +577,7 @@ export default function ProjectDashboard({
                     >
                       {project.name}
                     </button>
-                  </h3>
+                  </h2>
 
                   {(project.client_name || project.location) && (
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-1">
@@ -558,12 +592,12 @@ export default function ProjectDashboard({
                 <div className="px-5 py-3 bg-slate-50/70 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 mt-2">
                   <div className="flex items-end justify-between">
                     <div>
-                      <span className="text-xs text-slate-400 dark:text-slate-500 font-medium block">{t('product.projectDashboard.totalBidAmount')}</span>
+                      <span className="text-xs text-slate-500 dark:text-slate-500 font-medium block">{t('product.projectDashboard.totalBidAmount')}</span>
                       <span className="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
                         {formatCurrency(bidTotal)}
                       </span>
                     </div>
-                    <span className="text-xs text-slate-400 dark:text-slate-500">
+                    <span className="text-xs text-slate-500 dark:text-slate-500">
                       {formatDate(project.updated_at || project.created_at)}
                     </span>
                   </div>
@@ -589,12 +623,20 @@ export default function ProjectDashboard({
 
       {/* Rename Modal */}
       {renameModalProject && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <AccessibleDialog
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          aria-labelledby="rename-project-title"
+          onClose={() => setRenameModalProject(null)}
+        >
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-800">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">{t('product.projectDashboard.renameModalTitle')}</h3>
+            <h2 id="rename-project-title" className="text-lg font-bold text-slate-900 dark:text-white mb-2">{t('product.projectDashboard.renameModalTitle')}</h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">{t('product.projectDashboard.renameModalSubtitle')}</p>
             <form onSubmit={handleRenameSubmit}>
+              <label htmlFor="rename-project-input" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                {t('product.projectDashboard.projectNamePlaceholder')}
+              </label>
               <input
+                id="rename-project-input"
                 type="text"
                 required
                 value={renameInput}
@@ -619,14 +661,18 @@ export default function ProjectDashboard({
               </div>
             </form>
           </div>
-        </div>
+        </AccessibleDialog>
       )}
 
       {/* Status Modal */}
       {statusModalProject && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <AccessibleDialog
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          aria-labelledby="change-status-title"
+          onClose={() => setStatusModalProject(null)}
+        >
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">{t('product.projectDashboard.changeStatusTitle')}</h3>
+            <h2 id="change-status-title" className="text-lg font-bold text-slate-900 dark:text-white mb-2">{t('product.projectDashboard.changeStatusTitle')}</h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
               {t('product.projectDashboard.changeStatusSubtitle', { name: statusModalProject.name })}
             </p>
@@ -675,7 +721,7 @@ export default function ProjectDashboard({
               </div>
             </form>
           </div>
-        </div>
+        </AccessibleDialog>
       )}
     </div>
   );

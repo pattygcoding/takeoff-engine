@@ -6,6 +6,7 @@ import { useAuth } from '@/core/components/context/AuthContext';
 import { useModal } from '@/core/components/context/ModalContext';
 import { PricingStatus, usePricingDisplay } from '@/core/components/context/PricingContext';
 import { useSingleFlight } from '@/core/lib/shared/useSingleFlight';
+import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
 import type { Organization, OrganizationMember } from '@/types/models';
 
 /** Badge styling for a member's invitation status. */
@@ -473,11 +474,11 @@ export default function TeamWorkspaceManager() {
               {t('core.teamWorkspaceManager.workspaceMembers')} ({occupiedMembers.length} / {activeOrg.max_seats} {t('core.teamWorkspaceManager.seatsUsed')})
             </h3>
             <div className="flex items-center gap-3">
-              <span className="text-xs text-slate-400 dark:text-slate-500">
+              <span className="text-xs text-slate-500 dark:text-slate-500">
                 {t('core.teamWorkspaceManager.owner')}: {activeOrg.owner_email || t('core.teamWorkspaceManager.you')}
               </span>
               {myRole && (
-                <span className="text-xs text-slate-400 dark:text-slate-500">
+                <span className="text-xs text-slate-500 dark:text-slate-500">
                   {t('core.teamWorkspaceManager.yourRole')}: <strong>{roleLabels[myRole] || myRole}</strong>
                 </span>
               )}
@@ -505,14 +506,14 @@ export default function TeamWorkspaceManager() {
           </div>
 
           {/* Member List */}
-          <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
-            <table className="min-w-full text-xs">
+          <div tabIndex={0} className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+            <table aria-label={t('core.teamWorkspaceManager.membersLabel', 'Team members')} className="min-w-full text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider">
                 <tr>
-                  <th className="py-2.5 px-3 text-left">{t('core.teamWorkspaceManager.member')}</th>
-                  <th className="py-2.5 px-3 text-left">{t('core.teamWorkspaceManager.role')}</th>
-                  <th className="py-2.5 px-3 text-left">{t('core.teamWorkspaceManager.status')}</th>
-                  <th className="py-2.5 px-3 text-right">{t('core.teamWorkspaceManager.actions')}</th>
+                  <th scope="col" className="py-2.5 px-3 text-left">{t('core.teamWorkspaceManager.member')}</th>
+                  <th scope="col" className="py-2.5 px-3 text-left">{t('core.teamWorkspaceManager.role')}</th>
+                  <th scope="col" className="py-2.5 px-3 text-left">{t('core.teamWorkspaceManager.status')}</th>
+                  <th scope="col" className="py-2.5 px-3 text-right">{t('core.teamWorkspaceManager.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -521,7 +522,7 @@ export default function TeamWorkspaceManager() {
                     <td className="py-2.5 px-3 font-medium text-slate-800 dark:text-slate-200">
                       <div>{m.user_email || m.invited_email}</div>
                       {m.first_name && (
-                        <div className="text-[11px] text-slate-400 dark:text-slate-500">{m.first_name} {m.last_name}</div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-500">{m.first_name} {m.last_name}</div>
                       )}
                     </td>
                     <td className="py-2.5 px-3">
@@ -653,22 +654,28 @@ export default function TeamWorkspaceManager() {
           )}
         </div>
       ) : (
-        <div className="text-center py-6 text-slate-400 dark:text-slate-500 text-xs">
+        <div className="text-center py-6 text-slate-500 dark:text-slate-500 text-xs">
           {t('core.teamWorkspaceManager.noWorkspaces')}
         </div>
       )}
 
       {/* In-App Seat Manager Modal (US-037) */}
       {seatModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-xs animate-fade-in">
+        <AccessibleDialog
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-xs animate-fade-in"
+          aria-labelledby="team-seat-modal-title"
+          onClose={() => setSeatModalOpen(false)}
+        >
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-6 text-slate-800 dark:text-slate-100 relative">
             <button
+              type="button"
               onClick={() => setSeatModalOpen(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              aria-label={t('core.common.close', 'Close')}
+              className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center text-slate-500 hover:text-slate-600 dark:text-slate-400 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1">{t('core.teamWorkspaceManager.seatModalTitle')}</h3>
+            <h2 id="team-seat-modal-title" className="text-lg font-bold text-slate-900 dark:text-white mb-1">{t('core.teamWorkspaceManager.seatModalTitle')}</h2>
             <p
               className="text-xs text-slate-500 dark:text-slate-400 mb-4"
               dangerouslySetInnerHTML={{ __html: t('core.teamWorkspaceManager.seatModalDescription', { price: EXTRA_SEAT_MONTHLY_PRICE }) }}
@@ -686,17 +693,19 @@ export default function TeamWorkspaceManager() {
                     type="button"
                     onClick={() => setTargetAddSeats(Math.max(0, targetAddSeats - 1))}
                     disabled={targetAddSeats <= 0}
-                    className="w-7 h-7 rounded bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 cursor-pointer text-slate-900 dark:text-slate-100"
+                    aria-label={t('core.teamWorkspaceManager.decreaseSeats', 'Remove one seat')}
+                    className="w-8 h-8 rounded bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 cursor-pointer text-slate-900 dark:text-slate-100"
                   >
-                    -
+                    <span aria-hidden="true">-</span>
                   </button>
-                  <span className="font-mono font-bold text-sm w-6 text-center text-slate-900 dark:text-white">{targetAddSeats}</span>
+                  <span aria-live="polite" className="font-mono font-bold text-sm w-6 text-center text-slate-900 dark:text-white">{targetAddSeats}</span>
                   <button
                     type="button"
                     onClick={() => setTargetAddSeats(targetAddSeats + 1)}
-                    className="w-7 h-7 rounded bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer text-slate-900 dark:text-slate-100"
+                    aria-label={t('core.teamWorkspaceManager.increaseSeats', 'Add one seat')}
+                    className="w-8 h-8 rounded bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer text-slate-900 dark:text-slate-100"
                   >
-                    +
+                    <span aria-hidden="true">+</span>
                   </button>
                 </div>
               </div>
@@ -724,7 +733,7 @@ export default function TeamWorkspaceManager() {
               </button>
             </div>
           </div>
-        </div>
+        </AccessibleDialog>
       )}
     </div>
   );

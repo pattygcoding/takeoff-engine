@@ -124,7 +124,7 @@ export default function StepTotalsBar({
               highlight
             />
           </div>
-          <p className="mt-3 text-[10px] leading-relaxed text-slate-400 dark:text-slate-500">
+          <p className="mt-3 text-[10px] leading-relaxed text-slate-500 dark:text-slate-500">
             {formatMarkupBasisNote(t)}
           </p>
         </div>
@@ -202,7 +202,7 @@ export default function StepTotalsBar({
             className={`mt-1.5 flex items-center gap-1.5 text-[11px] font-medium ${
               stale && !loading
                 ? 'text-amber-600 dark:text-amber-400'
-                : 'text-slate-400 dark:text-slate-500'
+                : 'text-slate-500 dark:text-slate-500'
             }`}
           >
             {loading && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
@@ -224,7 +224,7 @@ function Stat({ label, value, sub }: Readonly<{ label: string; value: string; su
       <p className="whitespace-nowrap font-mono text-sm font-bold text-slate-900 dark:text-white">
         {value}
         {sub && (
-          <span className="ml-1 text-[10px] font-medium text-slate-400 dark:text-slate-500">{sub}</span>
+          <span className="ml-1 text-[10px] font-medium text-slate-500 dark:text-slate-500">{sub}</span>
         )}
       </p>
     </div>
@@ -256,7 +256,7 @@ function BreakdownCard({
       >
         {value}
       </p>
-      {sub && <p className="mt-0.5 text-[11px] leading-snug text-slate-400 dark:text-slate-500">{sub}</p>}
+      {sub && <p className="mt-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-500">{sub}</p>}
     </div>
   );
 }

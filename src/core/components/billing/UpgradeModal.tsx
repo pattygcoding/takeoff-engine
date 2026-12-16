@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { billingApi } from '@/core/lib/billing/billing';
 import { openPaddleCheckout } from '@/core/lib/billing/paddle';
@@ -7,6 +7,7 @@ import { useModal } from '@/core/components/context/ModalContext';
 import { PricingStatus, usePricingDisplay } from '@/core/components/context/PricingContext';
 import { X, Check, FileText, Info } from 'lucide-react';
 import { useSingleFlight } from '@/core/lib/shared/useSingleFlight';
+import { useModalDialog } from '@/core/lib/shared/useModalDialog';
 import {
   STARTER_PLAN_SEATS,
   PRO_PLAN_SEATS,
@@ -117,7 +118,7 @@ function planCardClass(activePlan: string, plan: string): string {
 
 /** The checkout CTA class for the selected plan state. */
 function checkoutButtonClass(isCurrent: boolean, isDowngrade: boolean): string {
-  if (isCurrent) return 'bg-slate-700 text-slate-400 cursor-not-allowed border border-slate-600';
+  if (isCurrent) return 'bg-slate-700 text-slate-500 cursor-not-allowed border border-slate-600';
   if (isDowngrade) return 'bg-amber-600 hover:bg-amber-500 text-white shadow-amber-600/25';
   return 'bg-blue-600 hover:bg-blue-500 text-white shadow-blue-500/25';
 }
@@ -135,24 +136,35 @@ type ShowConfirm = ReturnType<typeof useModal>['showConfirm'];
 
 /** Shown to admins / VIP accounts that never need to check out. */
 function ExemptNotice({ t, onClose }: Readonly<{ t: PricingTranslate; onClose: () => void }>) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalDialog(true, dialogRef, onClose);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm animate-fade-in">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 sm:p-8 text-center relative">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="upgrade-exempt-title"
+        className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 sm:p-8 text-center relative"
+      >
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
-          aria-label="Close"
+          className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center text-slate-500 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors"
+          aria-label={t('core.common.close', 'Close')}
         >
-          <X className="w-4 h-4" />
+          <X className="w-4 h-4" aria-hidden="true" />
         </button>
         <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4">
-          <Check className="w-6 h-6" />
+          <Check className="w-6 h-6" aria-hidden="true" />
         </div>
-        <h3 className="text-xl font-bold text-slate-900 mb-2">{t('core.upgradeModal.alreadyUnlockedTitle')}</h3>
+        <h2 id="upgrade-exempt-title" className="text-xl font-bold text-slate-900 mb-2">{t('core.upgradeModal.alreadyUnlockedTitle')}</h2>
         <p className="text-sm text-slate-600 mb-6">
           {t('core.upgradeModal.alreadyUnlockedMessage')}
         </p>
         <button
+          type="button"
           onClick={onClose}
           className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl transition"
         >
@@ -219,7 +231,7 @@ function StarterTierButton({ activePlan, currentTier, isAnnual, monthlyPrice, ye
         {formatPrice(isAnnual ? yearlyPrice : monthlyPrice)}
         <span className="text-[10px] font-normal text-slate-500">{intervalSuffix(isAnnual)}</span>
       </div>
-      <div className="text-[9px] text-slate-400 font-medium">{t('core.upgradeModal.starterTaxAndSeats', { seats })}</div>
+      <div className="text-[9px] text-slate-500 font-medium">{t('core.upgradeModal.starterTaxAndSeats', { seats })}</div>
       <p className="text-[10px] text-slate-500 leading-snug mt-1">{t('core.upgradeModal.starterDescription')}</p>
     </button>
   );
@@ -408,7 +420,7 @@ function PlanFeatureCard({
           </span>
           <h3 className="text-xl font-bold text-white flex items-baseline gap-1.5">
             {formatPrice(activeTotalPrice)} {intervalSuffix(isAnnual, false)}
-            <span className="text-[11px] font-normal text-slate-400">({t('core.upgradeModal.plusTax')})</span>
+            <span className="text-[11px] font-normal text-slate-500">({t('core.upgradeModal.plusTax')})</span>
           </h3>
         </div>
         <span className="text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded">
@@ -507,11 +519,12 @@ function PromoCodeForm({
 }>) {
   return (
     <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 mb-3">
-      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+      <label htmlFor="upgrade-promo-code" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
         {t('core.upgradeModal.promoCodeLabel')}
       </label>
       <form onSubmit={onSubmit} className="flex gap-2">
         <input
+          id="upgrade-promo-code"
           type="text"
           placeholder={t('core.upgradeModal.promoCodePlaceholder')}
           value={promoCodeInput}
@@ -528,10 +541,10 @@ function PromoCodeForm({
       </form>
 
       {promoErr && (
-        <p className="text-xs text-red-600 font-medium mt-2 flex items-center gap-1"><X className="w-3.5 h-3.5 shrink-0" /> {promoErr}</p>
+        <p role="alert" className="text-xs text-red-600 font-medium mt-2 flex items-center gap-1"><X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> {promoErr}</p>
       )}
       {promoMsg && (
-        <p className="text-xs text-emerald-700 font-medium mt-2 flex items-center gap-1"><Check className="w-3.5 h-3.5 shrink-0" /> {promoMsg}</p>
+        <p role="status" className="text-xs text-emerald-700 font-medium mt-2 flex items-center gap-1"><Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> {promoMsg}</p>
       )}
     </div>
   );
@@ -716,6 +729,8 @@ export default function UpgradeModal({ isOpen, onClose }: Readonly<{ isOpen: boo
   const [additionalSeats, setAdditionalSeats] = useState(0);
 
   const guard = useSingleFlight();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalDialog(isOpen, dialogRef, onClose);
   if (!isOpen) return null;
 
   const currentTier = currentTierOf(user);
@@ -775,14 +790,23 @@ export default function UpgradeModal({ isOpen, onClose }: Readonly<{ isOpen: boo
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto p-4 sm:p-6 bg-slate-900/80 backdrop-blur-sm animate-fade-in flex min-h-full items-center justify-center">
-      {/* Native <dialog> only enters the top layer via showModal(); using it with the `open` attribute would
-          drop that modality while adding UA margins/borders, so the ARIA dialog pattern is kept instead. */}
-      <div role="dialog" aria-modal="true" aria-labelledby="upgrade-modal-title" className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full p-6 sm:p-8 relative my-auto">{/* NOSONAR: see the note above */}
+      {/* This modal keeps the ARIA dialog pattern instead of a native <dialog>: Paddle opens its checkout
+          in a sibling overlay outside this subtree, and a native modal <dialog> would make that overlay
+          inert. useModalDialog supplies the focus trap, Escape close, scroll lock and focus restoration. */}
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="upgrade-modal-title"
+        className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full p-6 sm:p-8 relative my-auto"
+      >{/* NOSONAR: see the note above */}
         {!isOutOfCredits && (
           <button
+            type="button"
             onClick={onClose}
-            className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-2 rounded-xl hover:bg-slate-100 transition-colors z-20 cursor-pointer"
-            aria-label="Close"
+            className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center text-slate-500 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition-colors z-20 cursor-pointer"
+            aria-label={t('core.common.close', 'Close')}
           >
             <svg aria-hidden="true" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

@@ -147,7 +147,7 @@ export function DocumentLetterhead({
             <tbody>
               {metaRows.map(([label, value]) => (
                 <tr key={label}>
-                  <td className="pr-3 py-0.5 text-right text-[9px] font-bold uppercase tracking-wider text-slate-400">{label}</td>
+                  <td className="pr-3 py-0.5 text-right text-[9px] font-bold uppercase tracking-wider text-slate-500">{label}</td>
                   <td className="py-0.5 text-right font-semibold text-slate-900 max-w-[220px] break-words">{value}</td>
                 </tr>
               ))}
@@ -231,7 +231,7 @@ export function DocumentSystemTable({
   const { t } = useTranslation();
 
   if (!bySystem?.length) {
-    return <p className="py-6 text-center text-slate-400 italic">{t('product.templates.shared.noItems')}</p>;
+    return <p className="py-6 text-center text-slate-500 italic">{t('product.templates.shared.noItems')}</p>;
   }
 
   const cellClass = (col: DocumentColumn, ci: number) =>
@@ -242,7 +242,7 @@ export function DocumentSystemTable({
       <thead>
         <tr className="border-y border-slate-300 bg-slate-100 text-[9px] font-bold uppercase tracking-wider text-slate-600">
           {columns.map((col) => (
-            <th key={col.header} className={`py-2 px-2 ${col.align === 'right' ? 'text-right' : ''}`}>
+            <th scope="col" key={col.header} className={`py-2 px-2 ${col.align === 'right' ? 'text-right' : ''}`}>
               {col.header}
             </th>
           ))}
@@ -257,7 +257,7 @@ export function DocumentSystemTable({
                   <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: accent }}>
                     {sys.system}
                   </span>
-                  <span className="ml-2 text-[10px] text-slate-400">
+                  <span className="ml-2 text-[10px] text-slate-500">
                     {t('product.templates.shared.itemsCount', { count: sys.items.length })}
                   </span>
                 </span>
@@ -335,7 +335,7 @@ export function DocumentCostSummary({ totals, accent = DEFAULT_DOC_ACCENT }: Rea
               >
                 <td className="py-1.5 pr-3">
                   {row.label}
-                  {row.note && <span className="ml-1.5 text-[10px] text-slate-400">({row.note})</span>}
+                  {row.note && <span className="ml-1.5 text-[10px] text-slate-500">({row.note})</span>}
                 </td>
                 <td className="py-1.5 text-right">{formatCurrency(row.value)}</td>
               </tr>
@@ -432,7 +432,7 @@ export function DocumentFillLine({
 export function DocumentFooter({ confidential = false }: Readonly<{ confidential?: boolean }>) {
   const { t } = useTranslation();
   return (
-    <footer className="mt-10 pt-3 border-t border-slate-200 flex justify-between text-[9px] uppercase tracking-wider text-slate-400">
+    <footer className="mt-10 pt-3 border-t border-slate-200 flex justify-between text-[9px] uppercase tracking-wider text-slate-500">
       <span>{t('product.templates.signOff.preparedWith')}</span>
       {confidential && <span>{t('product.templates.signOff.confidentialData')}</span>}
     </footer>

@@ -12,7 +12,7 @@ import {
 } from './DocumentHeaderSignoff';
 
 const KEY = 'product.templates.kpiSummary';
-const ACCENT = '#0891b2';
+const ACCENT = '#0e7490';
 
 function pctOf(part: number | undefined, whole = 0) {
   return whole > 0 ? ((part ?? 0) / whole) * 100 : 0;
@@ -86,15 +86,15 @@ export default function KpiSummaryDocument({ estimate, branding, currentProject 
       <section className="mt-8 break-inside-avoid">
         <DocumentSectionHeading accent={accent}>{t(`${KEY}.costWeightBreakdown`)}</DocumentSectionHeading>
         {bySystem.length === 0 ? (
-          <p className="py-6 text-center text-slate-400 italic">{t('product.templates.shared.noItems')}</p>
+          <p className="py-6 text-center text-slate-500 italic">{t('product.templates.shared.noItems')}</p>
         ) : (
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-y border-slate-300 bg-slate-100 text-[9px] font-bold uppercase tracking-wider text-slate-600">
-                <th className="py-2 px-2">{t(`${KEY}.colSystem`)}</th>
-                <th className="py-2 px-2 text-right">{t(`${KEY}.colDirectCost`)}</th>
-                <th className="py-2 px-2 text-right">{t(`${KEY}.colShare`)}</th>
-                <th className="py-2 px-2 w-[40%]">{t(`${KEY}.colWeight`)}</th>
+                <th scope="col" className="py-2 px-2">{t(`${KEY}.colSystem`)}</th>
+                <th scope="col" className="py-2 px-2 text-right">{t(`${KEY}.colDirectCost`)}</th>
+                <th scope="col" className="py-2 px-2 text-right">{t(`${KEY}.colShare`)}</th>
+                <th scope="col" className="py-2 px-2 w-[40%]">{t(`${KEY}.colWeight`)}</th>
               </tr>
             </thead>
             <tbody>

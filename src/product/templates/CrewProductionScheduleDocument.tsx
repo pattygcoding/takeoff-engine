@@ -11,7 +11,7 @@ import {
 } from './DocumentHeaderSignoff';
 
 const KEY = 'product.templates.crewProduction';
-const ACCENT = '#ea580c';
+const ACCENT = '#c2410c';
 const CREW_DAY_HOURS = 32; // 4-man crew x 8 hrs
 const EXCAVATOR_UTIL = 0.4;
 const HEAVY_MACHINE_FACTOR = 0.5;
@@ -51,16 +51,16 @@ export default function CrewProductionScheduleDocument({ estimate, branding, cur
       <section className="mt-8 break-inside-avoid">
         <DocumentSectionHeading accent={accent}>{t(`${KEY}.scheduleHeading`)}</DocumentSectionHeading>
         {bySystem.length === 0 ? (
-          <p className="py-6 text-center text-slate-400 italic">{t('product.templates.shared.noItems')}</p>
+          <p className="py-6 text-center text-slate-500 italic">{t('product.templates.shared.noItems')}</p>
         ) : (
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-y border-slate-300 bg-slate-100">
-                <th className={TH}>{t(`${KEY}.colPhaseSystem`)}</th>
-                <th className={`${TH} text-right`}>{t(`${KEY}.colProductionHrs`)}</th>
-                <th className={`${TH} text-right`}>{t(`${KEY}.colCrewDays`)}</th>
-                <th className={`${TH} text-right`}>{t(`${KEY}.colExcavatorUtil`)}</th>
-                <th className={`${TH} text-right`}>{t(`${KEY}.colLaborBudget`)}</th>
+                <th scope="col" className={TH}>{t(`${KEY}.colPhaseSystem`)}</th>
+                <th scope="col" className={`${TH} text-right`}>{t(`${KEY}.colProductionHrs`)}</th>
+                <th scope="col" className={`${TH} text-right`}>{t(`${KEY}.colCrewDays`)}</th>
+                <th scope="col" className={`${TH} text-right`}>{t(`${KEY}.colExcavatorUtil`)}</th>
+                <th scope="col" className={`${TH} text-right`}>{t(`${KEY}.colLaborBudget`)}</th>
               </tr>
             </thead>
             <tbody>
@@ -98,9 +98,9 @@ export default function CrewProductionScheduleDocument({ estimate, branding, cur
             <table className="w-full border-collapse text-left">
               <thead>
                 <tr className="border-y border-slate-300 bg-slate-100">
-                  <th className={TH}>{t(`${KEY}.colRole`)}</th>
-                  <th className={`${TH} text-right`}>{t(`${KEY}.colProductionHrs`)}</th>
-                  <th className={`${TH} text-right`}>{t(`${KEY}.colLaborBudget`)}</th>
+                  <th scope="col" className={TH}>{t(`${KEY}.colRole`)}</th>
+                  <th scope="col" className={`${TH} text-right`}>{t(`${KEY}.colProductionHrs`)}</th>
+                  <th scope="col" className={`${TH} text-right`}>{t(`${KEY}.colLaborBudget`)}</th>
                 </tr>
               </thead>
               <tbody>

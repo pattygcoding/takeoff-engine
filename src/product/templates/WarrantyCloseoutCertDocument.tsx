@@ -6,7 +6,7 @@ import { useTranslation } from '@/core/components/context/I18nContext';
 import { DocumentLetterhead, DocumentSignatureBlock, DocumentFooter } from './DocumentHeaderSignoff';
 
 const KEY = 'product.templates.warrantyCloseout';
-const ACCENT = '#d97706';
+const ACCENT = '#b45309';
 
 /**
  * 17. Substantial Completion & Warranty Certificate Layout

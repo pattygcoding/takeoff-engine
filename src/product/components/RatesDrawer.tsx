@@ -14,6 +14,7 @@ import {
 import { calculationsApi } from '@/product/lib/calculations';
 import ScopeInclusionsModal from '@/product/components/ScopeInclusionsModal';
 import UpgradeModal from '@/core/components/billing/UpgradeModal';
+import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
 import type { ReactNode } from 'react';
 import type { CrewMember, EquipmentCatalogItem, LaborRole, MiscItem, RateTemplate, Rates } from '@/types/models';
 
@@ -104,12 +105,6 @@ function laborBasisClass(selected: boolean): string {
     ? 'bg-blue-600 text-white shadow-xs font-semibold'
     : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200';
   return `px-2.5 py-1 rounded-md transition-colors cursor-pointer ${tone}`;
-}
-
-/** Class for the sliding drawer panel. */
-function drawerPanelClass(open: boolean): string {
-  if (open) return 'translate-x-0';
-  return 'translate-x-full';
 }
 
 /** The drawer's resolved labour basis, workday hours and derived rate defaults. */
@@ -561,25 +556,33 @@ export default function RatesDrawer({
     });
   };
 
+  if (!open) return null;
+
   return (
     <>
-      {open && <div aria-hidden="true" className="fixed inset-0 bg-black/40 backdrop-blur-xs z-20" onClick={onClose} />}
+      <AccessibleDialog
+        className="accessible-dialog--drawer fixed inset-0 z-30 bg-black/40 backdrop-blur-xs"
+        aria-labelledby="rates-drawer-title"
+        onClose={onClose}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) onClose();
+        }}
+      >
       <aside
-        className={`fixed top-0 right-0 h-full w-full sm:w-[440px] bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl z-30 transform transition-transform flex flex-col text-slate-900 dark:text-slate-100
-          ${drawerPanelClass(open)}`}
+        className="h-full w-full sm:w-[440px] max-w-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col text-slate-900 dark:text-slate-100"
       >
         {/* Fixed / Sticky Header with Title and Section Filter Pills */}
         <div className="shrink-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 z-10">
           <div className="flex items-center justify-between p-4 sm:p-5 pb-3">
             <div className="flex items-center gap-2">
-              <span className="text-xl"><Settings className="w-5 h-5" /></span>
+              <span className="text-xl"><Settings className="w-5 h-5" aria-hidden="true" /></span>
               <div>
-                <h2 className="text-lg font-bold text-slate-900 dark:text-white leading-tight">{t('product.ratesDrawer.title')}</h2>
+                <h2 id="rates-drawer-title" className="text-lg font-bold text-slate-900 dark:text-white leading-tight">{t('product.ratesDrawer.title')}</h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">{t('product.ratesDrawer.subtitle')}</p>
               </div>
             </div>
-            <button onClick={onClose} className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition" type="button" aria-label={t('core.common.close', 'Close')}>
-              <svg aria-hidden="true" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <button onClick={onClose} className="inline-flex h-9 w-9 items-center justify-center text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition" type="button" aria-label={t('core.common.close', 'Close')}>
+              <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
@@ -715,7 +718,7 @@ export default function RatesDrawer({
                             e.stopPropagation();
                             handleDeleteTemplate(String(lib.id), e);
                           }}
-                          className="text-slate-400 hover:text-red-600 dark:hover:text-red-400 transition ml-2 cursor-pointer"
+                          className="text-slate-500 hover:text-red-600 dark:hover:text-red-400 transition ml-2 cursor-pointer"
                           title={t('product.ratesDrawer.deleteLibrary')}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -788,7 +791,7 @@ export default function RatesDrawer({
                           hours: workdayHours,
                         })}
                       </span>
-                      <span className="text-[11px] text-blue-500 dark:text-blue-400">
+                      <span className="text-[11px] text-blue-700 dark:text-blue-300">
                         ({workdayHours} hrs/day)
                       </span>
                     </div>
@@ -809,7 +812,7 @@ export default function RatesDrawer({
                           rate: currentHourlyRate.toFixed(2),
                         })}
                       </span>
-                      <span className="text-[11px] text-blue-500 dark:text-blue-400">
+                      <span className="text-[11px] text-blue-700 dark:text-blue-300">
                         ({workdayHours} hrs/day)
                       </span>
                     </div>
@@ -825,7 +828,7 @@ export default function RatesDrawer({
                     <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                       {t('product.ratesDrawer.laborRolesHeader', 'Labor Roles & Crew Rankings')}
                     </h3>
-                    <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-500 mt-0.5">
                       {t('product.ratesDrawer.laborRolesDesc', 'Set trade tier billing rates and assign them to individual line items.')}
                     </p>
                   </div>
@@ -860,7 +863,7 @@ export default function RatesDrawer({
                           <button
                             type="button"
                             onClick={() => handleRemoveRole(role.id!)}
-                            className="text-slate-400 hover:text-red-500 dark:hover:text-red-400 text-xs p-1 cursor-pointer"
+                            className="text-slate-500 hover:text-red-500 dark:hover:text-red-400 text-xs p-1 cursor-pointer"
                             title={t('product.ratesDrawer.removeRole', 'Remove Role')}
                             aria-label={fieldLabel(t('product.ratesDrawer.removeRole', 'Remove Role'), role.title)}
                           >
@@ -872,11 +875,11 @@ export default function RatesDrawer({
                         {workdayHoursMode === 'perRole' && (
                           <div className="flex items-center bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1">
                             <input type="number" min="0.1" step="any" value={role.workdayHours ?? ''} disabled={readOnly} onChange={(e) => handleUpdateRole(role.id!, 'workdayHours', e.target.value)} aria-label={fieldLabel(t('product.ratesDrawer.roleHoursPerDay'), role.title)} className="w-full bg-transparent text-right outline-none text-slate-900 dark:text-slate-100" placeholder={String(workdayHours)} />
-                            <span className="text-[10px] text-slate-400 dark:text-slate-500 ml-1">{t('product.ratesDrawer.roleHoursPerDay')}</span>
+                            <span className="text-[10px] text-slate-500 dark:text-slate-500 ml-1">{t('product.ratesDrawer.roleHoursPerDay')}</span>
                           </div>
                         )}
                         <div className="flex items-center bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1">
-                          <span className="text-slate-400 dark:text-slate-500 mr-1">$</span>
+                          <span className="text-slate-500 dark:text-slate-500 mr-1">$</span>
                           <input
                             type="number"
                             step="any"
@@ -887,10 +890,10 @@ export default function RatesDrawer({
                             className="w-full bg-transparent text-right outline-none text-slate-900 dark:text-slate-100"
                             placeholder="0.00"
                           />
-                          <span className="text-[10px] text-slate-400 dark:text-slate-500 ml-1">/hr</span>
+                          <span className="text-[10px] text-slate-500 dark:text-slate-500 ml-1">/hr</span>
                         </div>
                         <div className="flex items-center bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1">
-                          <span className="text-slate-400 dark:text-slate-500 mr-1">$</span>
+                          <span className="text-slate-500 dark:text-slate-500 mr-1">$</span>
                           <input
                             type="number"
                             step="any"
@@ -901,7 +904,7 @@ export default function RatesDrawer({
                             className="w-full bg-transparent text-right outline-none text-slate-900 dark:text-slate-100"
                             placeholder="0.00"
                           />
-                          <span className="text-[10px] text-slate-400 dark:text-slate-500 ml-1">/day</span>
+                          <span className="text-[10px] text-slate-500 dark:text-slate-500 ml-1">/day</span>
                         </div>
                       </div>
                     </div>
@@ -929,7 +932,7 @@ export default function RatesDrawer({
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                     {t('product.ratesDrawer.equipmentCatalogHeader', 'Equipment & Machinery Rentals')}
                   </h3>
-                  <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-500 mt-0.5">
                     {t('product.ratesDrawer.equipmentCatalogDesc', 'Standard machinery rental rates (day/wk/mo), mobilization fees, and fuel surcharges.')}
                   </p>
                 </div>
@@ -955,7 +958,7 @@ export default function RatesDrawer({
                         <button
                           type="button"
                           onClick={() => handleRemoveEquipmentCatalogItem(eq.id)}
-                          className="text-slate-400 hover:text-red-500 dark:hover:text-red-400 text-xs p-1 cursor-pointer"
+                          className="text-slate-500 hover:text-red-500 dark:hover:text-red-400 text-xs p-1 cursor-pointer"
                           title={t('product.ratesDrawer.removeEquipment', 'Remove Equipment')}
                           aria-label={fieldLabel(t('product.ratesDrawer.removeEquipment', 'Remove Equipment'), eq.title)}
                         >
@@ -965,9 +968,9 @@ export default function RatesDrawer({
                     </div>
                     <div className="grid grid-cols-3 gap-1.5 text-xs">
                       <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-1 text-center">
-                        <span className="text-[10px] text-slate-400 dark:text-slate-500 block">{t('product.ratesDrawer.daily', 'Day')}</span>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-500 block">{t('product.ratesDrawer.daily', 'Day')}</span>
                         <div className="flex items-center justify-center">
-                          <span className="text-slate-400 dark:text-slate-500 text-[11px] mr-0.5">$</span>
+                          <span className="text-slate-500 dark:text-slate-500 text-[11px] mr-0.5">$</span>
                           <input
                             type="number"
                             step="any"
@@ -980,9 +983,9 @@ export default function RatesDrawer({
                         </div>
                       </div>
                       <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-1 text-center">
-                        <span className="text-[10px] text-slate-400 dark:text-slate-500 block">{t('product.ratesDrawer.weekly', 'Wk')}</span>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-500 block">{t('product.ratesDrawer.weekly', 'Wk')}</span>
                         <div className="flex items-center justify-center">
-                          <span className="text-slate-400 dark:text-slate-500 text-[11px] mr-0.5">$</span>
+                          <span className="text-slate-500 dark:text-slate-500 text-[11px] mr-0.5">$</span>
                           <input
                             type="number"
                             step="any"
@@ -995,9 +998,9 @@ export default function RatesDrawer({
                         </div>
                       </div>
                       <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-1 text-center">
-                        <span className="text-[10px] text-slate-400 dark:text-slate-500 block">{t('product.ratesDrawer.monthly', 'Mo')}</span>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-500 block">{t('product.ratesDrawer.monthly', 'Mo')}</span>
                         <div className="flex items-center justify-center">
-                          <span className="text-slate-400 dark:text-slate-500 text-[11px] mr-0.5">$</span>
+                          <span className="text-slate-500 dark:text-slate-500 text-[11px] mr-0.5">$</span>
                           <input
                             type="number"
                             step="any"
@@ -1012,9 +1015,9 @@ export default function RatesDrawer({
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-slate-100 dark:border-slate-700/60">
                       <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1">
-                        <span className="text-[10px] text-slate-400 dark:text-slate-500">{t('product.ratesDrawer.deliveryFee', 'Delivery:')}</span>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-500">{t('product.ratesDrawer.deliveryFee', 'Delivery:')}</span>
                         <div className="flex items-center">
-                          <span className="text-slate-400 dark:text-slate-500 text-[11px] mr-0.5">$</span>
+                          <span className="text-slate-500 dark:text-slate-500 text-[11px] mr-0.5">$</span>
                           <input
                             type="number"
                             step="any"
@@ -1027,7 +1030,7 @@ export default function RatesDrawer({
                         </div>
                       </div>
                       <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1">
-                        <span className="text-[10px] text-slate-400 dark:text-slate-500">{t('product.ratesDrawer.fuelSurcharge', 'Fuel %:')}</span>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-500">{t('product.ratesDrawer.fuelSurcharge', 'Fuel %:')}</span>
                         <div className="flex items-center">
                           <input
                             type="number"
@@ -1038,7 +1041,7 @@ export default function RatesDrawer({
                             aria-label={fieldLabel(t('product.ratesDrawer.equipmentFuelSurcharge', 'Fuel surcharge %'), eq.title)}
                             className="w-10 bg-transparent text-right outline-none text-slate-900 dark:text-slate-100 text-xs"
                           />
-                          <span className="text-slate-400 dark:text-slate-500 text-[11px] ml-0.5">%</span>
+                          <span className="text-slate-500 dark:text-slate-500 text-[11px] ml-0.5">%</span>
                         </div>
                       </div>
                     </div>
@@ -1063,7 +1066,7 @@ export default function RatesDrawer({
             <section className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-4">
               <h3 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-3">{t('product.ratesDrawer.trenchingEarthwork')}</h3>
               <Field label={t('product.ratesDrawer.trenchWidth')} value={rates.trenchWidthFt} onChange={update('trenchWidthFt')} disabled={readOnly} />
-              <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 dark:text-slate-500 mt-1">
                 {t('product.ratesDrawer.trenchVolumeFormula')}
               </p>
             </section>
@@ -1113,7 +1116,7 @@ export default function RatesDrawer({
                     <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
                       {t('product.ratesDrawer.miscellaneousCosts')}
                     </span>
-                    <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-500">
                       {t('product.ratesDrawer.miscTotal')} ${(rates.miscCost ?? 0).toLocaleString()}
                     </span>
                   </div>
@@ -1129,7 +1132,7 @@ export default function RatesDrawer({
                 </div>
 
                 {miscItems.length === 0 ? (
-                  <div className="p-3 text-center bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-400 dark:text-slate-500">
+                  <div className="p-3 text-center bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-500 dark:text-slate-500">
                     {t('product.ratesDrawer.noMiscItems')}
                   </div>
                 ) : (
@@ -1149,7 +1152,7 @@ export default function RatesDrawer({
                           className="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:ring-1 focus:ring-blue-500 focus:outline-none"
                         />
                         <div className="flex items-center bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden w-28 shrink-0 focus-within:ring-1 focus-within:ring-blue-500">
-                          <span className="pl-2 text-xs text-slate-400 dark:text-slate-500">$</span>
+                          <span className="pl-2 text-xs text-slate-500 dark:text-slate-500">$</span>
                           <input
                             type="number"
                             placeholder={t('product.ratesDrawer.miscItemAmountPlaceholder')}
@@ -1166,7 +1169,7 @@ export default function RatesDrawer({
                             type="button"
                             onClick={() => handleRemoveMiscItem(item.id)}
                             aria-label="Remove item"
-                            className="p-1 text-slate-400 hover:text-red-500 dark:hover:text-red-400 rounded-md transition-colors cursor-pointer"
+                            className="p-1 text-slate-500 hover:text-red-500 dark:hover:text-red-400 rounded-md transition-colors cursor-pointer"
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
@@ -1182,16 +1185,20 @@ export default function RatesDrawer({
 
         {/* Save Template Modal */}
         {showSaveModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <AccessibleDialog
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+            aria-labelledby="rates-save-template-title"
+            onClose={() => setShowSaveModal(false)}
+          >
             <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-sm w-full p-5 text-slate-900 dark:text-slate-100">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1">{t('product.ratesDrawer.saveModalTitle')}</h3>
+              <h3 id="rates-save-template-title" className="text-base font-bold text-slate-900 dark:text-white mb-1">{t('product.ratesDrawer.saveModalTitle')}</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
                 {t('product.ratesDrawer.saveModalSubtitle')}
               </p>
 
               {errorMsg && (
-                <div className="mb-3 p-2 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-xs rounded-lg flex items-center gap-1.5">
-                  <X className="w-3.5 h-3.5 shrink-0" /> {errorMsg}
+                <div role="alert" className="mb-3 p-2 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-xs rounded-lg flex items-center gap-1.5">
+                  <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> {errorMsg}
                 </div>
               )}
 
@@ -1249,18 +1256,22 @@ export default function RatesDrawer({
                 </div>
               </form>
             </div>
-          </div>
+          </AccessibleDialog>
         )}
 
         {/* Blended Crew Rate Calculator Modal */}
         {showCrewCalculator && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <AccessibleDialog
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+            aria-labelledby="crew-calc-title"
+            onClose={() => setShowCrewCalculator(false)}
+          >
             <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-5 text-slate-900 dark:text-slate-100 animate-in fade-in zoom-in-95 duration-150">
               <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
                 <div className="flex items-center gap-2">
-                  <span className="text-xl"><Users className="w-5 h-5" /></span>
+                  <span className="text-xl"><Users className="w-5 h-5" aria-hidden="true" /></span>
                   <div>
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    <h3 id="crew-calc-title" className="text-base font-bold text-slate-900 dark:text-white">
                       {t('product.ratesDrawer.crewCalcTitle', 'Blended Crew Rate Calculator')}
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -1272,7 +1283,7 @@ export default function RatesDrawer({
                   type="button"
                   onClick={() => setShowCrewCalculator(false)}
                   aria-label={t('core.common.close', 'Close')}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-1"
+                  className="text-slate-500 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-1"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -1369,7 +1380,7 @@ export default function RatesDrawer({
                 </button>
               </div>
             </div>
-          </div>
+          </AccessibleDialog>
         )}
 
         <UpgradeModal
@@ -1386,6 +1397,7 @@ export default function RatesDrawer({
           />
         )}
       </aside>
+      </AccessibleDialog>
     </>
   );
 }
@@ -1409,7 +1421,7 @@ function Field({
     <label className="block mb-4">
       <span className="text-sm font-medium text-slate-700 dark:text-slate-300">{label}</span>
       <div className={`mt-1 flex items-center rounded-md border border-slate-300 dark:border-slate-700 focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500 overflow-hidden bg-white dark:bg-slate-800 ${disabled ? 'bg-slate-50 dark:bg-slate-800/50 opacity-80' : ''}`}>
-        {prefix && <span className="pl-3 text-slate-400 dark:text-slate-500 text-sm">{prefix}</span>}
+        {prefix && <span className="pl-3 text-slate-500 dark:text-slate-500 text-sm">{prefix}</span>}
         <input
           type="number"
           value={value}
@@ -1418,7 +1430,7 @@ function Field({
           className="w-full px-3 py-2 text-sm outline-none bg-transparent text-slate-900 dark:text-slate-100 disabled:cursor-not-allowed"
           step="any"
         />
-        {suffix && <span className="pr-3 text-slate-400 dark:text-slate-500 text-sm">{suffix}</span>}
+        {suffix && <span className="pr-3 text-slate-500 dark:text-slate-500 text-sm">{suffix}</span>}
       </div>
     </label>
   );
@@ -1474,7 +1486,7 @@ function DualModeField({
         </div>
       </div>
       <div className={`flex items-center rounded-md border border-slate-300 dark:border-slate-700 focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500 overflow-hidden bg-white dark:bg-slate-800 ${disabled ? 'bg-slate-50 dark:bg-slate-800/50 opacity-80' : ''}`}>
-        {!isPercent && <span className="pl-3 text-slate-400 dark:text-slate-500 text-sm">$</span>}
+        {!isPercent && <span className="pl-3 text-slate-500 dark:text-slate-500 text-sm">$</span>}
         <input
           type="number"
           value={value}
@@ -1484,7 +1496,7 @@ function DualModeField({
           className="w-full px-3 py-2 text-sm outline-none bg-transparent text-slate-900 dark:text-slate-100 disabled:cursor-not-allowed"
           step="any"
         />
-        {isPercent && <span className="pr-3 text-slate-400 dark:text-slate-500 text-sm">%</span>}
+        {isPercent && <span className="pr-3 text-slate-500 dark:text-slate-500 text-sm">%</span>}
       </div>
     </div>
   );

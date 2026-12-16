@@ -8,6 +8,7 @@ import { useTranslation } from '@/core/components/context/I18nContext';
 import LanguageSelector from '@/core/components/shared/LanguageSelector';
 import ThemeToggle from '@/core/components/shared/ThemeToggle';
 import ClientCounterOfferModal from './ClientCounterOfferModal';
+import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
 import { AlertTriangle, Check, X, Phone, Mail } from 'lucide-react';
 import ScopeSummaryDisplay from './ScopeSummaryDisplay';
 import { useSingleFlight } from '@/core/lib/shared/useSingleFlight';
@@ -217,8 +218,8 @@ export default function ClientProposalView() {
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4">
-        <div className="text-center">
-          <div className="inline-block w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-3"></div>
+        <div role="status" className="text-center">
+          <div aria-hidden="true" className="inline-block w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-3"></div>
           <p className="text-sm font-medium text-slate-600 dark:text-slate-400">{t('product.clientProposal.loadingDetails')}</p>
         </div>
       </div>
@@ -228,11 +229,11 @@ export default function ClientProposalView() {
   if (error || !data) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4">
-        <div className="bg-white dark:bg-slate-900 p-8 rounded-2xl shadow-xl max-w-md w-full text-center border border-slate-200 dark:border-slate-800">
+        <div role="alert" className="bg-white dark:bg-slate-900 p-8 rounded-2xl shadow-xl max-w-md w-full text-center border border-slate-200 dark:border-slate-800">
           <div className="w-12 h-12 bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <AlertTriangle className="w-6 h-6" />
+            <AlertTriangle className="w-6 h-6" aria-hidden="true" />
           </div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-2">{t('product.clientProposal.notFoundTitle')}</h2>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white mb-2">{t('product.clientProposal.notFoundTitle')}</h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 mb-6">{error || t('product.clientProposal.notFoundMessage')}</p>
           <a
             href="https://takeoffengine.com"
@@ -333,7 +334,7 @@ export default function ClientProposalView() {
               </div>
 
               <div className="text-right sm:border-l sm:border-slate-100 dark:sm:border-slate-800 sm:pl-6">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-1">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 block mb-1">
                   {t('product.clientProposal.projectEstimate')}
                 </span>
                 <p className="text-lg font-bold text-slate-900 dark:text-white">{snapshot?.projectName || t('product.clientProposal.civilTakeoffProposal')}</p>
@@ -343,14 +344,14 @@ export default function ClientProposalView() {
                 {snapshot?.location && (
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t('product.clientProposal.location')} {snapshot.location}</p>
                 )}
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">{t('product.clientProposal.date')} {proposal?.created_at ? new Date(proposal.created_at).toLocaleDateString() : new Date().toLocaleDateString()}</p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-500 mt-1">{t('product.clientProposal.date')} {proposal?.created_at ? new Date(proposal.created_at).toLocaleDateString() : new Date().toLocaleDateString()}</p>
               </div>
             </div>
           </div>
 
           {/* Big Bid Investment Highlight */}
           <div className="bg-slate-50/80 dark:bg-slate-800/50 p-6 sm:p-8 border-b border-slate-200 dark:border-slate-800 text-center">
-            <span className="text-xs font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500 block mb-1">
+            <span className="text-xs font-bold uppercase tracking-widest text-slate-500 dark:text-slate-500 block mb-1">
               {t('product.clientProposal.totalProposedInvestment')}
             </span>
             <div className="text-4xl sm:text-5xl font-black tracking-tight" style={{ color: brandColor }}>
@@ -376,15 +377,15 @@ export default function ClientProposalView() {
             </h2>
 
             {snapshot.items && snapshot.items.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="min-w-full text-sm">
+              <div tabIndex={0} className="overflow-x-auto">
+                <table aria-label={t('product.clientProposal.detailedScopeTitle')} className="min-w-full text-sm">
                   <thead>
-                    <tr className="border-b border-slate-200 dark:border-slate-800 text-left text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                      <th className="py-2 pr-4">{t('product.clientProposal.itemAndDescription')}</th>
-                      <th className="py-2 pr-4">{t('product.clientProposal.systemDivision')}</th>
-                      <th className="py-2 pr-4">{t('product.clientProposal.sizeSpec')}</th>
-                      <th className="py-2 pr-4 text-right">{t('product.clientProposal.quantity')}</th>
-                      <th className="py-2 text-right">{t('product.clientProposal.unit')}</th>
+                    <tr className="border-b border-slate-200 dark:border-slate-800 text-left text-xs font-bold text-slate-500 dark:text-slate-500 uppercase tracking-wider">
+                      <th scope="col" className="py-2 pr-4">{t('product.clientProposal.itemAndDescription')}</th>
+                      <th scope="col" className="py-2 pr-4">{t('product.clientProposal.systemDivision')}</th>
+                      <th scope="col" className="py-2 pr-4">{t('product.clientProposal.sizeSpec')}</th>
+                      <th scope="col" className="py-2 pr-4 text-right">{t('product.clientProposal.quantity')}</th>
+                      <th scope="col" className="py-2 text-right">{t('product.clientProposal.unit')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -436,19 +437,26 @@ export default function ClientProposalView() {
                 </div>
 
                 {signError && (
-                  <div className="mb-4 p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-xs rounded-xl flex items-center gap-1.5">
-                    <X className="w-3.5 h-3.5 shrink-0" /> {signError}
+                  <div role="alert" id="proposal-sign-error" className="mb-4 p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-xs rounded-xl flex items-center gap-1.5">
+                    <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> {signError}
                   </div>
                 )}
 
-                <form onSubmit={handleSign} className="space-y-4">
+                <form
+                  onSubmit={handleSign}
+                  aria-describedby={signError ? 'proposal-sign-error' : undefined}
+                  aria-busy={submitting}
+                  className="space-y-4"
+                >
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                    <label htmlFor="proposal-signer-name" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                       {t('product.clientProposal.legalNameLabel')}
                     </label>
                     <input
+                      id="proposal-signer-name"
                       type="text"
                       required
+                      autoComplete="name"
                       placeholder={t('product.clientProposal.legalNamePlaceholder')}
                       value={signerName}
                       onChange={(e) => setSignerName(e.target.value)}
@@ -457,12 +465,14 @@ export default function ClientProposalView() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                    <label htmlFor="proposal-signer-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                       {t('product.clientProposal.emailLabel')}
                     </label>
                     <input
+                      id="proposal-signer-email"
                       type="email"
                       required
+                      autoComplete="email"
                       placeholder={t('product.clientProposal.emailPlaceholder')}
                       value={signerEmail}
                       onChange={(e) => setSignerEmail(e.target.value)}
@@ -526,7 +536,7 @@ export default function ClientProposalView() {
         </div>
 
         {/* Footer */}
-        <div className="text-center text-xs text-slate-400 dark:text-slate-500 pb-8">
+        <div className="text-center text-xs text-slate-500 dark:text-slate-500 pb-8">
           <a href="https://pattygcoding.github.io/takeoff-engine" className="underline hover:text-slate-600 dark:hover:text-slate-300">
             {t('product.clientProposal.footerTagline')}
           </a>
@@ -548,15 +558,23 @@ export default function ClientProposalView() {
 
       {/* Decline Confirmation Modal */}
       {showDeclineModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+        <AccessibleDialog
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+          aria-labelledby="decline-proposal-title"
+          onClose={() => setShowDeclineModal(false)}
+        >
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1">{t('product.clientProposal.declineModalTitle')}</h3>
+            <h2 id="decline-proposal-title" className="text-lg font-bold text-slate-900 dark:text-white mb-1">{t('product.clientProposal.declineModalTitle')}</h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
               {t('product.clientProposal.declineModalSubtitle')}
             </p>
 
-            <form onSubmit={handleDecline}>
+            <form onSubmit={handleDecline} aria-busy={declining}>
+              <label htmlFor="decline-proposal-reason" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                {t('product.clientProposal.declineModalPlaceholder')}
+              </label>
               <textarea
+                id="decline-proposal-reason"
                 rows={3}
                 placeholder={t('product.clientProposal.declineModalPlaceholder')}
                 value={declineReason}
@@ -582,7 +600,7 @@ export default function ClientProposalView() {
               </div>
             </form>
           </div>
-        </div>
+        </AccessibleDialog>
       )}
     </div>
   );

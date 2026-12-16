@@ -8,6 +8,7 @@ import {
 } from '@/product/lib/scope';
 import { newId } from '@/core/lib/shared/ids';
 import { useTranslation } from '@/core/components/context/I18nContext';
+import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
 import type { TranslateFunction } from '@/core/components/context/I18nContext';
 import type { ScopeItem, ScopePreset } from '@/types/models';
 
@@ -263,7 +264,7 @@ export default function ScopeInclusionsModal({
                       setPresetNameInput('');
                     }}
                     aria-label={t('core.common.cancel', 'Cancel')}
-                    className="px-2 py-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-xl"
+                    className="px-2 py-1.5 text-slate-500 hover:text-slate-600 dark:hover:text-slate-200 rounded-xl"
                   >
                     <X className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
@@ -343,7 +344,7 @@ export default function ScopeInclusionsModal({
         <div className={`space-y-2.5 my-2.5 pr-1 ${isPanel ? 'max-h-[26rem] overflow-y-auto' : 'flex-1 overflow-y-auto'}`}>
           {filteredItems.length === 0 && (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 px-4 py-8 text-center dark:border-slate-700 dark:bg-slate-800/40">
-              <Scale className="mx-auto h-6 w-6 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+              <Scale className="mx-auto h-6 w-6 text-slate-500 dark:text-slate-500" aria-hidden="true" />
               <p className="mt-2 text-xs font-bold text-slate-700 dark:text-slate-200">
                 {items.length === 0
                   ? t('product.scopeModal.emptyTitle', 'No inclusions or exclusions yet')
@@ -486,7 +487,7 @@ export default function ScopeInclusionsModal({
                     <button
                       type="button"
                       onClick={() => handleRemoveItem(item.id)}
-                      className="p-1 text-slate-400 hover:text-red-500 rounded-lg transition ml-0.5 cursor-pointer"
+                      className="p-1 text-slate-500 hover:text-red-500 rounded-lg transition ml-0.5 cursor-pointer"
                       title={t('core.common.delete')}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -545,7 +546,7 @@ export default function ScopeInclusionsModal({
         {/* Action Buttons */}
         <div className="pt-3 mt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
           {isPanel ? (
-            <span className="text-[11px] text-slate-400 dark:text-slate-500">
+            <span className="text-[11px] text-slate-500 dark:text-slate-500">
               {t('product.scopeModal.autoAppliedHint', 'Changes apply to this project\u2019s proposal.')}
             </span>
           ) : (
@@ -575,9 +576,9 @@ export default function ScopeInclusionsModal({
               <Scale className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-snug truncate">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white leading-snug truncate">
                 {t('product.scopeModal.title', 'Scope Inclusions & Exclusions')}
-              </h3>
+              </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate hidden sm:block">
                 {t('product.scopeModal.subtitle', 'Configure trade boundaries, fixture provisions, add-ons, and exclusions.')}
               </p>
@@ -615,44 +616,64 @@ export default function ScopeInclusionsModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in overflow-y-auto">
+    <AccessibleDialog
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
+      aria-labelledby="scope-inclusions-modal-title"
+      onClose={onClose ?? (() => {})}
+    >
       <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl max-w-4xl w-full p-5 sm:p-7 border border-slate-200 dark:border-slate-800 max-h-[92vh] flex flex-col my-auto text-slate-900 dark:text-slate-100">
         {/* Modal Header with Yellow/Amber Accent */}
         <div className="pb-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0 border border-amber-300 dark:border-amber-700">
-              <Scale className="w-5 h-5" />
+              <Scale className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white leading-snug">
+              <h2 id="scope-inclusions-modal-title" className="text-lg font-bold text-slate-900 dark:text-white leading-snug">
                 {t('product.scopeModal.title', 'Scope Inclusions & Exclusions')}
-              </h3>
+              </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {t('product.scopeModal.subtitle', 'Configure trade boundaries, fixture provisions, add-ons, and exclusions.')}
               </p>
             </div>
           </div>
 
-          {metricsBadges}
+          <div className="flex items-center gap-3">
+            {metricsBadges}
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={t('core.common.close', 'Close')}
+                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </div>
 
         {body}
       </div>
 
-    </div>
+    </AccessibleDialog>
   );
 }
 
 function SavedConfirmModal({ t, onDismiss }: Readonly<{ t: TranslateFunction; onDismiss: () => void }>) {
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs animate-fade-in">
+    <AccessibleDialog
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs animate-fade-in"
+      aria-labelledby="scope-saved-title"
+      onClose={onDismiss}
+    >
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 text-center">
         <div className="w-14 h-14 mx-auto rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-300 dark:border-emerald-700">
-          <Check className="w-6 h-6" />
+          <Check className="w-6 h-6" aria-hidden="true" />
         </div>
-        <h3 className="text-base font-bold text-slate-900 dark:text-white mt-4">
+        <h2 id="scope-saved-title" className="text-base font-bold text-slate-900 dark:text-white mt-4">
           {t('product.scopeModal.savedConfirmTitle', 'Saved Successfully')}
-        </h3>
+        </h2>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
           {t('product.scopeModal.savedConfirmDesc', 'Your scope inclusions and exclusions have been saved and applied to this project.')}
         </p>
@@ -664,7 +685,7 @@ function SavedConfirmModal({ t, onDismiss }: Readonly<{ t: TranslateFunction; on
           {t('core.common.ok', 'OK')}
         </button>
       </div>
-    </div>
+    </AccessibleDialog>
   );
 }
 

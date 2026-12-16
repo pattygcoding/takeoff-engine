@@ -49,18 +49,18 @@ export default function AiaSovBillingDocument({ estimate, branding, currentProje
       <section className="mt-8 break-inside-avoid">
         <DocumentSectionHeading accent={accent}>{t(`${KEY}.sovHeading`)}</DocumentSectionHeading>
         {bySystem.length === 0 ? (
-          <p className="py-6 text-center text-slate-400 italic">{t('product.templates.shared.noItems')}</p>
+          <p className="py-6 text-center text-slate-500 italic">{t('product.templates.shared.noItems')}</p>
         ) : (
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-y border-slate-300 bg-slate-100">
-                <th className={`${TH} w-10`}>{t(`${KEY}.colItem`)}</th>
-                <th className={TH}>{t(`${KEY}.colDescriptionOfWork`)}</th>
-                <th className={`${TH} text-right`}>{t(`${KEY}.colScheduledValue`)}</th>
-                <th className={`${TH} text-right`}>{t(`${KEY}.colWorkDone`)}</th>
-                <th className={`${TH} text-right`}>{t(`${KEY}.colStoredMat`)}</th>
-                <th className={`${TH} text-right`}>{t(`${KEY}.colTotalPercent`)}</th>
-                <th className={`${TH} text-right`}>{t(`${KEY}.colBalance`)}</th>
+                <th scope="col" className={`${TH} w-10`}>{t(`${KEY}.colItem`)}</th>
+                <th scope="col" className={TH}>{t(`${KEY}.colDescriptionOfWork`)}</th>
+                <th scope="col" className={`${TH} text-right`}>{t(`${KEY}.colScheduledValue`)}</th>
+                <th scope="col" className={`${TH} text-right`}>{t(`${KEY}.colWorkDone`)}</th>
+                <th scope="col" className={`${TH} text-right`}>{t(`${KEY}.colStoredMat`)}</th>
+                <th scope="col" className={`${TH} text-right`}>{t(`${KEY}.colTotalPercent`)}</th>
+                <th scope="col" className={`${TH} text-right`}>{t(`${KEY}.colBalance`)}</th>
               </tr>
             </thead>
             <tbody>
@@ -71,9 +71,9 @@ export default function AiaSovBillingDocument({ estimate, branding, currentProje
                     <td className="py-2 px-2 font-bold text-slate-500">{String(idx + 1).padStart(3, '0')}</td>
                     <td className="py-2 px-2 font-medium text-slate-900">{t(`${KEY}.packageSuffix`, { system: sys.system })}</td>
                     <td className="py-2 px-2 text-right font-semibold text-slate-900">{formatCurrency(sysVal)}</td>
-                    <td className="py-2 px-2 text-right text-slate-400">{zero}</td>
-                    <td className="py-2 px-2 text-right text-slate-400">{zero}</td>
-                    <td className="py-2 px-2 text-right text-slate-400">0.0%</td>
+                    <td className="py-2 px-2 text-right text-slate-500">{zero}</td>
+                    <td className="py-2 px-2 text-right text-slate-500">{zero}</td>
+                    <td className="py-2 px-2 text-right text-slate-500">0.0%</td>
                     <td className="py-2 px-2 text-right font-semibold text-slate-900">{formatCurrency(sysVal)}</td>
                   </tr>
                 );

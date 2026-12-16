@@ -10,6 +10,7 @@ import {
 } from '@/product/lib/csv';
 import { customColumnsOf } from '@/product/lib/takeoffColumns';
 import { useTranslation } from '@/core/components/context/I18nContext';
+import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
 import type {
   AiAssistResult,
   AiAssistUsage,
@@ -367,20 +368,34 @@ export default function ColumnMappingModal({
   const hasConfigurationBar = hasRowSelector || hasSubTables || hasMultipleSheets;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in overflow-y-auto">
+    <AccessibleDialog
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
+      aria-labelledby="column-mapping-title"
+      onClose={onCancel}
+    >
       <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl max-w-3xl w-full p-6 sm:p-7 border border-slate-200 dark:border-slate-800 max-h-[90vh] flex flex-col my-auto text-slate-900 dark:text-slate-100">
         {/* Modal Header */}
         <div className="pb-4 border-b border-slate-100 dark:border-slate-800">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-              <Shuffle className="w-5 h-5" />
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                <Shuffle className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h2 id="column-mapping-title" className="text-lg font-bold text-slate-900 dark:text-white leading-snug">{t('product.columnMappingModal.title')}</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  {t('product.columnMappingModal.confidenceLabel')} <strong className="text-blue-600 dark:text-blue-400 font-semibold">{Math.round(overallConfidence * 100)}%</strong>. {t('product.columnMappingModal.confirmOrRemap')}
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white leading-snug">{t('product.columnMappingModal.title')}</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                {t('product.columnMappingModal.confidenceLabel')} <strong className="text-blue-600 dark:text-blue-400 font-semibold">{Math.round(overallConfidence * 100)}%</strong>. {t('product.columnMappingModal.confirmOrRemap')}
-              </p>
-            </div>
+            <button
+              type="button"
+              onClick={onCancel}
+              aria-label={t('core.common.close', 'Close')}
+              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
 
           {/* Configuration Controls Below Title: Distinct styling for Header Row vs Table Area vs Sheet Tab */}
@@ -394,7 +409,7 @@ export default function ColumnMappingModal({
                       <span className="w-2 h-2 rounded-full bg-slate-400"></span>
                       {t('product.columnMappingModal.headerRowLabel', 'Headers start on Row:')}
                     </span>
-                    <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium">Row selection</span>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-500 font-medium">Row selection</span>
                   </div>
                   <select
                     value={headerRowIndex}
@@ -557,7 +572,7 @@ export default function ColumnMappingModal({
                     onClick={(e) => handleDeletePreset(presetKey, e)}
                     title={t('product.columnMappingModal.deletePreset', 'Delete preset')}
                     aria-label={`Delete preset ${presetKey}`}
-                    className="pr-2 pl-1 py-1 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors text-xs font-bold leading-none border-l border-slate-200 dark:border-slate-700 cursor-pointer"
+                    className="pr-2 pl-1 py-1 text-slate-500 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors text-xs font-bold leading-none border-l border-slate-200 dark:border-slate-700 cursor-pointer"
                   >
                     ×
                   </button>
@@ -588,7 +603,7 @@ export default function ColumnMappingModal({
                         </span>
                       )}
                     </div>
-                    <span className="block text-[11px] text-slate-400 dark:text-slate-500">
+                    <span className="block text-[11px] text-slate-500 dark:text-slate-500">
                       {field.description || (field.required ? 'Required column' : 'Optional')}
                     </span>
                   </div>
@@ -616,18 +631,18 @@ export default function ColumnMappingModal({
           {/* Live Data Preview Table (5 rows) */}
           {previewRows.length > 0 && (
             <div>
-              <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">{t('product.columnMappingModal.livePreviewHeader')}</h4>
-              <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto bg-slate-50 dark:bg-slate-800/40 text-xs">
-                <table className="w-full text-left border-collapse">
+              <h3 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">{t('product.columnMappingModal.livePreviewHeader')}</h3>
+              <div tabIndex={0} className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto bg-slate-50 dark:bg-slate-800/40 text-xs">
+                <table aria-label={t('product.columnMappingModal.livePreviewHeader')} className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-800">
-                      <th className="p-2 text-slate-600 dark:text-slate-300 font-semibold">{t('product.columnMappingModal.tableHeaderSystem')}</th>
-                      <th className="p-2 text-slate-600 dark:text-slate-300 font-semibold">{t('product.columnMappingModal.tableHeaderDescription')}</th>
-                      <th className="p-2 text-slate-600 dark:text-slate-300 font-semibold">{t('product.columnMappingModal.tableHeaderSizeSpec')}</th>
-                      <th className="p-2 text-slate-600 dark:text-slate-300 font-semibold">{t('product.columnMappingModal.tableHeaderQuantity')}</th>
-                      <th className="p-2 text-slate-600 dark:text-slate-300 font-semibold">{t('product.columnMappingModal.tableHeaderUnit')}</th>
-                      <th className="p-2 text-slate-600 dark:text-slate-300 font-semibold">{t('product.columnMappingModal.tableHeaderDepth')}</th>
-                      <th className="p-2 text-slate-600 dark:text-slate-300 font-semibold">{t('product.columnMappingModal.tableHeaderMaterialCost', 'Mat $/Unit')}</th>
+                      <th scope="col" className="p-2 text-slate-600 dark:text-slate-300 font-semibold">{t('product.columnMappingModal.tableHeaderSystem')}</th>
+                      <th scope="col" className="p-2 text-slate-600 dark:text-slate-300 font-semibold">{t('product.columnMappingModal.tableHeaderDescription')}</th>
+                      <th scope="col" className="p-2 text-slate-600 dark:text-slate-300 font-semibold">{t('product.columnMappingModal.tableHeaderSizeSpec')}</th>
+                      <th scope="col" className="p-2 text-slate-600 dark:text-slate-300 font-semibold">{t('product.columnMappingModal.tableHeaderQuantity')}</th>
+                      <th scope="col" className="p-2 text-slate-600 dark:text-slate-300 font-semibold">{t('product.columnMappingModal.tableHeaderUnit')}</th>
+                      <th scope="col" className="p-2 text-slate-600 dark:text-slate-300 font-semibold">{t('product.columnMappingModal.tableHeaderDepth')}</th>
+                      <th scope="col" className="p-2 text-slate-600 dark:text-slate-300 font-semibold">{t('product.columnMappingModal.tableHeaderMaterialCost', 'Mat $/Unit')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200/60 dark:divide-slate-800 bg-white dark:bg-slate-900">
@@ -681,7 +696,7 @@ export default function ColumnMappingModal({
               {t('product.columnMappingModal.savePreset')}
             </button>
             {showPresetSaved && (
-              <span className="text-emerald-600 dark:text-emerald-400 font-medium text-[11px]">{t('product.columnMappingModal.presetSaved')}</span>
+              <span role="status" className="text-emerald-600 dark:text-emerald-400 font-medium text-[11px]">{t('product.columnMappingModal.presetSaved')}</span>
             )}
           </div>
         </div>
@@ -735,6 +750,6 @@ export default function ColumnMappingModal({
           </button>
         </div>
       </div>
-    </div>
+    </AccessibleDialog>
   );
 }

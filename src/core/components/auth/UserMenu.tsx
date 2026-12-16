@@ -4,6 +4,7 @@ import { useAuth } from '@/core/components/context/AuthContext';
 import { useTranslation } from '@/core/components/context/I18nContext';
 import { authApi } from '@/core/lib/auth/auth';
 import UpgradeModal from '@/core/components/billing/UpgradeModal';
+import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
 import { Zap, ChevronDown, X, Settings, Home, KeyRound, LogOut } from 'lucide-react';
 import { useSingleFlight } from '@/core/lib/shared/useSingleFlight';
 import { hasFullAccess, remainingTrialCredits } from '@/core/lib/billing/entitlements';
@@ -130,6 +131,8 @@ export default function UserMenu() {
           type="button"
           onClick={() => setIsOpen((open) => !open)}
           aria-expanded={isOpen}
+          aria-haspopup="true"
+          aria-controls="user-menu-panel"
           className="flex h-9 cursor-pointer items-center gap-2 border border-[var(--lp-ink)] bg-transparent pl-1 pr-2 text-[var(--lp-ink)] transition-colors hover:bg-[var(--lp-tint)] sm:pr-2.5"
         >
           <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-[var(--lp-ink)] text-[11px] font-extrabold text-[var(--lp-paper)]">
@@ -145,7 +148,7 @@ export default function UserMenu() {
         </button>
 
         {isOpen && (
-          <div className="absolute right-0 top-full z-50 mt-2 w-64 border-2 border-[var(--lp-ink)] bg-[var(--lp-card)] py-1 text-[var(--lp-ink)] shadow-[var(--lp-shadow-lift)]">
+          <div id="user-menu-panel" className="absolute right-0 top-full z-50 mt-2 w-64 border-2 border-[var(--lp-ink)] bg-[var(--lp-card)] py-1 text-[var(--lp-ink)] shadow-[var(--lp-shadow-lift)]">
             <div className="border-b border-[var(--lp-rule)] px-4 py-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -260,36 +263,49 @@ export default function UserMenu() {
 
       {/* Change Password Modal */}
       {showPasswordModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <AccessibleDialog
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4"
+          aria-labelledby="update-password-title"
+          onClose={() => setShowPasswordModal(false)}
+        >
           <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 relative">
             <button
+              type="button"
               onClick={() => setShowPasswordModal(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-2"
+              aria-label={t('core.common.close', 'Close')}
+              className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center text-slate-500 hover:text-slate-600 rounded-lg hover:bg-slate-100"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
-            <h3 className="text-lg font-bold text-slate-800 mb-4">{t('core.userMenu.updatePasswordTitle')}</h3>
+            <h2 id="update-password-title" className="text-lg font-bold text-slate-800 mb-4">{t('core.userMenu.updatePasswordTitle')}</h2>
 
             {err && (
-              <div className="mb-3 p-2 text-xs rounded bg-red-50 text-red-700 border border-red-200">
+              <div role="alert" id="update-password-error" className="mb-3 p-2 text-xs rounded bg-red-50 text-red-700 border border-red-200">
                 {err}
               </div>
             )}
             {msg && (
-              <div className="mb-3 p-2 text-xs rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <div role="status" className="mb-3 p-2 text-xs rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
                 {msg}
               </div>
             )}
 
-            <form onSubmit={handleUpdatePassword} className="space-y-3">
+            <form
+              onSubmit={handleUpdatePassword}
+              aria-describedby={err ? 'update-password-error' : undefined}
+              aria-busy={loading}
+              className="space-y-3"
+            >
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                <label htmlFor="user-menu-old-password" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
                   {t('core.accountSettings.currentPasswordLabel', 'Current Password')}
                 </label>
                 <div className="relative">
                   <input
+                    id="user-menu-old-password"
                     type={showOldPassword ? 'text' : 'password'}
                     required
+                    autoComplete="current-password"
                     value={oldPassword}
                     onChange={(e) => setOldPassword(e.target.value)}
                     placeholder="••••••••"
@@ -298,7 +314,7 @@ export default function UserMenu() {
                   <button
                     type="button"
                     onClick={() => setShowOldPassword(!showOldPassword)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 text-sm focus:outline-none"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600 p-1 text-sm focus:outline-none"
                     aria-label={showOldPassword ? t('core.loginPage.hidePassword', 'Hide password') : t('core.loginPage.showPassword', 'Show password')}
                   >
                     {showOldPassword ? (
@@ -315,13 +331,15 @@ export default function UserMenu() {
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                <label htmlFor="user-menu-new-password" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
                   {t('core.userMenu.newPassword')}
                 </label>
                 <div className="relative">
                   <input
+                    id="user-menu-new-password"
                     type={showNewPassword ? 'text' : 'password'}
                     required
+                    autoComplete="new-password"
                     minLength={6}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
@@ -331,7 +349,7 @@ export default function UserMenu() {
                   <button
                     type="button"
                     onClick={() => setShowNewPassword(!showNewPassword)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 text-sm focus:outline-none"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600 p-1 text-sm focus:outline-none"
                     aria-label={showNewPassword ? t('core.loginPage.hidePassword', 'Hide password') : t('core.loginPage.showPassword', 'Show password')}
                   >
                     {showNewPassword ? (
@@ -356,7 +374,7 @@ export default function UserMenu() {
               </button>
             </form>
           </div>
-        </div>
+        </AccessibleDialog>
       )}
     </div>
   );

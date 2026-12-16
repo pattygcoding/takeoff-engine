@@ -19,6 +19,11 @@
   --color-slate-800: #2a3446;
   --color-slate-900: #111827;
   --color-slate-950: #0b0f19;
+  /* 600-level accents that carry white text (and accent text on light surfaces) are darkened to
+     clear the WCAG AA 4.5:1 threshold. */
+  --color-emerald-600: #047857;
+  --color-sky-600: #0369a1;
+  --color-amber-600: #b45309;
 }
 
 /* Magic UI's shine-border animation (see core/components/shared/ShineBorder.tsx): a radial
@@ -124,6 +129,23 @@ main[tabindex='-1']:focus-visible,
   border: 0;
 }
 
+/* Side-sheet variant (e.g. the rates drawer): the dialog fills the viewport and its single panel
+   docks to the right edge instead of being centred. */
+.accessible-dialog--drawer[open] {
+  justify-content: flex-end;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+}
+
+.accessible-dialog--drawer > * {
+  max-height: 100dvh;
+}
+
+dialog.accessible-dialog::backdrop {
+  background: transparent;
+}
+
 body:has(dialog[open]) {
   overflow: hidden;
 }
@@ -177,6 +199,8 @@ body:has(dialog[open]) {
 }
 
 .dark {
+  /* Muted secondary text stays legible on the dark navy surfaces (slate-900 / slate-800). */
+  --color-slate-500: #9aa0ab;
   --lp-paper: #0b0f19;
   --lp-card: #111827;
   --lp-card-alt: #0f1626;
@@ -265,6 +289,14 @@ body:has(dialog[open]) {
 /* Export Hub: print only the portal-rendered document, never the app shell */
 #export-print-root {
   display: none;
+}
+
+/* Exported documents always render on white paper, even when the app is in dark mode: reset the
+   dark-theme muted text override so `text-slate-500` keeps its light-surface contrast here. */
+#export-document-canvas,
+#export-print-root,
+#client-pdf-canvas {
+  --color-slate-500: #6c6a60;
 }
 
 /* ---------------------------------------------------------------------------

@@ -23,7 +23,7 @@ policy, target, and manual-audit backlog, see [`ACCESSIBILITY.md`](./ACCESSIBILI
 | `mobile-light` | 320×800 | light | `isMobile: true`, `hasTouch: true` |
 | `mobile-dark` | 320×800 | dark | `isMobile: true`, `hasTouch: true` |
 
-Total: **116 tests** (2 skipped — the mobile-only navigation test on the two desktop projects).
+Total: **176 tests** (5 skipped — conditional mobile-only/desktop-only cases).
 
 ## Axe rule sets (`withTags`)
 
@@ -39,8 +39,11 @@ Total: **116 tests** (2 skipped — the mobile-only navigation test on the two d
 | File | Kind |
 | --- | --- |
 | `tests/accessibility/public-pages.spec.ts` | Playwright specs for public routes and landing interactions |
+| `tests/accessibility/app-pages.spec.ts` | Playwright specs for the signed-in app (every `/api/**` request mocked) |
 | `tests/accessibility/dialogs.spec.ts` | Playwright specs for the shared native `<dialog>` wrapper |
 | `tests/accessibility/imageAltText.test.ts` | `node:test` static analysis (no browser); also picked up under this folder |
+| `tests/accessibility/formControlLabels.test.ts` | `node:test` static analysis of every component's control names/labels |
+| `tests/accessibility/markupGuards.test.ts` | `node:test` static guards for dialogs, table headers, h1s, keyboard resize, focus CSS |
 | `tests/accessibility/fixtures/dialog.html` + `dialog.jsx` | Local dialog fixture (no backend/real billing) |
 
 ---
@@ -69,6 +72,25 @@ Scanned routes (each gets the axe + reflow test below):
 | `reduced motion removes long transitions and focus has a visible outline` | Under `reducedMotion: 'reduce'`, the skip link's computed outline is `3px solid` and its `transitionDuration` is effectively `0`. |
 | `` `landing product preview passes axe on every screen (${locale})` `` (×2 locales) | The preview widget swaps whole screens, so the route scan above only ever saw its first panel. This dismisses the notice, then clicks through **every** `role="tab"`, requires a visible `role="tabpanel"`, and runs the full axe tag set + the 320 px reflow check on **each** panel. `en` runs in all projects; `fr` (longer strings = the overflow risk) runs once, on `desktop-light`. |
 
+## `app-pages.spec.ts`
+
+Runs in all four projects against a mocked API (`/auth/*`, `/billing/*`, `/projects`, `/calculations`,
+`/takeoffs/ai-assist/usage`, `/column-presets`, `/rates`, `/admin/*`, `/proposals/public/*`) with a
+seeded signed-in user and draft takeoff. No backend, accounts or billing calls are involved.
+
+| Test | What it checks |
+| --- | --- |
+| `project dashboard has no detected WCAG A/AA violations and reflows` | Signed-in dashboard (`/:username`) renders an `h1`, passes the full axe tag set, and does not scroll horizontally at 320 px. |
+| `project action menu exposes its expanded state and closes with Escape` | The per-project actions button reports `aria-expanded` false → true, shows its menu, and Escape closes it. |
+| `rename project dialog traps focus, passes axe and restores focus on Escape` | The rename modal is a native `<dialog>` named by its heading, contains focus, passes axe, and Escape returns focus to the menu item that opened it. |
+| `account settings has no detected violations and the delete dialog is a focus-trapped modal` | Settings (`/:username/settings`) passes axe and reflow; the delete-account dialog is named, traps focus, passes axe, and Escape restores focus to its trigger. |
+| `upload step has no detected violations and exposes its import-method group` | Upload (`/:username/upload`) passes axe/reflow and exposes its "How would you like to start?" group. |
+| `edit step has no detected violations, the rates drawer is a modal dialog, and resize is keyboard operable` | Edit (`/:username/edit`) passes axe/reflow; the rates drawer opens as a named modal `<dialog>`, traps focus and passes axe, and Escape returns focus; the column resize handle is focusable and ArrowRight/ArrowLeft change its `aria-valuenow`. |
+| `results step has no detected WCAG A/AA violations and reflows` | Results (`/:username/results`) passes axe/reflow. |
+| `export hub has no detected WCAG A/AA violations and reflows` | Export (`/:username/export`) passes axe/reflow, including the white document canvas in dark mode. |
+| `client proposal view has no detected violations and its decline dialog is modal` | Public proposal (`/p/:token`) passes axe/reflow; the decline dialog is named, trapped and axe-clean. |
+| `admin portal has no detected violations and its create-user dialog is focus trapped` | Admin (`/admin` as an admin user) passes axe/reflow; the create-user dialog traps focus, passes axe and restores focus on Escape. |
+
 ## `dialogs.spec.js`
 
 Loads the local fixture `/tests/accessibility/fixtures/dialog.html?lang=en` (no accounts or real billing).
@@ -86,6 +108,25 @@ Loads the local fixture `/tests/accessibility/fixtures/dialog.html?lang=en` (no 
 | --- | --- |
 | `detects images without an alt attribute` | Unit check of the tag parser: `<img>` without `alt` is flagged; `alt="..."`, `alt=""`, and `alt={expr}` are accepted. |
 | `requires every frontend image to declare alt text or an empty decorative alt` | Walks every `.html/.htm/.js/.jsx/.ts/.tsx` file under `src/` and `public/` and fails, listing file:line, for any `<img>` missing an `alt` attribute. |
+
+## `formControlLabels.test.ts` (`node:test`, static — no browser)
+
+| Test | What it checks |
+| --- | --- |
+| `flags icon-only buttons and unlabeled controls` | Unit checks of the scanner, including dynamic `htmlFor={id}` + `id={id}` pairs. |
+| `every frontend component exposes named controls` | Walks **every** `.tsx` file under `src/` and fails with file:line for any `<button>` without an accessible name or `<input>/<select>/<textarea>` without `aria-label`, `aria-labelledby`, `title`, a wrapping `<label>`, or an associated `htmlFor`. |
+
+## `markupGuards.test.ts` (`node:test`, static — no browser)
+
+| Test | What it checks |
+| --- | --- |
+| `every fixed full-screen overlay sits in a component that traps focus and restores it` | Any file with a `fixed inset-0` overlay must use `AccessibleDialog` (native `<dialog>`) or `useModalDialog` (the Paddle-compatible focus trap). |
+| `the native dialog primitive closes on Escape and restores the previously focused control` | `AccessibleDialog` keeps `showModal()`, `onCancel`, and focus restoration. |
+| `the Paddle-compatible hook traps Tab, closes on Escape and restores focus` | `useModalDialog` keeps Escape, Tab cycling and focus restoration. |
+| `every <th> in the frontend declares a scope` | Fails listing file:line for any table header without `scope`. |
+| `Route pages have a top-level heading` | Each routed page component renders an `<h1>`. |
+| `the takeoff grid column resize handle is focusable and responds to arrow keys` | WCAG 2.5.7 keyboard alternative for the drag-resize handle (`role="separator"`, `tabindex`, `aria-valuenow`, arrow keys). |
+| `index.css keeps a visible :focus-visible ring and a reduced-motion reset` | Global focus outline, reduced-motion reset and the drawer dialog variant stay defined. |
 
 ## Limitations
 

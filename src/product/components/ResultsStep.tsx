@@ -15,6 +15,7 @@ import { useAuth } from '@/core/components/context/AuthContext';
 import { useModal } from '@/core/components/context/ModalContext';
 import { useTranslation } from '@/core/components/context/I18nContext';
 import UpgradeModal from '@/core/components/billing/UpgradeModal';
+import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
 import ScopeSummaryDisplay from './ScopeSummaryDisplay';
 import SaveStatusChip from './SaveStatusChip';
 import { useSingleFlight } from '@/core/lib/shared/useSingleFlight';
@@ -775,7 +776,7 @@ export default function ResultsStep({
               </svg>
             </div>
             <div>
-              <h4 className="text-sm font-bold text-amber-900 dark:text-amber-200">{statusLabel} Project ({t('product.resultsStep.lockedReadOnly')})</h4>
+              <h2 className="text-sm font-bold text-amber-900 dark:text-amber-200">{statusLabel} Project ({t('product.resultsStep.lockedReadOnly')})</h2>
               <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5">
                 {statusDescription}
               </p>
@@ -998,11 +999,15 @@ export default function ResultsStep({
         )}
 
       {showSaveModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <AccessibleDialog
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
+          aria-labelledby="results-save-modal-title"
+          onClose={() => setShowSaveModal(false)}
+        >
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1">
+            <h2 id="results-save-modal-title" className="text-lg font-bold text-slate-900 dark:text-white mb-1">
               {saveModalTitle(t, Boolean(currentProject?.id))}
-            </h3>
+            </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
               {t('product.resultsStep.modalSaveDescription')}
             </p>
@@ -1077,20 +1082,24 @@ export default function ResultsStep({
               </div>
             </form>
           </div>
-        </div>
+        </AccessibleDialog>
       )}
 
       {/* Share Proposal & E-Sign Modal */}
       {shareProposalModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-fade-in">
+        <AccessibleDialog
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-fade-in"
+          aria-labelledby="share-proposal-modal-title"
+          onClose={() => setShareProposalModalOpen(false)}
+        >
           <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl max-w-lg w-full p-6 sm:p-8 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                  <Link2 className="w-5 h-5" />
+                  <Link2 className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">{t('product.resultsStep.portalLinkModalTitle')}</h3>
+                  <h2 id="share-proposal-modal-title" className="text-lg font-bold text-slate-900 dark:text-white">{t('product.resultsStep.portalLinkModalTitle')}</h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400">{t('product.resultsStep.portalLinkModalSubtitle')}</p>
                 </div>
               </div>
@@ -1098,7 +1107,7 @@ export default function ResultsStep({
                 type="button"
                 onClick={() => setShareProposalModalOpen(false)}
                 aria-label={t('core.common.close', 'Close')}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer"
+                className="text-slate-500 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -1115,8 +1124,8 @@ export default function ResultsStep({
                 </p>
 
                 {emailSentSuccess && (
-                  <div className="mb-3 p-2.5 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs font-semibold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
-                    <Check className="w-3.5 h-3.5 shrink-0" /> {emailSentSuccess}
+                  <div role="status" className="mb-3 p-2.5 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs font-semibold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+                    <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> {emailSentSuccess}
                   </div>
                 )}
 
@@ -1229,7 +1238,7 @@ export default function ResultsStep({
               </button>
             </div>
           </div>
-        </div>
+        </AccessibleDialog>
       )}
 
       <div id="print-area" className="print-area bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 relative overflow-hidden shadow-sm transition-colors text-slate-900 dark:text-slate-100">
@@ -1281,7 +1290,7 @@ export default function ResultsStep({
               </div>
               <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">{t('product.resultsStep.appWatermark')}</span>
             </div>
-            <span className="text-xs text-slate-400 dark:text-slate-500">{t('product.resultsStep.appWatermarkGenerated')}</span>
+            <span className="text-xs text-slate-500 dark:text-slate-500">{t('product.resultsStep.appWatermarkGenerated')}</span>
           </div>
         )}
 
@@ -1379,7 +1388,7 @@ export default function ResultsStep({
 
         {proposalMode && (
           <div className="mb-8 text-center">
-            <p className="text-sm uppercase tracking-wide text-slate-400 dark:text-slate-500 font-medium">{t('product.resultsStep.totalProjectInvestment')}</p>
+            <p className="text-sm uppercase tracking-wide text-slate-500 dark:text-slate-500 font-medium">{t('product.resultsStep.totalProjectInvestment')}</p>
             <p className="text-4xl font-bold text-slate-900 dark:text-white mt-1">{formatCurrency(totals.finalBidAmount)}</p>
           </div>
         )}
@@ -1390,17 +1399,17 @@ export default function ResultsStep({
               <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100 border-b border-slate-200 dark:border-slate-800 pb-2 mb-3">
                 {sys.system}
               </h2>
-              <table className="min-w-full text-sm">
+              <table aria-label={sys.system} className="min-w-full text-sm">
                 <thead>
-                  <tr className="text-left text-xs uppercase tracking-wide text-slate-400 dark:text-slate-500">
-                    <th className="py-1 pr-3">{t('product.resultsStep.colDescription')}</th>
-                    <th className="py-1 pr-3">{t('product.resultsStep.colSizeSpec')}</th>
-                    <th className="py-1 pr-3 text-right">{t('product.resultsStep.colQty')}</th>
-                    <th className="py-1 pr-3">{t('product.resultsStep.colUnit')}</th>
-                    {!proposalMode && <th className="py-1 pr-3 text-right">{t('product.resultsStep.colMaterial')}</th>}
-                    {!proposalMode && <th className="py-1 pr-3 text-right">{t('product.resultsStep.colLaborHrs')}</th>}
-                    {!proposalMode && <th className="py-1 pr-3 text-right">{t('product.resultsStep.colLaborCost')}</th>}
-                    <th className="py-1 pr-3 text-right">{proposalMode ? t('product.resultsStep.colLineTotal') : t('product.resultsStep.colDirectCost')}</th>
+                  <tr className="text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-500">
+                    <th scope="col" className="py-1 pr-3">{t('product.resultsStep.colDescription')}</th>
+                    <th scope="col" className="py-1 pr-3">{t('product.resultsStep.colSizeSpec')}</th>
+                    <th scope="col" className="py-1 pr-3 text-right">{t('product.resultsStep.colQty')}</th>
+                    <th scope="col" className="py-1 pr-3">{t('product.resultsStep.colUnit')}</th>
+                    {!proposalMode && <th scope="col" className="py-1 pr-3 text-right">{t('product.resultsStep.colMaterial')}</th>}
+                    {!proposalMode && <th scope="col" className="py-1 pr-3 text-right">{t('product.resultsStep.colLaborHrs')}</th>}
+                    {!proposalMode && <th scope="col" className="py-1 pr-3 text-right">{t('product.resultsStep.colLaborCost')}</th>}
+                    <th scope="col" className="py-1 pr-3 text-right">{proposalMode ? t('product.resultsStep.colLineTotal') : t('product.resultsStep.colDirectCost')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -1422,7 +1431,7 @@ export default function ResultsStep({
                       {!proposalMode && (
                         <td className="py-1.5 pr-3 text-right text-slate-700 dark:text-slate-300 font-mono">
                           {item.isEquipment ? (
-                            <span className="text-xs text-slate-400 dark:text-slate-500 italic">—</span>
+                            <span className="text-xs text-slate-500 dark:text-slate-500 italic">—</span>
                           ) : (
                             formatCurrency(item.materialCost)
                           )}
@@ -1431,7 +1440,7 @@ export default function ResultsStep({
                       {!proposalMode && (
                         <td className="py-1.5 pr-3 text-right text-slate-700 dark:text-slate-300 font-mono">
                           {item.isEquipment ? (
-                            <span className="text-xs text-slate-400 dark:text-slate-500 italic">—</span>
+                            <span className="text-xs text-slate-500 dark:text-slate-500 italic">—</span>
                           ) : (
                             formatNumber(item.laborHours)
                           )}
@@ -1440,7 +1449,7 @@ export default function ResultsStep({
                       {!proposalMode && (
                         <td className="py-1.5 pr-3 text-right text-slate-700 dark:text-slate-300 font-mono">
                           {item.isEquipment ? (
-                            <span className="text-xs text-slate-400 dark:text-slate-500 italic">—</span>
+                            <span className="text-xs text-slate-500 dark:text-slate-500 italic">—</span>
                           ) : (
                             formatCurrency(item.laborCost)
                           )}
@@ -1532,7 +1541,7 @@ function SummaryCard({
     >
       <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</p>
       <p className={`mt-1 text-xl font-bold font-mono tracking-tight ${highlight ? 'text-blue-700 dark:text-blue-300' : 'text-slate-900 dark:text-white'}`}>{value}</p>
-      {sub && <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">{sub}</p>}
+      {sub && <p className="text-xs text-slate-500 dark:text-slate-500 mt-0.5">{sub}</p>}
     </div>
   );
 }

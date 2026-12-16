@@ -54,15 +54,14 @@ export function ClientViewTabs({
 }>) {
   const { t } = useTranslation();
   return (
-    <div role="tablist" className="no-print flex flex-wrap gap-2 mb-6">
+    <div role="group" aria-label={t('product.clientViews.viewsLabel', 'Document views')} className="no-print flex flex-wrap gap-2 mb-6">
       {CLIENT_VIEWS.map((view) => {
         const locked = lockedViews.includes(view);
         return (
           <button
             key={view}
             type="button"
-            role="tab"
-            aria-selected={value === view}
+            aria-pressed={value === view}
             onClick={() => onChange(view)}
             title={locked ? t('product.clientViews.pdfProOnly') : undefined}
             className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold border transition cursor-pointer ${
@@ -197,14 +196,14 @@ export function InvoiceView({
 
       <ProjectInfo project={project} />
 
-      <table className="min-w-full text-sm">
+      <table aria-label={t('product.clientViews.tab_invoice')} className="min-w-full text-sm">
         <thead>
-          <tr className="text-left text-xs uppercase tracking-wide text-slate-400 dark:text-slate-500 border-b border-slate-200 dark:border-slate-800">
-            <th className={thClass}>{t('product.resultsStep.colDescription')}</th>
-            <th className={`${thClass} text-right`}>{t('product.resultsStep.colQty')}</th>
-            <th className={thClass}>{t('product.resultsStep.colUnit')}</th>
-            <th className={`${thClass} text-right`}>{t('product.clientViews.unitPrice')}</th>
-            <th className={`${thClass} text-right`}>{t('product.clientViews.amount')}</th>
+          <tr className="text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-500 border-b border-slate-200 dark:border-slate-800">
+            <th scope="col" className={thClass}>{t('product.resultsStep.colDescription')}</th>
+            <th scope="col" className={`${thClass} text-right`}>{t('product.resultsStep.colQty')}</th>
+            <th scope="col" className={thClass}>{t('product.resultsStep.colUnit')}</th>
+            <th scope="col" className={`${thClass} text-right`}>{t('product.clientViews.unitPrice')}</th>
+            <th scope="col" className={`${thClass} text-right`}>{t('product.clientViews.amount')}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -279,16 +278,16 @@ export function GeneralBidView({
 
       <p className="text-sm text-slate-700 dark:text-slate-300 mb-4">{t('product.clientViews.bidStatement')}</p>
       <div className="text-center my-6">
-        <p className="text-xs uppercase tracking-widest text-slate-400 dark:text-slate-500 font-bold">{t('product.clientViews.lumpSumBid')}</p>
+        <p className="text-xs uppercase tracking-widest text-slate-500 dark:text-slate-500 font-bold">{t('product.clientViews.lumpSumBid')}</p>
         <p className="text-4xl font-black text-slate-900 dark:text-white mt-1">{formatCurrency(total)}</p>
       </div>
 
-      <table className="min-w-full text-sm">
+      <table aria-label={t('product.clientViews.tab_bid')} className="min-w-full text-sm">
         <thead>
-          <tr className="text-left text-xs uppercase tracking-wide text-slate-400 dark:text-slate-500 border-b border-slate-200 dark:border-slate-800">
-            <th className={thClass}>{t('product.clientViews.bidDivision')}</th>
-            <th className={`${thClass} text-right`}>{t('product.clientViews.lineItems')}</th>
-            <th className={`${thClass} text-right`}>{t('product.clientViews.amount')}</th>
+          <tr className="text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-500 border-b border-slate-200 dark:border-slate-800">
+            <th scope="col" className={thClass}>{t('product.clientViews.bidDivision')}</th>
+            <th scope="col" className={`${thClass} text-right`}>{t('product.clientViews.lineItems')}</th>
+            <th scope="col" className={`${thClass} text-right`}>{t('product.clientViews.amount')}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -373,11 +372,11 @@ function RowActions({ onEdit, onDelete, disabled }: Readonly<{ onEdit: () => voi
   const { t } = useTranslation();
   return (
     <div className="no-print flex items-center justify-end gap-1">
-      <button type="button" disabled={disabled} onClick={onEdit} aria-label={t('product.clientViews.edit')} className="p-1 text-slate-500 hover:text-blue-600 disabled:opacity-40 cursor-pointer">
-        <Pencil className="w-3.5 h-3.5" />
+      <button type="button" disabled={disabled} onClick={onEdit} aria-label={t('product.clientViews.edit')} className="inline-flex h-7 w-7 items-center justify-center text-slate-500 hover:text-blue-600 disabled:opacity-40 cursor-pointer">
+        <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
       </button>
-      <button type="button" disabled={disabled} onClick={onDelete} aria-label={t('product.clientViews.delete')} className="p-1 text-slate-500 hover:text-red-600 disabled:opacity-40 cursor-pointer">
-        <Trash2 className="w-3.5 h-3.5" />
+      <button type="button" disabled={disabled} onClick={onDelete} aria-label={t('product.clientViews.delete')} className="inline-flex h-7 w-7 items-center justify-center text-slate-500 hover:text-red-600 disabled:opacity-40 cursor-pointer">
+        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
       </button>
     </div>
   );
@@ -525,16 +524,16 @@ export function ChangeOrdersView({
       {changeOrders.length === 0 ? (
         <p className="text-sm text-slate-500 dark:text-slate-400 italic">{t('product.clientViews.noChangeOrders')}</p>
       ) : (
-        <table className="min-w-full text-sm">
+        <table aria-label={t('product.clientViews.tab_changeOrders')} className="min-w-full text-sm">
           <thead>
-            <tr className="text-left text-xs uppercase tracking-wide text-slate-400 dark:text-slate-500 border-b border-slate-200 dark:border-slate-800">
-              <th className={thClass}>#</th>
-              <th className={thClass}>{t('product.clientViews.date')}</th>
-              <th className={thClass}>{t('product.clientViews.coTitle')}</th>
-              <th className={`${thClass} text-right`}>{t('product.clientViews.scheduleDays')}</th>
-              <th className={thClass}>{t('product.clientViews.status')}</th>
-              <th className={`${thClass} text-right`}>{t('product.clientViews.amount')}</th>
-              <th className={`${thClass} no-print`} />
+            <tr className="text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-500 border-b border-slate-200 dark:border-slate-800">
+              <th scope="col" className={thClass}>#</th>
+              <th scope="col" className={thClass}>{t('product.clientViews.date')}</th>
+              <th scope="col" className={thClass}>{t('product.clientViews.coTitle')}</th>
+              <th scope="col" className={`${thClass} text-right`}>{t('product.clientViews.scheduleDays')}</th>
+              <th scope="col" className={thClass}>{t('product.clientViews.status')}</th>
+              <th scope="col" className={`${thClass} text-right`}>{t('product.clientViews.amount')}</th>
+              <th scope="col" className={`${thClass} no-print`} />
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -683,16 +682,16 @@ export function WarrantyView({
       {warrantyItems.length === 0 ? (
         <p className="text-sm text-slate-500 dark:text-slate-400 italic">{t('product.clientViews.noWarrantyItems')}</p>
       ) : (
-        <table className="min-w-full text-sm">
+        <table aria-label={t('product.clientViews.tab_warranty')} className="min-w-full text-sm">
           <thead>
-            <tr className="text-left text-xs uppercase tracking-wide text-slate-400 dark:text-slate-500 border-b border-slate-200 dark:border-slate-800">
-              <th className={thClass}>{t('product.clientViews.dateReported')}</th>
-              <th className={thClass}>{t('product.clientViews.warrantyIssue')}</th>
-              <th className={thClass}>{t('product.clientViews.warrantyResolution')}</th>
-              <th className={thClass}>{t('product.clientViews.coverage')}</th>
-              <th className={thClass}>{t('product.clientViews.status')}</th>
-              <th className={`${thClass} text-right`}>{t('product.clientViews.billableCost')}</th>
-              <th className={`${thClass} no-print`} />
+            <tr className="text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-500 border-b border-slate-200 dark:border-slate-800">
+              <th scope="col" className={thClass}>{t('product.clientViews.dateReported')}</th>
+              <th scope="col" className={thClass}>{t('product.clientViews.warrantyIssue')}</th>
+              <th scope="col" className={thClass}>{t('product.clientViews.warrantyResolution')}</th>
+              <th scope="col" className={thClass}>{t('product.clientViews.coverage')}</th>
+              <th scope="col" className={thClass}>{t('product.clientViews.status')}</th>
+              <th scope="col" className={`${thClass} text-right`}>{t('product.clientViews.billableCost')}</th>
+              <th scope="col" className={`${thClass} no-print`} />
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">

@@ -12,7 +12,7 @@ import {
 } from './DocumentHeaderSignoff';
 
 const KEY = 'product.templates.executiveProposal';
-const ACCENT = '#059669';
+const ACCENT = '#047857';
 
 /**
  * 3. Executive Proposal Document Layout
@@ -40,15 +40,15 @@ export default function ExecutiveProposalDocument({ estimate, branding, currentP
       <section className="mt-8 break-inside-avoid">
         <DocumentSectionHeading accent={accent}>{t(`${KEY}.summaryHeading`)}</DocumentSectionHeading>
         {bySystem.length === 0 ? (
-          <p className="py-6 text-center text-slate-400 italic">{t('product.templates.shared.noItems')}</p>
+          <p className="py-6 text-center text-slate-500 italic">{t('product.templates.shared.noItems')}</p>
         ) : (
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-y border-slate-300 bg-slate-100 text-[9px] font-bold uppercase tracking-wider text-slate-600">
-                <th className="py-2 px-2">{t(`${KEY}.colSystemPhase`)}</th>
-                <th className="py-2 px-2">{t(`${KEY}.colPrimaryInclusions`)}</th>
-                <th className="py-2 px-2 text-right">{t(`${KEY}.colItemsCount`)}</th>
-                <th className="py-2 px-2 text-right">{t(`${KEY}.colLumpSumTotal`)}</th>
+                <th scope="col" className="py-2 px-2">{t(`${KEY}.colSystemPhase`)}</th>
+                <th scope="col" className="py-2 px-2">{t(`${KEY}.colPrimaryInclusions`)}</th>
+                <th scope="col" className="py-2 px-2 text-right">{t(`${KEY}.colItemsCount`)}</th>
+                <th scope="col" className="py-2 px-2 text-right">{t(`${KEY}.colLumpSumTotal`)}</th>
               </tr>
             </thead>
             <tbody>

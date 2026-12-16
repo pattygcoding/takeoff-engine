@@ -171,9 +171,9 @@ export function ModalProvider({ children }: Readonly<{ children: ReactNode }>) {
                 {dialogIcon(modalState)}
               </div>
               <div className="flex-1 min-w-0">
-                <h3 id="modal-title" className="text-base font-bold text-slate-900 leading-6">
+                <h2 id="modal-title" className="text-base font-bold text-slate-900 leading-6">
                   {modalState.title}
-                </h3>
+                </h2>
                 {modalState.message && (
                   <p id="modal-message" className="mt-1.5 text-sm text-slate-600 whitespace-pre-wrap leading-relaxed">
                     {modalState.message}

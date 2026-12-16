@@ -8,6 +8,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['tests/**/*.vitest.{ts,tsx}'],
+    setupFiles: ['tests/helpers/dialogPolyfill.ts'],
     clearMocks: true,
   },
 });
