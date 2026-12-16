@@ -762,11 +762,11 @@ export default function AdminPortal() {
       const aIsPatty =
         a.username?.toLowerCase() === 'patty_g7' ||
         a.email?.toLowerCase().includes('patty_g7') ||
-        a.email?.toLowerCase().includes('pattygsocials@gmail.com');
+        a.email?.toLowerCase().includes('contact@takeoffengine.com');
       const bIsPatty =
         b.username?.toLowerCase() === 'patty_g7' ||
         b.email?.toLowerCase().includes('patty_g7') ||
-        b.email?.toLowerCase().includes('pattygsocials@gmail.com');
+        b.email?.toLowerCase().includes('contact@takeoffengine.com');
       if (aIsPatty && !bIsPatty) return -1;
       if (!aIsPatty && bIsPatty) return 1;
       return 0;

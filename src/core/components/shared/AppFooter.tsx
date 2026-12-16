@@ -161,10 +161,10 @@ export default function AppFooter() {
               {t('core.footer.supportEmailLabel', 'Contact Support:')}
             </p>
             <a
-              href="mailto:pattygsocials@gmail.com"
+              href="mailto:contact@takeoffengine.com"
               className="inline-block text-xs font-bold text-blue-400 hover:text-blue-300 hover:underline transition"
             >
-              pattygsocials@gmail.com
+              contact@takeoffengine.com
             </a>
             <p className="text-[11px] text-slate-400 leading-normal pt-1">
               {t('core.footer.merchantOfRecordNotice', 'Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders.')}

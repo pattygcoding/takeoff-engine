@@ -152,10 +152,10 @@ export default function TermsOfServicePage() {
             </p>
             <div className="pt-2">
               <a
-                href="mailto:pattygsocials@gmail.com"
+                href="mailto:contact@takeoffengine.com"
                 className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition"
               >
-                <Mail className="w-4 h-4" /> pattygsocials@gmail.com
+                <Mail className="w-4 h-4" /> contact@takeoffengine.com
               </a>
             </div>
           </section>

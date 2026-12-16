@@ -105,7 +105,7 @@ test('accessibility statement is reachable and offers an existing support contac
   await page.goto('/login?lang=en');
   await page.getByRole('link', { name: 'Accessibility', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Accessibility' })).toBeFocused();
-  await expect(page.locator('article a[href="mailto:pattygsocials@gmail.com"]')).toBeVisible();
+  await expect(page.locator('article a[href="mailto:contact@takeoffengine.com"]')).toBeVisible();
 });
 
 test('unknown pages show a not-found page while workspace links still ask visitors to log in', async ({ page }) => {

@@ -49,8 +49,8 @@ export default function AccessibilityPage() {
       <section className="mt-8 space-y-3">
         <h2 className="text-xl font-bold">{t('core.accessibility.statement.contactTitle')}</h2>
         <p className="leading-relaxed text-slate-700 dark:text-slate-300">{t('core.accessibility.statement.contact')}</p>
-        <a href="mailto:pattygsocials@gmail.com" className="inline-block py-1 break-all underline text-blue-700 dark:text-blue-300">
-          pattygsocials@gmail.com
+        <a href="mailto:contact@takeoffengine.com" className="inline-block py-1 break-all underline text-blue-700 dark:text-blue-300">
+          contact@takeoffengine.com
         </a>
         <p className="leading-relaxed text-slate-700 dark:text-slate-300">{t('core.accessibility.statement.details')}</p>
       </section>

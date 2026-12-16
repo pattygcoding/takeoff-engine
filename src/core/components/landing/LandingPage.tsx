@@ -40,7 +40,7 @@ import {
   ENTERPRISE_AI_ASSISTS,
 } from '@/core/constants';
 
-const SUPPORT_EMAIL = 'pattygsocials@gmail.com';
+const SUPPORT_EMAIL = 'contact@takeoffengine.com';
 
 // Dividers for the 4-step strip at 1, 2 and 4 columns.
 const STEP_BORDERS = [
