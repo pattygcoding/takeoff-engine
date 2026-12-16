@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { getTranslation } from '@/core/lib/shared/i18n';
 
 vi.mock('@/core/components/context/I18nContext', () => ({
@@ -15,9 +15,7 @@ import DemoVideo from '@/core/components/landing/DemoVideo';
 
 /** jsdom has no media stack; stub the two methods the component calls. */
 function stubMediaElement() {
-  const playSpy = vi
-    .spyOn(HTMLMediaElement.prototype, 'play')
-    .mockImplementation(() => Promise.resolve());
+  const playSpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
   const pauseSpy = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
   return { playSpy, pauseSpy };
 }
@@ -57,7 +55,7 @@ describe('DemoVideo', () => {
     expect(video?.getAttribute('preload')).toBe('metadata');
     expect(video?.hasAttribute('playsinline') || video?.playsInline).toBe(true);
     expect(video?.getAttribute('aria-label')).toBe(
-      'Recorded product demo: uploading a takeoff spreadsheet through to exporting a proposal.',
+      'Recorded product demo: AI spreadsheet import, estimate editing, document layouts and proposal sending.',
     );
 
     const sources = Array.from(video?.querySelectorAll('source') ?? []);
@@ -67,24 +65,48 @@ describe('DemoVideo', () => {
       '/product/demo/takeoff-engine-demo.mp4',
     ]);
     expect(video?.querySelectorAll('track')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Go back to start' })).toBeTruthy();
   });
 
-  it('does not autoplay under prefers-reduced-motion and exposes play/pause controls instead', () => {
+  it('does not autoplay under prefers-reduced-motion and still exposes the custom controls', () => {
     stubMatchMedia(true);
     const { playSpy, pauseSpy } = stubMediaElement();
     const { container } = render(<DemoVideo />);
 
-    const video = container.querySelector('video');
-    expect(video?.autoplay).toBe(false);
-    expect(video?.controls).toBe(true);
+    expect(container.querySelector('video')?.autoplay).toBe(false);
+    expect(container.querySelector('video')?.controls).toBe(false);
+    expect(screen.getByRole('button', { name: 'Play demo' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Go back to start' })).toBeTruthy();
     expect(pauseSpy).toHaveBeenCalled();
     expect(playSpy).not.toHaveBeenCalled();
   });
 
-  it('pauses while the tab is hidden and resumes when it becomes visible', () => {
+  it('plays, pauses and goes back to the beginning on request', async () => {
+    stubMatchMedia(false);
+    const { playSpy, pauseSpy } = stubMediaElement();
+    const { container } = render(<DemoVideo />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Pause demo' }));
+    expect(pauseSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Play demo' })).toBeTruthy();
+
+    playSpy.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Play demo' }));
+    await waitFor(() => expect(playSpy).toHaveBeenCalledTimes(1));
+
+    const video = container.querySelector('video')!;
+    video.currentTime = 19;
+    playSpy.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Go back to start' }));
+    expect(video.currentTime).toBe(0);
+    await waitFor(() => expect(playSpy).toHaveBeenCalledTimes(1));
+  });
+
+  it('pauses while the tab is hidden and resumes when it becomes visible', async () => {
     stubMatchMedia(false);
     const { playSpy, pauseSpy } = stubMediaElement();
     render(<DemoVideo />);
+    await screen.findByRole('button', { name: 'Pause demo' });
     playSpy.mockClear();
     pauseSpy.mockClear();
 
@@ -95,6 +117,21 @@ describe('DemoVideo', () => {
 
     hidden = false;
     document.dispatchEvent(new Event('visibilitychange'));
-    expect(playSpy).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(playSpy).toHaveBeenCalledTimes(1));
+  });
+
+  it('does not resume a manually paused video when the tab becomes visible', async () => {
+    stubMatchMedia(false);
+    const { playSpy } = stubMediaElement();
+    render(<DemoVideo />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Pause demo' }));
+    playSpy.mockClear();
+
+    let hidden = true;
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    document.dispatchEvent(new Event('visibilitychange'));
+    hidden = false;
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(playSpy).not.toHaveBeenCalled();
   });
 });

@@ -106,7 +106,7 @@
         "t6Desc": "Send a read-only link. Your client reviews the takeoff and signs digitally, so the signed total is recorded on the proposal.",
         "t6ClientUrl": "te.pub/p/0147",
         "ctaCalculator": "Try the live calculator",
-        "ctaDemo": "Watch the 60-second demo",
+        "ctaDemo": "Watch the product demo",
         "ctaProposal": "See a sample proposal",
         "ctaFreeExports": "Start with 5 free exports",
         "ctaPricing": "Compare plans",
@@ -129,9 +129,12 @@
       },
       "demo": {
         "eyebrow": "Product demo",
-        "title": "See a full takeoff in under a minute",
-        "description": "Import a spreadsheet, map the columns, edit pricing and export a client-ready proposal.",
-        "videoLabel": "Recorded product demo: uploading a takeoff spreadsheet through to exporting a proposal."
+        "title": "From AI import to a client-ready proposal",
+        "description": "Import with AI, edit pricing and scope, review document layouts, and send the proposal to your client.",
+        "videoLabel": "Recorded product demo: AI spreadsheet import, estimate editing, document layouts and proposal sending.",
+        "play": "Play demo",
+        "pause": "Pause demo",
+        "restart": "Go back to start"
       },
 
       "topbar": {
