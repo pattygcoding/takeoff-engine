@@ -7,6 +7,7 @@ import { useModal } from '@/core/components/context/ModalContext';
 import { PricingStatus, usePricingDisplay } from '@/core/components/context/PricingContext';
 import { X, Check, FileText, Info } from 'lucide-react';
 import { useSingleFlight } from '@/core/lib/shared/useSingleFlight';
+import { hasLiveSubscription } from '@/core/lib/billing/entitlements';
 import { useModalDialog } from '@/core/lib/shared/useModalDialog';
 import {
   STARTER_PLAN_SEATS,
@@ -34,11 +35,6 @@ function isPlanDowngrade(user: AuthUser, activePlan: string): boolean {
   const currentRank = TIER_HIERARCHY[currentTierOf(user)] || 0;
   const activeRank = TIER_HIERARCHY[activePlan] || 0;
   return user?.subscription_status === 'active' && activeRank < currentRank;
-}
-
-/** Whether the account already holds a live Paddle subscription. */
-function hasLiveSubscription(user: AuthUser): boolean {
-  return Boolean(user?.paddle_subscription_id) && user?.subscription_status === 'active';
 }
 
 /** Whether the account bypasses billing entirely (admin / VIP / paid tier). */
