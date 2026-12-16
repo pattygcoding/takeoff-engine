@@ -2,6 +2,8 @@
 
 This document describes how team workspaces, memberships, and paid seat capacity are intended to work in the frontend. The backend remains authoritative for all permission and capacity decisions.
 
+For the billing rules that govern charges, plans, seats, and plan changes, see [BILLING_RULES.md](./BILLING_RULES.md).
+
 ## Core Model
 
 A paid seat is a capacity slot in an organization. Each organization has a `max_seats` value, which is normally synchronized from its owner's subscription `seat_limit`.
