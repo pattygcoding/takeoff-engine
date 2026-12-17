@@ -153,6 +153,11 @@ export default function DemoVideo() {
       ref={frameRef}
       className="lp-demo-frame overflow-hidden border-2 border-[var(--lp-ink)] bg-[var(--lp-card)] shadow-[var(--lp-shadow-frame)]"
     >
+      {/* Short URL shown above the recording; display only, not a link. */}
+      <div className="border-b border-[var(--lp-rule)] bg-[var(--lp-card)] px-3 py-2 text-center font-mono text-[11.5px] tracking-[0.02em] text-[var(--lp-muted)]">
+        takeoffengine.com/demo
+      </div>
+
       <div className="lp-demo-stage relative aspect-video w-full overflow-hidden bg-[var(--lp-inverse)]">
         <video
           id="product-demo-video"

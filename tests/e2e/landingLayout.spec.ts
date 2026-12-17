@@ -39,6 +39,9 @@ test('landing sections run top to bottom toward signup with no dead anchors', as
   // The hero shows the browser-framed demo directly above the four-step strip, with no URL bar.
   await expect(page.locator('#product-demo-video')).toBeVisible();
   await expect(page.getByText('app.takeoffengine.com/takeoff')).toHaveCount(0);
+  // The centered takeoffengine.com/demo URL above the video is display only, not a link.
+  await expect(page.getByText('takeoffengine.com/demo')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'takeoffengine.com/demo' })).toHaveCount(0);
   await expect(page.getByRole('list', { name: 'Four-step workflow' }).getByRole('listitem')).toHaveCount(4);
   expect(errors).toEqual([]);
 });

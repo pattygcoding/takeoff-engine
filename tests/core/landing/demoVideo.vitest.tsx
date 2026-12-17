@@ -140,9 +140,13 @@ describe('DemoVideo', () => {
     stubMediaElement();
     const { container } = render(<DemoVideo />);
 
-    // No window-chrome banner above the recording: the video is the first thing in the frame.
+    // A plain centered URL sits above the recording; it is display only, not a link.
     const figure = container.querySelector('figure')!;
-    expect(figure.firstElementChild?.className).toContain('lp-demo-stage');
+    const urlBanner = figure.firstElementChild as HTMLElement;
+    expect(urlBanner.tagName).toBe('DIV');
+    expect(urlBanner.textContent).toBe('takeoffengine.com/demo');
+    expect(screen.queryByRole('link', { name: 'takeoffengine.com/demo' })).toBeNull();
+    expect(urlBanner.nextElementSibling?.className).toContain('lp-demo-stage');
     expect(screen.queryByText('app.takeoffengine.com/takeoff')).toBeNull();
     const poster = container.querySelector('img');
     expect(poster?.getAttribute('src')).toBe('/product/demo/takeoff-engine-demo-poster.webp');
