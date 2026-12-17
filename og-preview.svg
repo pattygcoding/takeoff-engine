@@ -1,57 +1,156 @@
-<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="1200" height="630" fill="#0f172a"/>
-  
-  <!-- Subtle background glow -->
-  <circle cx="200" cy="150" r="300" fill="#4f46e5" fill-opacity="0.2" filter="blur(80px)"/>
-  <circle cx="1000" cy="450" r="280" fill="#06b6d4" fill-opacity="0.15" filter="blur(80px)"/>
-  
-  <!-- Brand lockup: the crane-T monogram (same geometry as public/logo.svg) + wordmark. -->
-  <g transform="translate(100 98) scale(2)">
-    <path fill="#ffffff" d="M13.5 5L16 0L18.5 5ZM0 5h32v5H0zM13 10h6v14h-6z"/>
-    <path fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M16 1L1 5M16 1L31 5"/>
-    <path fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M28 10V14A3 3 0 1 1 25 17"/>
-    <path fill="#60a5fa" d="M8 24h16v6H8z"/>
-  </g>
-  <text x="182" y="142" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-weight="800" font-size="34" fill="white">Takeoff Engine</text>
+<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="og-title og-desc">
+  <title id="og-title">Takeoff Engine — Turn Construction Takeoffs Into Professional Proposals in 60 Seconds</title>
+  <desc id="og-desc">Civil and utility estimating platform: import CSV and Excel takeoffs, calculate trench volumes and labor hours, and send client-ready digital proposals.</desc>
+  <!--
+    OpenGraph share card (1200x630), rendered to public/og-preview.png with `npm run og:image`.
 
-  <!-- Main Headline -->
-  <text x="100" y="240" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-weight="900" font-size="52" fill="#ffffff">
-    Construction Takeoffs to
-  </text>
-  <text x="100" y="305" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-weight="900" font-size="52" fill="url(#title_grad)">
-    Client Proposals in 60s
-  </text>
-
-  <!-- Tagline / Description -->
-  <text x="100" y="375" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-weight="400" font-size="24" fill="#94a3b8">
-    Import Bluebeam, PlanSwift &amp; Excel sheets. Calculate trench excavation,
-  </text>
-  <text x="100" y="412" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-weight="400" font-size="24" fill="#94a3b8">
-    labor costs, and generate e-sign proposals automatically.
-  </text>
-
-  <!-- Badges / Features -->
-  <g transform="translate(100, 480)">
-    <rect width="210" height="48" rx="14" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
-    <text x="105" y="30" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-weight="600" font-size="16" fill="#38bdf8" text-anchor="middle">⚡ Instant Trench Math</text>
-  </g>
-
-  <g transform="translate(330, 480)">
-    <rect width="210" height="48" rx="14" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
-    <text x="105" y="30" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-weight="600" font-size="16" fill="#818cf8" text-anchor="middle">📄 Word &amp; PDF Export</text>
-  </g>
-
-  <g transform="translate(560, 480)">
-    <rect width="210" height="48" rx="14" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
-    <text x="105" y="30" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-weight="600" font-size="16" fill="#34d399" text-anchor="middle">✍️ Client E-Signatures</text>
-  </g>
-
-  <!-- Gradients -->
+    Mirrors the public landing page's current design system (the lp tokens in src/index.css):
+    warm paper #f2f0e9, ink #101010, muted #57544c, rule #cfcabd, accent #2563eb,
+    accent text #1d4ed8, white cards with 2px ink borders, square corners, no gradients or glows.
+    The crane-T mark geometry mirrors src/core/components/shared/BrandMark.tsx,
+    public/logo.svg and public/favicon.svg; keep all of them in sync when the mark changes.
+  -->
   <defs>
-    <linearGradient id="title_grad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#818cf8"/>
-      <stop offset="50%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#34d399"/>
-    </linearGradient>
+    <!-- Subtle dot-matrix paper texture, as used behind the landing hero. -->
+    <pattern id="og-dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#cfcabd" />
+    </pattern>
+    <radialGradient id="og-dots-fade" cx="50%" cy="0%" r="82%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
+      <stop offset="58%" stop-color="#ffffff" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </radialGradient>
+    <mask id="og-dots-mask">
+      <rect x="0" y="140" width="1200" height="490" fill="url(#og-dots-fade)" />
+    </mask>
+    <!-- Landing frame lift (lp-shadow-frame), kept soft so the card reads as paper, not glow. -->
+    <filter id="og-frame-shadow" filterUnits="userSpaceOnUse" x="600" y="150" width="620" height="500">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#101010" flood-opacity="0.22" />
+    </filter>
   </defs>
+
+  <!-- Paper -->
+  <rect width="1200" height="630" fill="#f2f0e9" />
+  <rect x="0" y="140" width="1200" height="490" fill="url(#og-dots)" mask="url(#og-dots-mask)" />
+
+  <!-- Ink topbar -->
+  <rect width="1200" height="40" fill="#101010" />
+  <text x="64" y="26" fill="#b9b5a9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" letter-spacing="0.1">Civil &amp; Utility Estimating Platform</text>
+  <text x="1136" y="26" fill="#b9b5a9" text-anchor="end" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="400" letter-spacing="0.1">takeoffengine.com</text>
+
+  <!-- Brand lockup: the crane-T monogram (same geometry as BrandMark.tsx) + wordmark. -->
+  <g transform="translate(64 70) scale(1.55)">
+    <path fill="#101010" d="M13.5 5L16 0L18.5 5ZM0 5h32v5H0zM13 10h6v14h-6z" />
+    <path fill="none" stroke="#101010" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M16 1L1 5M16 1L31 5" />
+    <path fill="none" stroke="#101010" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M28 10V14A3 3 0 1 1 25 17" />
+    <path fill="#2563eb" d="M8 24h16v6H8z" />
+  </g>
+  <text x="131" y="105" fill="#101010" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="30" font-weight="800" letter-spacing="-0.6">Takeoff Engine</text>
+
+  <!-- Site header CTA, drawn like .lp-btn (ink block, paper text, square corners). -->
+  <rect x="988" y="74" width="148" height="44" fill="#101010" />
+  <text x="1062" y="101.5" fill="#f2f0e9" text-anchor="middle" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="600">Get Started Free</text>
+
+  <!-- Header rule, matching the landing nav's 2px ink border. -->
+  <rect x="0" y="138" width="1200" height="2" fill="#101010" />
+
+  <!-- Hero headline: the landing page's headline, set in Segoe UI extrabold with tight tracking. -->
+  <g fill="#101010" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="46" font-weight="800" letter-spacing="-2">
+    <text x="64" y="224">Turn Construction</text>
+    <text x="64" y="278">Takeoffs Into</text>
+    <text x="64" y="332">Professional Proposals</text>
+    <text x="64" y="386">in 60 Seconds</text>
+  </g>
+
+  <!-- Hero subtitle -->
+  <g fill="#57544c" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="17.5" font-weight="400" letter-spacing="-0.1">
+    <text x="64" y="428">Import CSV &amp; Excel sheets directly from Bluebeam, PlanSwift,</text>
+    <text x="64" y="453">or Trimble. Auto-calculate trench volumes, production labor</text>
+    <text x="64" y="478">hours, and client proposals with digital signatures.</text>
+  </g>
+
+  <!-- Hero badge row: blue square bullets on the paper, as on the landing page. -->
+  <g font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#101010">
+    <rect x="64" y="517" width="8" height="8" fill="#2563eb" />
+    <text x="81" y="526">No credit card required</text>
+    <rect x="252" y="517" width="8" height="8" fill="#2563eb" />
+    <text x="269" y="526">Instant PDF exports</text>
+    <rect x="415" y="517" width="8" height="8" fill="#2563eb" />
+    <text x="432" y="526">Auto column alias mapper</text>
+  </g>
+
+  <!-- Landing hero product preview: the takeoff screen in a browser frame, drawn with the palette. -->
+  <g filter="url(#og-frame-shadow)">
+    <!-- 3px ink frame -->
+    <rect x="648" y="174" width="488" height="384" fill="#101010" />
+    <!-- Card surface -->
+    <rect x="651" y="177" width="482" height="378" fill="#ffffff" />
+
+    <!-- Browser chrome -->
+    <rect x="651" y="177" width="482" height="38" fill="#101010" />
+    <rect x="667" y="191" width="11" height="11" fill="#38352f" />
+    <rect x="685" y="191" width="11" height="11" fill="#38352f" />
+    <rect x="703" y="191" width="11" height="11" fill="#60a5fa" />
+    <text x="1117" y="201" fill="#b9b5a9" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="12">Interactive preview</text>
+
+    <!-- Screen switcher: Takeoff import is selected, with the accent underline. -->
+    <rect x="651" y="215" width="482" height="46" fill="#fbfaf6" />
+    <rect x="651" y="215" width="160" height="44" fill="#ffffff" />
+    <rect x="651" y="256" width="160" height="3" fill="#2563eb" />
+
+    <rect x="811" y="215" width="1" height="44" fill="#cfcabd" />
+    <rect x="972" y="215" width="1" height="44" fill="#cfcabd" />
+    <text x="731" y="241" fill="#101010" text-anchor="middle" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="600">Takeoff import</text>
+    <text x="892" y="241" fill="#57544c" text-anchor="middle" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="600">Client proposal</text>
+    <text x="1052" y="241" fill="#57544c" text-anchor="middle" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="600">Export &amp; e-sign</text>
+    <!-- Tab strip bottom rule -->
+    <rect x="651" y="261" width="482" height="2" fill="#101010" />
+
+    <!-- File row -->
+    <text x="671" y="298" fill="#101010" font-family="Consolas, ui-monospace, monospace" font-size="13">sewer_main_takeoff.xlsx</text>
+    <path fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" d="M930 293L935 298L945 288" />
+    <text x="1113" y="298" fill="#1d4ed8" text-anchor="end" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="600">4 columns auto-mapped</text>
+    <rect x="671" y="311" width="442" height="1" fill="#cfcabd" />
+
+    <!-- Column headers -->
+    <g fill="#57544c" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" font-weight="600" letter-spacing="0.6">
+      <text x="671" y="334">ITEM</text>
+      <text x="945" y="334" text-anchor="end">QTY</text>
+      <text x="1024" y="334" text-anchor="end">UNIT</text>
+      <text x="1113" y="334" text-anchor="end">AMOUNT</text>
+    </g>
+
+    <!-- Line items (same sample rows the landing preview uses) -->
+    <g font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="14" fill="#101010">
+      <rect x="671" y="346" width="442" height="1" fill="#cfcabd" />
+      <text x="671" y="368">Trench excavation</text>
+      <text x="945" y="368" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="13">277.8 CY</text>
+      <text x="1024" y="368" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="13">$18.00</text>
+      <text x="1113" y="368" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="13">$5,000.40</text>
+
+      <rect x="671" y="380" width="442" height="1" fill="#cfcabd" />
+      <text x="671" y="402">8&quot; PVC pipe</text>
+      <text x="945" y="402" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="13">500 LF</text>
+      <text x="1024" y="402" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="13">$14.50</text>
+      <text x="1113" y="402" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="13">$7,250.00</text>
+
+      <rect x="671" y="414" width="442" height="1" fill="#cfcabd" />
+      <text x="671" y="436">Pipe bedding</text>
+      <text x="945" y="436" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="13">62.0 CY</text>
+      <text x="1024" y="436" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="13">$38.00</text>
+      <text x="1113" y="436" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="13">$2,356.00</text>
+
+      <rect x="671" y="448" width="442" height="1" fill="#cfcabd" />
+      <text x="671" y="470">Backfill &amp; compaction</text>
+      <text x="945" y="470" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="13">271.3 CY</text>
+      <text x="1024" y="470" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="13">$11.00</text>
+      <text x="1113" y="470" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="13">$2,984.30</text>
+    </g>
+
+    <!-- Total bar -->
+    <rect x="671" y="484" width="442" height="40" fill="#2563eb" />
+    <text x="683" y="509.5" fill="#ffffff" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="700">Total</text>
+    <text x="1101" y="510.5" fill="#ffffff" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="17" font-weight="700">$17,590.70</text>
+  </g>
 </svg>
+
