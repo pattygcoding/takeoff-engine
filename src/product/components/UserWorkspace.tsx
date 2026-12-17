@@ -1,4 +1,5 @@
 import { lazy, useState } from 'react';
+import { PAGE_CONTAINER_CLASS } from '@/core/constants/layout.constants';
 import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import Stepper from '@/product/components/Stepper';
 import BackToProjectsLink from '@/product/components/BackToProjectsLink';
@@ -176,7 +177,7 @@ export default function UserWorkspace() {
         element={
           <>
             <div className="bg-slate-50/80 dark:bg-slate-900/60 border-b border-slate-200/70 dark:border-slate-800/80">
-              <div className="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+              <div className={`${PAGE_CONTAINER_CLASS} py-2.5 flex flex-wrap items-center justify-between gap-3`}>
                 <BackToProjectsLink username={username || ''} />
                 {items.length > 0 && (
                   <button

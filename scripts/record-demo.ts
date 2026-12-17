@@ -51,17 +51,20 @@ function requireDemoPassword(): string {
  * Injected before any app JavaScript runs on every navigation:
  * - a visible cursor dot (Playwright videos never capture the OS cursor),
  * - a click ripple,
- * - clean-UI CSS (no scrollbars, toasts or Infisical environment badge).
+ * - clean-UI CSS (no scrollbars, toasts or Infisical environment badge),
+ * - demo-recording mode, so "Or Copy Public Link" shows https://takeoffengine.com/p/<token>
+ *   instead of the localhost dev URL (see src/core/lib/shared/publicShareLink.ts).
  * The dot uses pointer-events: none so it can never steal a click, and the
  * ripple is disabled under prefers-reduced-motion.
  */
 const CURSOR_SCRIPT = `(() => {
   if (window.__demoCursor) return;
   window.__demoCursor = true;
-  // Force the light theme before React mounts: the app defaults to dark, and the
-  // landing page's --lp-paper palette is the look the recording must match.
+  // Force the light theme and demo-recording mode before React mounts: the app defaults to dark,
+  // and the recorded proposal link must read as the real published URL, not localhost.
   try {
     localStorage.setItem('takeoff_engine_theme', 'light');
+    localStorage.setItem('takeoff_engine_demo_recording', '1');
     document.documentElement.classList.remove('dark');
     document.documentElement.classList.add('light');
   } catch (error) {

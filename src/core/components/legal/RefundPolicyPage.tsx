@@ -1,4 +1,5 @@
 import React from 'react';
+import { PAGE_CONTAINER_CLASS } from '@/core/constants/layout.constants';
 import { Check, Mail } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/core/components/context/AuthContext';
@@ -86,7 +87,7 @@ export default function RefundPolicyPage() {
       />
       {/* Header Bar */}
       <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 shadow-2xs">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
+        <div className={`${PAGE_CONTAINER_CLASS} py-3.5 flex items-center justify-between`}>
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -111,7 +112,7 @@ export default function RefundPolicyPage() {
       </header>
 
       {/* Main Container */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-8 flex-1 w-full">
+      <div className="max-w-4xl mx-auto px-5 sm:px-7 pt-8 flex-1 w-full">
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs p-6 sm:p-10 space-y-8">
           {/* Header Banner */}
           <div className="border-b border-slate-200 dark:border-slate-800 pb-6">

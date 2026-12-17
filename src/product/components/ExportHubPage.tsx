@@ -1,4 +1,5 @@
 import React, { memo, useMemo, useState, useRef, useEffect } from 'react';
+import { PAGE_CONTAINER_CLASS } from '@/core/constants/layout.constants';
 import { createPortal } from 'react-dom';
 import { Lock, FileText } from 'lucide-react';
 import { useParams, Link } from 'react-router-dom';
@@ -420,7 +421,7 @@ export default function ExportHubPage({
     <div className="min-h-screen bg-slate-100 dark:bg-slate-950 pb-16 text-slate-900 dark:text-slate-100">
       {/* Top Breadcrumb & Controls Header (Hidden in Print) */}
       <div className="no-print bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 shadow-2xs">
-        <div className="max-w-7xl mx-auto px-4 py-3 sm:py-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+        <div className={`${PAGE_CONTAINER_CLASS} py-3 sm:py-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3`}>
           <div className="flex items-center gap-3">
             <Link
               to={backUrl}
@@ -469,7 +470,7 @@ export default function ExportHubPage({
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
+      <div className={`${PAGE_CONTAINER_CLASS} py-6 space-y-6`}>
         {/* Template Chooser Grid (4 Rows of 5) */}
         <div id="format-selection-grid" className="no-print bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs scroll-mt-20">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">

@@ -134,4 +134,60 @@ describe('DemoVideo', () => {
     document.dispatchEvent(new Event('visibilitychange'));
     expect(playSpy).not.toHaveBeenCalled();
   });
+
+  it('renders a plain frame with a high-priority poster and an expand control', () => {
+    stubMatchMedia(false);
+    stubMediaElement();
+    const { container } = render(<DemoVideo />);
+
+    // No window-chrome banner above the recording: the video is the first thing in the frame.
+    const figure = container.querySelector('figure')!;
+    expect(figure.firstElementChild?.className).toContain('lp-demo-stage');
+    expect(screen.queryByText('app.takeoffengine.com/takeoff')).toBeNull();
+    const poster = container.querySelector('img');
+    expect(poster?.getAttribute('src')).toBe('/product/demo/takeoff-engine-demo-poster.webp');
+    expect(poster?.getAttribute('alt')).toBe('');
+    expect(poster?.getAttribute('fetchpriority')).toBe('high');
+
+    const expand = screen.getByRole('button', { name: 'View demo full screen' });
+    expect(expand.getAttribute('aria-controls')).toBe('product-demo-video');
+    expect(expand.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('expands the frame into browser fullscreen and labels the exit control', async () => {
+    stubMatchMedia(true);
+    stubMediaElement();
+    const requestFullscreen = vi.fn().mockResolvedValue(undefined);
+    const exitFullscreen = vi.fn().mockResolvedValue(undefined);
+    const originalRequest = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'requestFullscreen');
+    const originalExit = Object.getOwnPropertyDescriptor(document, 'exitFullscreen');
+    Object.defineProperty(HTMLElement.prototype, 'requestFullscreen', { configurable: true, value: requestFullscreen });
+    Object.defineProperty(document, 'exitFullscreen', { configurable: true, value: exitFullscreen });
+    try {
+      const { container } = render(<DemoVideo />);
+      const frame = container.querySelector('figure')!;
+
+      fireEvent.click(screen.getByRole('button', { name: 'View demo full screen' }));
+      await waitFor(() => expect(requestFullscreen).toHaveBeenCalledTimes(1));
+      expect(requestFullscreen.mock.instances[0]).toBe(frame);
+
+      Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => frame });
+      document.dispatchEvent(new Event('fullscreenchange'));
+      const exit = await screen.findByRole('button', { name: 'Exit full screen' });
+      expect(exit.getAttribute('aria-pressed')).toBe('true');
+
+      fireEvent.click(exit);
+      await waitFor(() => expect(exitFullscreen).toHaveBeenCalledTimes(1));
+
+      Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => null });
+      document.dispatchEvent(new Event('fullscreenchange'));
+      expect(await screen.findByRole('button', { name: 'View demo full screen' })).toBeTruthy();
+    } finally {
+      if (originalRequest) Object.defineProperty(HTMLElement.prototype, 'requestFullscreen', originalRequest);
+      else Reflect.deleteProperty(HTMLElement.prototype, 'requestFullscreen');
+      if (originalExit) Object.defineProperty(document, 'exitFullscreen', originalExit);
+      else Reflect.deleteProperty(document, 'exitFullscreen');
+      Reflect.deleteProperty(document, 'fullscreenElement');
+    }
+  });
 });

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PAGE_CONTAINER_CLASS } from '@/core/constants/layout.constants';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/core/components/context/AuthContext';
 import { billingApi } from '@/core/lib/billing/billing';
@@ -232,8 +233,8 @@ export default function PlanOnboardingPage() {
   });
 
   return (
-    <div className="min-h-[calc(100vh-80px)] bg-slate-950 text-white flex flex-col items-center justify-center px-4 py-12">
-      <div className="max-w-6xl w-full">
+    <div className="min-h-[calc(100vh-80px)] bg-slate-950 text-white flex flex-col items-center justify-center py-12">
+      <div className={PAGE_CONTAINER_CLASS}>
         <PricingStatus />
         {error && (
           <div role="alert" className="mb-6 max-w-md mx-auto p-3.5 rounded-xl bg-red-900/40 border border-red-500/50 text-sm text-red-200 text-center">

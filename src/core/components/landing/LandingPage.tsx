@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { PAGE_CONTAINER_CLASS } from '@/core/constants/layout.constants';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { formatCurrency, formatNumber } from '@/core/lib/shared/formatting';
@@ -19,7 +20,6 @@ import { APP_VERSION } from '@/core/constants/appVersion.constants';
 import DotPattern from '@/core/components/landing/DotPattern';
 import GridPattern from '@/core/components/landing/GridPattern';
 import { BentoCard, BentoGrid } from '@/core/components/landing/BentoGrid';
-import ProductPreviewMockup, { type PreviewRow } from '@/core/components/landing/ProductPreviewMockup';
 import DemoVideo from '@/core/components/landing/DemoVideo';
 import TrenchVisualizerSection from '@/core/components/landing/TrenchVisualizerSection';
 import {
@@ -42,14 +42,6 @@ import {
 
 const SUPPORT_EMAIL = 'contact@takeoffengine.com';
 
-// Dividers for the 4-step strip at 1, 2 and 4 columns.
-const STEP_BORDERS = [
-  '',
-  'border-t sm:border-t-0 sm:border-l sm:pl-6',
-  'border-t lg:border-t-0 lg:border-l lg:pl-6',
-  'border-t lg:border-t-0 sm:border-l sm:pl-6',
-];
-
 function SectionHeader({
   label,
   title,
@@ -69,7 +61,7 @@ function SectionHeader({
       <p className="inline-flex items-center border border-current px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.07em]">
         {label}
       </p>
-      <h2 className="mt-4 text-[32px] sm:text-[42px] leading-[1.08] tracking-[-0.035em] font-extrabold max-w-[19em]">{title}</h2>
+      <h2 className="mt-4 text-[32px] sm:text-[42px] leading-[1.08] tracking-[-0.015em] font-extrabold max-w-[19em]">{title}</h2>
       {description && (
         <p className={`mt-4 text-[17px] max-w-[46em] ${onBand ? 'text-white' : 'text-[var(--lp-muted)]'}`}>{description}</p>
       )}
@@ -167,10 +159,9 @@ export default function LandingPage() {
     { href: '#pricing', label: t('core.landing.nav.pricing') },
   ];
 
-  const sampleDate = new Date(2026, 0, 14).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-  // One dataset drives the hero preview mockup and the capability tiles, so the landing page
-  // always shows the same project the product itself would produce.
-  const sampleRows: PreviewRow[] = [
+  // One dataset drives the capability tiles, so the landing page always shows the same project
+  // the product itself would produce.
+  const sampleRows: Array<{ label: string; qty: string; unit: number; amount: number }> = [
     { label: t('core.landing.sampleDoc.row1'), qty: '277.8 CY', unit: 18, amount: 5000.4 },
     { label: t('core.landing.sampleDoc.row2'), qty: '500 LF', unit: 14.5, amount: 7250 },
     { label: t('core.landing.sampleDoc.row3'), qty: '62.0 CY', unit: 38, amount: 2356 },
@@ -187,33 +178,19 @@ export default function LandingPage() {
 
   const sampleProposal = {
     title: t('core.landing.sampleDoc.title'),
-    project: t('core.landing.sampleDoc.project'),
-    number: t('core.landing.sampleDoc.number'),
     signature: 'R. Hartwell',
-    acceptedBy: t('core.landing.sampleDoc.acceptedBy', { date: sampleDate }),
     eSigned: t('core.landing.sampleDoc.eSigned'),
-    note: t('core.landing.sampleDoc.note'),
   };
 
-  const previewExports = {
-    heading: t('core.landing.preview.exportsHeading'),
-    prepared: t('core.landing.preview.exportPrepared'),
-    items: [
-      // Client-facing documents ship as PDF only (see product/lib/pdfExport) — do not add
-      // format claims here that the app cannot actually produce.
-      { label: t('core.landing.preview.exportPdf'), format: 'pdf' as const },
-      { label: t('core.landing.preview.exportPrint'), format: 'print' as const },
-    ],
-  };
-
-  const previewESign = {
-    heading: t('core.landing.preview.eSignHeading'),
-    status: t('core.landing.preview.eSignStatus'),
-    clientUrl: t('core.landing.preview.eSignClientUrl'),
-    note: t('core.landing.preview.eSignNote'),
-  };
+  // Client-facing documents ship as PDF only (see product/lib/pdfExport) — do not add
+  // format claims here that the app cannot actually produce.
+  const exportItems = [
+    { label: t('core.landing.preview.exportPdf'), format: 'pdf' as const },
+    { label: t('core.landing.preview.exportPrint'), format: 'print' as const },
+  ];
 
   const steps = [1, 2, 3, 4].map((n) => ({
+    number: n,
     title: t(`core.landing.steps.s${n}Title`),
     desc: t(`core.landing.steps.s${n}Desc`),
   }));
@@ -284,17 +261,9 @@ export default function LandingPage() {
         canonicalUrl="https://takeoffengine.com/home"
       />
 
-      {/* Top bar */}
-      <div className="bg-[var(--lp-inverse)] text-[var(--lp-inverse-text)] text-[12.5px]">
-        <div className="max-w-[1160px] mx-auto px-5 sm:px-7 h-[34px] flex items-center justify-between">
-          <span className="hidden sm:inline">{t('core.landing.topbar.tagline')}</span>
-          <Link to="/guide" className="hover:text-white transition-colors">{t('core.footer.documentation')}</Link>
-        </div>
-      </div>
-
       {/* Header */}
       <nav className="sticky top-0 z-30 bg-[var(--lp-paper)] border-b-2 border-[var(--lp-ink)]">
-        <div className="max-w-[1160px] mx-auto px-5 sm:px-7 h-[68px] flex items-center gap-6 lg:gap-9">
+        <div className={`${PAGE_CONTAINER_CLASS} h-[68px] flex items-center gap-6 lg:gap-9`}>
           <Link to="/home" className="flex items-center gap-[11px] font-extrabold text-[17px] tracking-[-0.02em]">
             <BrandMark />
             Takeoff Engine
@@ -304,12 +273,15 @@ export default function LandingPage() {
             <LanguageSelector variant="landing" />
           </div>
 
-          <div className="hidden lg:flex gap-7 text-sm font-medium">
+          <div className="hidden lg:flex items-center gap-7 text-sm font-medium">
             {navLinks.map((link) => (
               <a key={link.href} href={link.href} className="py-1 border-b-2 border-transparent hover:border-[var(--lp-ink)] transition-colors">
                 {link.label}
               </a>
             ))}
+            <Link to="/guide" className="py-1 border-b-2 border-transparent hover:border-[var(--lp-ink)] transition-colors">
+              {t('core.footer.documentation')}
+            </Link>
           </div>
 
           <div className="ml-auto hidden md:flex items-center gap-5 text-sm font-medium">
@@ -377,6 +349,13 @@ export default function LandingPage() {
               {link.label}
             </a>
           ))}
+          <Link
+            to="/guide"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block py-3 text-[15px] font-medium border-b border-[var(--lp-rule)]"
+          >
+            {t('core.footer.documentation')}
+          </Link>
           <div className="pt-4 grid grid-cols-2 gap-3">
             <button
               type="button"
@@ -414,15 +393,16 @@ export default function LandingPage() {
           cr={1.2}
           className="pointer-events-none absolute inset-0 h-full w-full text-[var(--lp-rule)] [mask-image:radial-gradient(125%_85%_at_50%_0%,black,transparent_74%)]"
         />
-        <div className="relative max-w-[1160px] mx-auto px-5 sm:px-7">
-          <h1 className="lp-rise text-[38px] sm:text-[50px] lg:text-[68px] leading-[1.14] tracking-[-0.04em] font-extrabold max-w-[1010px]">
-            {t('core.landing.hero.title')}{' '}
-            <span className="whitespace-nowrap">{t('core.landing.hero.titleHighlight')}</span>
-          </h1>
-
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.05fr] gap-12 lg:gap-[72px] mt-14 items-start">
-            <div className="lp-rise" style={{ animationDelay: '90ms' }}>
-              <p className="text-[19px] leading-[1.55] max-w-[30em] text-[var(--lp-ink)]/85">{t('core.landing.hero.subtitle')}</p>
+        <div className={`relative ${PAGE_CONTAINER_CLASS}`}>
+          {/* Headline and copy on the left, product demo on the right: the video starts level with
+              the title so the top-right space under the nav is used instead of sitting empty. */}
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] gap-12 lg:gap-x-10 lg:gap-y-12 items-start">
+            <div className="lp-rise">
+              <h1 className="text-[38px] sm:text-[46px] lg:text-[52px] xl:text-[60px] leading-[1.1] tracking-[-0.02em] font-extrabold">
+                {t('core.landing.hero.title')}{' '}
+                <span className="whitespace-nowrap">{t('core.landing.hero.titleHighlight')}</span>
+              </h1>
+              <p className="mt-6 text-[20px] leading-[1.55] max-w-[30em] text-[var(--lp-ink)]/85">{t('core.landing.hero.subtitle')}</p>
               <div className="flex flex-wrap gap-3 mt-8">
                 <button
                   type="button"
@@ -448,202 +428,39 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* Interactive product preview: the real workspace screens, live inside a
-                browser/laptop frame that is drawn with the palette (no stock device art). */}
-            <figure
-              id="preview"
-              className="lp-rise scroll-mt-20"
-              style={{ animationDelay: '180ms' }}
-              aria-label={t('core.landing.sampleDoc.ariaLabel')}
-            >
-              <ProductPreviewMockup
-                tablistLabel={t('core.landing.preview.tablist')}
-                hint={t('core.landing.preview.hint')}
-                tabLabels={{
-                  takeoff: t('core.landing.preview.tabTakeoff'),
-                  proposal: t('core.landing.preview.tabProposal'),
-                  export: t('core.landing.preview.tabExport'),
-                }}
-                fileLabel="sewer_main_takeoff.xlsx"
-                mappedLabel={t('core.landing.sampleDoc.mapped')}
-                columns={previewColumns}
-                rows={sampleRows}
-                totalLabel={t('core.landing.sampleDoc.total')}
-                totalAmount={sampleTotal}
-                proposal={sampleProposal}
-                exports={previewExports}
-                eSign={previewESign}
-              />
-            </figure>
-          </div>
-
-          {/* Process strip */}
-          <ol className="lp-rise grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mt-[88px] border-t-2 border-[var(--lp-ink)]" style={{ animationDelay: '260ms' }}>
-            {steps.map((step, idx) => (
-              <li
-                key={step.title}
-                className={`py-[22px] pb-[30px] lg:pr-6 border-[var(--lp-rule)] ${STEP_BORDERS[idx]}`}
+            {/* Recorded product demo inside a browser frame, with the four-step workflow strip
+                directly beneath it so the whole ingest → map → calculate → send path reads as
+                one unit above the fold. */}
+            <div className="lp-rise" style={{ animationDelay: '90ms' }}>
+              <DemoVideo />
+              <ol
+                aria-label={t('core.landing.steps.ariaLabel')}
+                className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4"
               >
-                <h2 className="text-lg font-bold mb-1.5 tracking-[-0.01em]">{step.title}</h2>
-                <p className="text-sm text-[var(--lp-muted)]">{step.desc}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      {/* Product demo — the recorded, silent proof of the whole workflow
-          (ingest → map → edit → price → results → export). The interactive mockup
-          above is the hero visual; this section shows the real app in motion. */}
-      <section
-        id="demo"
-        className="relative mt-[72px] sm:mt-[104px] scroll-mt-20 border-t-2 border-[var(--lp-ink)] py-[72px] sm:py-[104px]"
-      >
-        <div className="relative max-w-[1160px] mx-auto px-5 sm:px-7">
-          <div className="lp-rise">
-            <SectionHeader
-              label={t('core.landing.demo.eyebrow')}
-              title={t('core.landing.demo.title')}
-              description={t('core.landing.demo.description')}
-            />
+                {steps.map((step) => (
+                  <li
+                    key={step.title}
+                    className="border border-[var(--lp-rule)] bg-[var(--lp-card)] px-3.5 py-3"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="font-mono text-[11px] font-semibold tracking-[0.06em] text-[var(--lp-accent-text)]"
+                    >
+                      {String(step.number).padStart(2, '0')}
+                    </span>
+                    <h2 className="mt-0.5 text-[14px] font-bold tracking-[-0.01em]">{step.title}</h2>
+                    <p className="mt-1 text-[12px] leading-[1.5] text-[var(--lp-muted)]">{step.desc}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
           </div>
-          <div className="lp-rise" style={{ animationDelay: '90ms' }}>
-            <DemoVideo />
-          </div>
-        </div>
-      </section>
-
-      {/* Capabilities — Bento grid.
-          This replaces the uniform card row a typical landing page uses: six tiles on a
-          six-column track with deliberate size variety, each carrying a live mini-visual.
-          A tiled line grid (Magic UI grid-pattern port) adds depth behind them. */}
-      <section
-        id="features"
-        className="relative mt-[72px] sm:mt-[104px] scroll-mt-20 border-t-2 border-[var(--lp-ink)] py-[72px] sm:py-[104px]"
-      >
-        <GridPattern
-          width={56}
-          height={56}
-          className="pointer-events-none absolute inset-0 h-full w-full fill-none stroke-[var(--lp-rule)] [mask-image:linear-gradient(to_bottom,black_2%,transparent_46%)]"
-        />
-        <div className="relative max-w-[1160px] mx-auto px-5 sm:px-7">
-          <div className="lp-rise">
-            <SectionHeader
-              label={t('core.landing.bento.tag')}
-              title={t('core.landing.bento.title')}
-              description={t('core.landing.bento.description')}
-            />
-          </div>
-
-          <BentoGrid>
-            <BentoCard
-              className="lp-rise sm:col-span-2 lg:col-span-3"
-              icon={Layers}
-              name={t('core.landing.bento.t1Title')}
-              description={t('core.landing.bento.t1Desc')}
-              visual={
-                <ColumnMappingVisual
-                  mappedLabel={t('core.landing.sampleDoc.mapped')}
-                  columnLabels={[
-                    previewColumns.item,
-                    previewColumns.qty,
-                    previewColumns.unit,
-                    previewColumns.amount,
-                  ]}
-                />
-              }
-              cta={t('core.landing.bento.ctaDemo')}
-              href="#demo"
-            />
-            <BentoCard
-              className="lp-rise sm:col-span-2 lg:col-span-3"
-              style={{ animationDelay: '80ms' }}
-              icon={FileText}
-              name={t('core.landing.bento.t2Title')}
-              description={t('core.landing.bento.t2Desc')}
-              visual={
-                <ProposalVisual
-                  documentTitle={sampleProposal.title}
-                  eSigned={sampleProposal.eSigned}
-                  lines={sampleRows.slice(0, 2).map(({ label, amount }) => ({ label, amount }))}
-                  totalLabel={t('core.landing.sampleDoc.total')}
-                  totalAmount={sampleTotal}
-                />
-              }
-              cta={t('core.landing.bento.ctaProposal')}
-              href="#preview"
-            />
-            <BentoCard
-              className="lp-rise lg:col-span-2"
-              style={{ animationDelay: '160ms' }}
-              icon={Ruler}
-              name={t('core.landing.bento.t3Title')}
-              description={t('core.landing.bento.t3Desc')}
-              visual={
-                <VolumeFormulaVisual
-                  formula={t('core.landing.bento.t3Formula')}
-                  output={formatNumber(totalExcavationCuYd, 1)}
-                  units={t('core.landing.bento.t3Units')}
-                />
-              }
-              cta={t('core.landing.bento.ctaCalculator')}
-              href="#calculator"
-            />
-            <BentoCard
-              className="lp-rise lg:col-span-2"
-              style={{ animationDelay: '240ms' }}
-              icon={Table2}
-              name={t('core.landing.bento.t4Title')}
-              description={t('core.landing.bento.t4Desc')}
-              visual={
-                <EditableGridVisual
-                  headers={{
-                    item: previewColumns.item,
-                    qty: previewColumns.qty,
-                    rate: t('core.landing.bento.t4ColRate'),
-                  }}
-                  rows={sampleRows
-                    .slice(0, 3)
-                    .map(({ label, qty, unit }) => ({ label, qty, rate: unit }))}
-                />
-              }
-              cta={t('core.landing.bento.ctaFreeExports')}
-              href="#pricing"
-            />
-            <BentoCard
-              className="lp-rise sm:col-span-2 lg:col-span-2"
-              style={{ animationDelay: '320ms' }}
-              icon={Download}
-              name={t('core.landing.bento.t5Title')}
-              description={t('core.landing.bento.t5Desc')}
-              visual={<ExportFormatVisual items={previewExports.items} />}
-              cta={t('core.landing.bento.ctaPricing')}
-              href="#pricing"
-            />
-            <BentoCard
-              layout="row"
-              className="lp-rise sm:col-span-2 lg:col-span-6"
-              style={{ animationDelay: '400ms' }}
-              icon={Signature}
-              name={t('core.landing.bento.t6Title')}
-              description={t('core.landing.bento.t6Desc')}
-              visual={
-                <SignatureVisual
-                  clientUrl={t('core.landing.bento.t6ClientUrl')}
-                  signature={sampleProposal.signature}
-                  eSigned={sampleProposal.eSigned}
-                />
-              }
-              cta={t('core.landing.bento.ctaESign')}
-              href="#pricing"
-            />
-          </BentoGrid>
         </div>
       </section>
 
       {/* Calculator */}
       <section id="calculator" className="mt-[72px] sm:mt-[104px] py-[72px] sm:py-[104px] bg-[var(--lp-band)] text-white border-y-2 border-[var(--lp-ink)] scroll-mt-16">
-        <div className="max-w-[1160px] mx-auto px-5 sm:px-7">
+        <div className={PAGE_CONTAINER_CLASS}>
           <SectionHeader
             onBand
             label={t('core.landing.calculator.tag')}
@@ -740,9 +557,137 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* Capabilities — Bento grid.
+          This replaces the uniform card row a typical landing page uses: six tiles on a
+          six-column track with deliberate size variety, each carrying a live mini-visual.
+          A tiled line grid (Magic UI grid-pattern port) adds depth behind them. */}
+      <section
+        id="features"
+        className="relative mt-[72px] sm:mt-[104px] scroll-mt-20 border-t-2 border-[var(--lp-ink)] py-[72px] sm:py-[104px]"
+      >
+        <GridPattern
+          width={56}
+          height={56}
+          className="pointer-events-none absolute inset-0 h-full w-full fill-none stroke-[var(--lp-rule)] [mask-image:linear-gradient(to_bottom,black_2%,transparent_46%)]"
+        />
+        <div className={`relative ${PAGE_CONTAINER_CLASS}`}>
+          <div className="lp-rise">
+            <SectionHeader
+              label={t('core.landing.bento.tag')}
+              title={t('core.landing.bento.title')}
+              description={t('core.landing.bento.description')}
+            />
+          </div>
+
+          <BentoGrid>
+            <BentoCard
+              className="lp-rise sm:col-span-2 lg:col-span-3"
+              icon={Layers}
+              name={t('core.landing.bento.t1Title')}
+              description={t('core.landing.bento.t1Desc')}
+              visual={
+                <ColumnMappingVisual
+                  mappedLabel={t('core.landing.sampleDoc.mapped')}
+                  columnLabels={[
+                    previewColumns.item,
+                    previewColumns.qty,
+                    previewColumns.unit,
+                    previewColumns.amount,
+                  ]}
+                />
+              }
+              cta={t('core.landing.bento.ctaCalculator')}
+              href="#calculator"
+            />
+            <BentoCard
+              className="lp-rise sm:col-span-2 lg:col-span-3"
+              style={{ animationDelay: '80ms' }}
+              icon={FileText}
+              name={t('core.landing.bento.t2Title')}
+              description={t('core.landing.bento.t2Desc')}
+              visual={
+                <ProposalVisual
+                  documentTitle={sampleProposal.title}
+                  eSigned={sampleProposal.eSigned}
+                  lines={sampleRows.slice(0, 2).map(({ label, amount }) => ({ label, amount }))}
+                  totalLabel={t('core.landing.sampleDoc.total')}
+                  totalAmount={sampleTotal}
+                />
+              }
+              cta={t('core.landing.bento.ctaPricing')}
+              href="#pricing"
+            />
+            <BentoCard
+              className="lp-rise lg:col-span-2"
+              style={{ animationDelay: '160ms' }}
+              icon={Ruler}
+              name={t('core.landing.bento.t3Title')}
+              description={t('core.landing.bento.t3Desc')}
+              visual={
+                <VolumeFormulaVisual
+                  formula={t('core.landing.bento.t3Formula')}
+                  output={formatNumber(totalExcavationCuYd, 1)}
+                  units={t('core.landing.bento.t3Units')}
+                />
+              }
+              cta={t('core.landing.bento.ctaCalculator')}
+              href="#calculator"
+            />
+            <BentoCard
+              className="lp-rise lg:col-span-2"
+              style={{ animationDelay: '240ms' }}
+              icon={Table2}
+              name={t('core.landing.bento.t4Title')}
+              description={t('core.landing.bento.t4Desc')}
+              visual={
+                <EditableGridVisual
+                  headers={{
+                    item: previewColumns.item,
+                    qty: previewColumns.qty,
+                    rate: t('core.landing.bento.t4ColRate'),
+                  }}
+                  rows={sampleRows
+                    .slice(0, 3)
+                    .map(({ label, qty, unit }) => ({ label, qty, rate: unit }))}
+                />
+              }
+              cta={t('core.landing.bento.ctaFreeExports')}
+              href="#pricing"
+            />
+            <BentoCard
+              className="lp-rise sm:col-span-2 lg:col-span-2"
+              style={{ animationDelay: '320ms' }}
+              icon={Download}
+              name={t('core.landing.bento.t5Title')}
+              description={t('core.landing.bento.t5Desc')}
+              visual={<ExportFormatVisual items={exportItems} />}
+              cta={t('core.landing.bento.ctaPricing')}
+              href="#pricing"
+            />
+            <BentoCard
+              layout="row"
+              className="lp-rise sm:col-span-2 lg:col-span-6"
+              style={{ animationDelay: '400ms' }}
+              icon={Signature}
+              name={t('core.landing.bento.t6Title')}
+              description={t('core.landing.bento.t6Desc')}
+              visual={
+                <SignatureVisual
+                  clientUrl={t('core.landing.bento.t6ClientUrl')}
+                  signature={sampleProposal.signature}
+                  eSigned={sampleProposal.eSigned}
+                />
+              }
+              cta={t('core.landing.bento.ctaESign')}
+              href="#pricing"
+            />
+          </BentoGrid>
+        </div>
+      </section>
+
       {/* Comparison */}
       <section id="comparison" className="py-[72px] sm:py-[104px] scroll-mt-16">
-        <div className="max-w-[1160px] mx-auto px-5 sm:px-7">
+        <div className={PAGE_CONTAINER_CLASS}>
           <SectionHeader
             label={t('core.landing.comparison.tag')}
             title={t('core.landing.comparison.title')}
@@ -799,7 +744,7 @@ export default function LandingPage() {
 
       {/* Pricing */}
       <section id="pricing" className="py-[72px] sm:py-[104px] border-t-2 border-[var(--lp-ink)] scroll-mt-16">
-        <div className="max-w-[1160px] mx-auto px-5 sm:px-7">
+        <div className={PAGE_CONTAINER_CLASS}>
           <SectionHeader
             label={t('core.landing.pricing.tag')}
             title={t('core.landing.pricing.title')}
@@ -826,7 +771,7 @@ export default function LandingPage() {
                   <span aria-hidden="true" className="absolute left-0 top-0 bottom-0 w-2 bg-[var(--lp-accent)] border-r-2 border-[var(--lp-ink)]" />
                 )}
                 <div>
-                  <h3 className="text-[22px] font-extrabold tracking-[-0.025em] flex items-center gap-3 flex-wrap">
+                  <h3 className="text-[22px] font-extrabold tracking-[-0.01em] flex items-center gap-3 flex-wrap">
                     {t(`core.landing.pricing.${plan.key}.tier`)}
                     {plan.highlight && (
                       <span className="text-[11px] font-semibold tracking-[0.06em] uppercase bg-[var(--lp-accent)] text-white px-2 py-1">
@@ -837,7 +782,7 @@ export default function LandingPage() {
                   <p className="text-sm text-[var(--lp-muted)] mt-1.5 max-w-[19em]">{t(`core.landing.pricing.${plan.key}.description`)}</p>
                 </div>
                 <div>
-                  <div className={`flex items-baseline gap-1 font-mono font-semibold text-[30px] lg:text-[26px] xl:text-[30px] tracking-[-0.04em] tabular-nums ${ready || plan.key === 'freeTrial' ? 'flex-nowrap whitespace-nowrap' : 'flex-wrap'}`}>
+                  <div className={`flex items-baseline gap-1 font-mono font-semibold text-[30px] lg:text-[26px] xl:text-[30px] tracking-[-0.01em] tabular-nums ${ready || plan.key === 'freeTrial' ? 'flex-nowrap whitespace-nowrap' : 'flex-wrap'}`}>
                     <span data-price-amount>{plan.price}</span>
                     <small data-price-cadence className="shrink-0 whitespace-nowrap font-sans font-normal text-[13px] tracking-normal text-[var(--lp-muted)]">
                       {t(`core.landing.pricing.${plan.key}.cadence`)}
@@ -870,7 +815,7 @@ export default function LandingPage() {
 
       {/* Footer */}
       <footer className="bg-[var(--lp-inverse)] text-[var(--lp-inverse-text)] pt-[72px] pb-8 text-sm border-t-8 border-[var(--lp-accent)]">
-        <div className="max-w-[1160px] mx-auto px-5 sm:px-7">
+        <div className={PAGE_CONTAINER_CLASS}>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr] gap-11">
             <div>
               <Link to="/home" className="flex items-center gap-[11px] font-extrabold text-[17px] tracking-[-0.02em] text-white mb-4">

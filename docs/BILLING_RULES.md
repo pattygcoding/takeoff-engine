@@ -353,6 +353,25 @@ subscription.
 - **R-BILL-64** — A call that produced nothing usable (upstream error, timeout, unusable answer) is
   **refunded**. The attempt is not, so repeated forced failures cannot farm provider spend.
   Complimentary accounts are never blocked, but their usage and per-call cost are still recorded.
+- **R-BILL-91** — Provider-cost guardrails sit outside the per-user allowance and apply to **every**
+  account, exempt ones included (details in `takeoff-engine-backend/docs/AI_SPEND_AND_TIMEOUT_GUARDRAILS.md`):
+  - a **whole-request deadline** (`OPENROUTER_REQUEST_DEADLINE_MS`, default 45 s) and **token budget**
+    (`OPENROUTER_MAX_REQUEST_TOKENS`, default 80 000) shared by every provider call of one assist
+    (first call, schema repair, sheet-redirect second pass, verification repair). Each call gets
+    `min(OPENROUTER_TIMEOUT_MS, remaining deadline)`; a prompt above the pre-flight cap
+    (`AI_MAX_PROMPT_TOKENS`, 32 000 est. tokens) is never sent. A request stopped by these guards is
+    refunded and answers `504 AI_PARSE_TIMEOUT` (deadline) or `422 AI_PARSE_BUDGET_EXCEEDED` (budget),
+    and is recorded with the `budget_exceeded` event outcome (migration 011), not as a timeout;
+  - **deployment-wide estimated-spend caps** (`OPENROUTER_DAILY_SPEND_CAP_USD` default 25,
+    `OPENROUTER_MONTHLY_SPEND_CAP_USD` default 200, `0` disables) summed from
+    `ai_parse_events.cost_usd` over the UTC day and UTC month. A tripped cap refuses **before** quota
+    is reserved (`503 AI_PARSE_SPEND_CAP`, nothing charged, no provider call); an unreadable ledger
+    fails closed (`503 AI_DISABLED`);
+  - a per-call timeout (default 20 s), an 8 192-token output cap, and a 1 MB response-body read cap.
+    Timeouts, provider errors and rate-limit responses are **not** retried; only the bounded
+    validation-triggered repair calls (one each) are, and each re-checks the request budget first.
+    A failed call still costs provider tokens — those stay in `ai_parse_events` and count against the
+    spend caps even though the user's assist is refunded.
 
 
 ---
@@ -559,6 +578,8 @@ Each row is a required behaviour. The rule column points at the reasoning above.
 | 76 | Two exports at once with one credit left | One is allowed and spends the credit; the other is refused (single guarded `UPDATE`) | R-BILL-53 |
 | 77 | A legacy `team` subscriber picks Pro | Treated as a downgrade (Team ranks as Enterprise), scheduled for renewal — not an upgrade | R-BILL-40, §18 |
 | 78 | A returning subscriber opens `/onboarding` and picks a plan | The picker calls `change-plan`; no checkout is opened | R-BILL-17, §18 |
+| 79 | Deployment AI spend reaches the daily or monthly cap | `503 AI_PARSE_SPEND_CAP` before quota is reserved; no provider call; exempt accounts refused too; resets when the UTC day/month rolls over | R-BILL-91 |
+| 80 | One assist would exceed the request deadline or token budget | Remaining provider calls are skipped; the assist is refunded; `504 AI_PARSE_TIMEOUT` / `422 AI_PARSE_BUDGET_EXCEEDED`; `budget_exceeded` event row | R-BILL-91, 64 |
 
 
 ---
@@ -595,6 +616,7 @@ this system implements:
 | Read/self-service billing routes | `src/core/routes/billing.routes.ts` (`/subscription-details`, `/customer-portal`, `/redeem-code`) | `tests/core/routes/billing.account.routes.test.ts` |
 | Promo codes | `src/core/models/promoCode.model.ts` | `tests/core/billing/promoRedemption.test.ts` |
 | AI allowance | `src/product/models/aiParseQuota.model.ts` | `tests/product/ai/aiParseQuota.test.ts` |
+| AI spend/timeout guardrails | `src/product/services/aiRequestBudget.ts`, `aiParseAssist.service.ts`, `aiParseQuota.model.ts` (`readAiSpendUsd`, `evaluateSpendCap`) | `tests/product/ai/aiRequestBudget.test.ts`, `tests/product/ai/aiAssistFlow.test.ts` |
 | Frontend live-subscription check, paid-plan entitlements and price display | `src/core/lib/billing/entitlements.ts`, `billing.ts`, `components/billing/UpgradeModal.tsx`, `components/billing/PlanOnboardingPage.tsx`, `components/context/PricingContext` | `tests/core/billing/liveSubscription.vitest.ts`, `tests/core/billing/entitlements.vitest.ts`, `tests/core/billing/planOnboardingFlow.vitest.tsx`, `tests/core/billing/frontendBillingAndPayments.test.ts`, `tests/core/billing/catalogPricing.vitest.tsx` |
 | End-to-end Paddle sandbox | — | `takeoff-engine/tests/qa/core/billing/planChanges.spec.ts`, `subscriptionCheckout.spec.ts`, `subscriptionCancellation.spec.ts`, `tests/qa/core/teams/seatBilling.spec.ts`, `tests/qa/core/teams/teamBillingChanges.spec.ts` |
 

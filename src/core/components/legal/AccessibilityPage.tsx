@@ -5,7 +5,7 @@ export default function AccessibilityPage() {
   const { t } = useTranslation();
 
   return (
-    <article className="max-w-4xl mx-auto px-4 sm:px-6 py-12 text-slate-900 dark:text-slate-100">
+    <article className="max-w-4xl mx-auto px-5 sm:px-7 py-12 text-slate-900 dark:text-slate-100">
       <SeoHead
         title={`${t('core.accessibility.statement.title')} - Takeoff Engine`}
         description={t('core.accessibility.statement.intro')}

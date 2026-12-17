@@ -33,7 +33,7 @@ export default function AuthBrandPanel() {
         <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-white/80">
           {t('core.landing.topbar.tagline')}
         </p>
-        <h2 className="mt-4 text-[30px] font-extrabold leading-[1.16] tracking-[-0.03em] text-white lg:text-[34px]">
+        <h2 className="mt-4 text-[30px] font-extrabold leading-[1.16] tracking-[-0.015em] text-white lg:text-[34px]">
           {t('core.landing.hero.title')}{' '}
           <span className="whitespace-nowrap">{t('core.landing.hero.titleHighlight')}</span>
         </h2>

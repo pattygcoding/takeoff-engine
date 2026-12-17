@@ -14,6 +14,7 @@ email a stale estimate. For the behaviour itself, see `useProjectAutosave.ts`,
 | --- | --- |
 | A brand-new takeoff creates its draft project on the first Step 2 edit (derived name, `status: 'draft'`), and later edits update that same project instead of duplicating it. | `tests/product/projects/projectAutosave.vitest.tsx` |
 | The workspace adopts the created draft and rewrites the URL, so a refresh reopens the same project. | `tests/product/projects/projectWorkspaceAutosave.vitest.tsx` |
+| Renaming a takeoff title shows the new name immediately (never rubber-banding to the old title while the save request is in flight) and restores the old title only if the rename request fails. | `tests/product/projects/projectWorkspaceAutosave.vitest.tsx` |
 | Rapid grid edits coalesce into one debounced request; an unchanged estimate is skipped entirely. | `tests/product/projects/projectAutosave.vitest.tsx` |
 | A locked (awarded / submitted / archived / declined) project never autosaves, and an empty grid never creates a project. | `tests/product/projects/projectAutosave.vitest.tsx` |
 | A failed save reports `status: 'error'`, keeps the last successful timestamp, and is retried on the next edit — never hammered in a loop. | `tests/product/projects/projectAutosave.vitest.tsx` |

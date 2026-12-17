@@ -5,7 +5,8 @@ import { useTranslation } from '@/core/components/context/I18nContext';
 import { authApi } from '@/core/lib/auth/auth';
 import UpgradeModal from '@/core/components/billing/UpgradeModal';
 import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
-import { Zap, ChevronDown, X, Settings, Home, KeyRound, LogOut } from 'lucide-react';
+import { useConfirmLogout } from '@/core/components/auth/useConfirmLogout';
+import { Zap, ChevronDown, X, Settings, KeyRound, LogOut } from 'lucide-react';
 import { useSingleFlight } from '@/core/lib/shared/useSingleFlight';
 import { hasFullAccess, remainingTrialCredits } from '@/core/lib/billing/entitlements';
 import type { UserProfile } from '@/types/models';
@@ -32,9 +33,10 @@ function planChipLabel(user: UserProfile | null): string {
 }
 
 export default function UserMenu() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const confirmLogout = useConfirmLogout();
   const [isOpen, setIsOpen] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
@@ -219,18 +221,6 @@ export default function UserMenu() {
               type="button"
               onClick={() => {
                 setIsOpen(false);
-                navigate('/home');
-              }}
-              className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-[13px] font-medium text-[var(--lp-ink)] transition-colors hover:bg-[var(--lp-tint)]"
-            >
-              <Home aria-hidden="true" className="h-4 w-4 text-[var(--lp-muted)]" />
-              <span>{t('core.userMenu.publicSite')}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setIsOpen(false);
                 setShowPasswordModal(true);
               }}
               className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-[13px] font-medium text-[var(--lp-ink)] transition-colors hover:bg-[var(--lp-tint)]"
@@ -245,7 +235,7 @@ export default function UserMenu() {
               type="button"
               onClick={() => {
                 setIsOpen(false);
-                void logout();
+                void confirmLogout();
               }}
               className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-[13px] font-semibold text-[var(--lp-danger)] transition-colors hover:bg-[var(--lp-danger)]/10"
             >

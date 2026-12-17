@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useId } from 'react';
+import { PAGE_CONTAINER_CLASS } from '@/core/constants/layout.constants';
 import { Info, Crown, AlertTriangle, CalendarClock, Check, X } from 'lucide-react';
 import { useAuth } from '@/core/components/context/AuthContext';
 import { authApi } from '@/core/lib/auth/auth';
@@ -446,7 +447,7 @@ export default function AccountSettings() {
   });
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 text-slate-900 dark:text-slate-100">
+    <div className={`${PAGE_CONTAINER_CLASS} py-8 text-slate-900 dark:text-slate-100`}>
       {/* Header */}
       <div className="flex items-center justify-between mb-8 pb-4 border-b border-slate-200 dark:border-slate-800">
         <div>

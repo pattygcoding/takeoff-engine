@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { PAGE_CONTAINER_CLASS } from '@/core/constants/layout.constants';
 import { projectsApi } from '@/product/lib/projects';
 import { useAuth } from '@/core/components/context/AuthContext';
 import { useModal } from '@/core/components/context/ModalContext';
@@ -250,7 +251,7 @@ export default function ProjectDashboard({
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8">
+    <div className={`${PAGE_CONTAINER_CLASS} py-8`}>
       {/* Header & New Takeoff Button */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <div>

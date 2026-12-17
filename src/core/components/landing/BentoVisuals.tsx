@@ -117,7 +117,7 @@ export function VolumeFormulaVisual({
         </span>
       </div>
       <p className="mt-3 flex items-baseline gap-1.5">
-        <span className="font-mono text-[26px] font-semibold tabular-nums tracking-[-0.03em]">{output}</span>
+        <span className="font-mono text-[26px] font-semibold tabular-nums tracking-[-0.01em]">{output}</span>
         <small className="text-[12px] text-[var(--lp-muted)]">{units}</small>
       </p>
     </div>

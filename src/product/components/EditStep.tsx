@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { PAGE_CONTAINER_CLASS } from '@/core/constants/layout.constants';
 import { Check, CopyPlus, Sparkles, Lock, SlidersHorizontal, Scale, ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/core/components/context/I18nContext';
 import { parseTakeoffFile, buildMappingModalDataFromItems, requestAiMapping } from '@/product/lib/csv';
@@ -386,7 +387,7 @@ export default function EditStep({
   const markupSummary = `${t('product.resultsStep.overheadFixed')} ${formatRatePill(rates?.overheadPct, rates?.overheadType, 10)} · ${t('product.resultsStep.contingencyFixed')} ${formatRatePill(rates?.contingencyPct, rates?.contingencyType, 5)} · ${t('product.resultsStep.profitFixed')} ${formatRatePill(rates?.profitPct, rates?.profitType, 15)}`;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-6 pb-24">
+    <div className={`${PAGE_CONTAINER_CLASS} py-6 pb-24`}>
       {successToast && (
         <div role="status" className="mb-6 p-4 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 rounded-2xl flex items-center gap-2 text-sm font-semibold shadow-xs animate-fade-in">
           <span aria-hidden="true"><Check className="w-4 h-4" /></span>

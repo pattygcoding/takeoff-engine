@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { PAGE_CONTAINER_CLASS } from '@/core/constants/layout.constants';
 import { Zap, ArrowLeft, XCircle, CheckCircle2, Lock, LockOpen, Building2, Pencil, FlaskConical, KeyRound, UserPlus, X, AlertTriangle } from 'lucide-react';
 import { adminApi } from '@/core/lib/admin/admin';
 import { formatNumber } from '@/core/lib/shared/formatting';
@@ -787,8 +788,8 @@ export default function AdminPortal() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 py-8 px-4 sm:px-6 lg:px-8 font-sans">
-      <div className="max-w-7xl mx-auto space-y-8">
+    <div className="min-h-screen bg-slate-950 text-slate-100 py-8 font-sans">
+      <div className={`${PAGE_CONTAINER_CLASS} space-y-8`}>
         <PricingStatus />
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-6">

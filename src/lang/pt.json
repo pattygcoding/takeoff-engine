@@ -6,6 +6,12 @@
       "logIn": "Entrar",
       "signUp": "Cadastrar-se"
     },
+    "logoutConfirm": {
+      "title": "Tem certeza?",
+      "message": "Isso vai desconectar você da sua conta.",
+      "confirm": "Sair",
+      "cancel": "Cancelar"
+    },
     "catalogPricing": {
       "loading": "Carregando preços...",
       "unavailableShort": "Preços indisponíveis",
@@ -134,7 +140,9 @@
         "videoLabel": "Demonstração gravada do produto: da importação de uma planilha de takeoff até a exportação de uma proposta.",
         "play": "Reproduzir demonstração",
         "pause": "Pausar demonstração",
-        "restart": "Voltar ao início"
+        "restart": "Voltar ao início",
+        "fullscreen": "Ver demonstração em tela cheia",
+        "exitFullscreen": "Sair da tela cheia"
       },
       "topbar": {
         "tagline": "Plataforma de estimativa civil e de serviços públicos"
@@ -159,6 +167,7 @@
         "note": "Documento de exemplo para ilustração."
       },
       "steps": {
+        "ariaLabel": "Fluxo de trabalho em quatro etapas",
         "s1Title": "Importar",
         "s1Desc": "Planilhas CSV e Excel do Bluebeam, PlanSwift ou Trimble.",
         "s2Title": "Mapear",

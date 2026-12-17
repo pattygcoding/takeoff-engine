@@ -1428,9 +1428,9 @@ export default function TakeoffGrid({
                             <button
                               type="button"
                               onClick={() => handleSetLaborInputMode('hours')}
-                              className={`px-1.5 py-0.2 rounded font-semibold transition-colors cursor-pointer ${
+                              className={`inline-flex min-h-6 min-w-6 items-center justify-center rounded px-2 py-0.5 font-semibold transition-colors cursor-pointer ${
                                 laborInputMode === 'hours'
-                                  ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs'
+                                  ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-300 shadow-xs'
                                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
                               }`}
                               title={t('product.takeoffGrid.laborHoursPerUnit')}
@@ -1440,9 +1440,9 @@ export default function TakeoffGrid({
                             <button
                               type="button"
                               onClick={() => handleSetLaborInputMode('cost')}
-                              className={`px-1.5 py-0.2 rounded font-semibold transition-colors cursor-pointer ${
+                              className={`inline-flex min-h-6 min-w-6 items-center justify-center rounded px-2 py-0.5 font-semibold transition-colors cursor-pointer ${
                                 laborInputMode === 'cost'
-                                  ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs'
+                                  ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-300 shadow-xs'
                                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
                               }`}
                               title={t('product.takeoffGrid.laborUnitCost')}
@@ -1471,7 +1471,7 @@ export default function TakeoffGrid({
                           type="button"
                           data-column-menu=""
                           onClick={(event) => toggleColumnMenu(event, column)}
-                          className="text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                          className="inline-flex h-6 w-6 items-center justify-center text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
                           title={t('product.takeoffGrid.columns.menuTitle', 'Column options')}
                           aria-label={`${t('product.takeoffGrid.columns.menuTitle', 'Column options')}: ${column.label}`}
                         >

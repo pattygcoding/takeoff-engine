@@ -4,6 +4,13 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- Self-hosted typography (see src/index.css): preload the Latin subsets needed for
+         first paint — Public Sans (body & UI), Barlow Semi Condensed 700 (headings) and
+         IBM Plex Mono 400 (numbers). -->
+    <link rel="preload" href="/fonts/public-sans-300-800-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/barlow-semi-condensed-700-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/ibm-plex-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
     <title>Takeoff Engine — Civil &amp; Utility Estimating Platform</title>
 
     <!--

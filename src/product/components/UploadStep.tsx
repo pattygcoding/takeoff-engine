@@ -477,7 +477,7 @@ export default function UploadStep({
   );
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:py-10">
+    <div className="mx-auto max-w-3xl px-5 sm:px-7 py-8 sm:py-10">
       <div className="mb-6 text-center">
         <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
           {t('product.uploadStep.title')}

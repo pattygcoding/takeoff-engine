@@ -244,27 +244,20 @@ test('reduced motion removes long transitions and focus has a visible outline', 
   expect(parseFloat(style.transitionDuration)).toBeLessThanOrEqual(0.00001);
 });
 
-// The landing product-preview widget swaps whole screens, so the route scan above only ever saw its
-// first panel (the others are not in the DOM until their tab is active). Scan every panel, and once
-// in a non-English locale, whose longer strings are the horizontal-overflow risk. This is what
-// caught the "Deliverables" heading-order regression, which was invisible to the route scan.
-const PREVIEW_LOCALES = ['en', 'fr'];
+// The hero plays the recorded demo inside a browser frame, so its poster and labelled controls are
+// part of the above-the-fold experience every visitor meets — including under reduced motion, when
+// the video never autoplays.
+test('landing hero demo exposes playback and fullscreen controls', async ({ page }) => {
+  await dismissLandingNotice(page);
+  const video = page.locator('#product-demo-video');
+  await expect(video).toBeVisible();
+  await expect(video).toHaveAttribute('poster', '/product/demo/takeoff-engine-demo-poster.webp');
 
-for (const locale of PREVIEW_LOCALES) {
-  test(`landing product preview passes axe on every screen (${locale})`, async ({ page }, testInfo) => {
-    test.skip(locale !== 'en' && testInfo.project.name !== 'desktop-light', 'The non-English scan runs once'); // NOSONAR: intentional single-project skip
-    await dismissLandingNotice(page, locale);
-
-    const tabs = page.locator('[role="tab"]');
-    const panelCount = await tabs.count();
-    expect(panelCount).toBeGreaterThan(0);
-
-    for (let index = 0; index < panelCount; index += 1) {
-      await tabs.nth(index).click();
-      await expect(page.getByRole('tabpanel')).toBeVisible();
-      const results = await new AxeBuilder({ page }).withTags(LANDING_AXE_TAGS).analyze();
-      expect(results.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) }))).toEqual([]);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
-    }
-  });
-}
+  // The suite runs with reduced motion, so the demo stays paused and offers the play control.
+  await expect(page.getByRole('button', { name: 'Play demo' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Go back to start' })).toBeVisible();
+  const expand = page.getByRole('button', { name: 'View demo full screen' });
+  await expect(expand).toHaveAttribute('aria-pressed', 'false');
+  await expand.focus();
+  await expect(expand).toBeFocused();
+});

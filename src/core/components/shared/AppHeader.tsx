@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { Globe } from 'lucide-react';
+import { PAGE_CONTAINER_CLASS } from '@/core/constants/layout.constants';
 import UserMenu from '@/core/components/auth/UserMenu';
 import LanguageSelector from '@/core/components/shared/LanguageSelector';
 import InteractiveHoverButton from '@/core/components/shared/InteractiveHoverButton';
@@ -15,7 +15,7 @@ import { useAccountCreationDisabled } from '@/core/components/context/PricingCon
  * It deliberately borrows the landing page's editorial chrome instead of the product's rounded
  * cards — a 2px ink rule, 36px square controls and the shared --lp-* palette — so moving between
  * the marketing site and the app never looks like two different products. The container mirrors
- * the app footer and page width (`max-w-6xl` + `px-4`) so the brand and every control line up with
+ * the app footer and every page container (`PAGE_CONTAINER_CLASS`) so the brand and every control line
  * the content underneath.
  */
 export default function AppHeader() {
@@ -24,11 +24,10 @@ export default function AppHeader() {
   const accountCreationDisabled = useAccountCreationDisabled();
   const navigate = useNavigate();
   const brandPath = isAuthenticated && user?.username ? `/${user.username}` : '/home';
-  const publicSiteLabel = t('core.appHeader.publicSite', 'Open the public site & free calculator');
 
   return (
     <header className="no-print border-b-2 border-[var(--lp-ink)] bg-[var(--lp-paper)] text-[var(--lp-ink)] transition-colors duration-200">
-      <div className="mx-auto flex h-[60px] max-w-6xl items-center gap-2 px-4 sm:h-[68px] sm:gap-4">
+      <div className={`${PAGE_CONTAINER_CLASS} flex h-[60px] items-center gap-2 sm:h-[68px] sm:gap-4`}>
         {/* Brand block: wordmark, the product descriptor and the language switch share the left side. */}
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <Link to={brandPath} className="flex min-w-0 items-center gap-2 font-extrabold tracking-[-0.02em] sm:gap-2.5">
@@ -55,16 +54,6 @@ export default function AppHeader() {
           <div className="hidden min-[380px]:block">
             <ThemeToggle variant="landing" />
           </div>
-
-          <button
-            type="button"
-            onClick={() => navigate('/home')}
-            aria-label={publicSiteLabel}
-            title={publicSiteLabel}
-            className="hidden h-9 w-9 cursor-pointer items-center justify-center border border-[var(--lp-ink)] bg-transparent text-[var(--lp-ink)] transition-colors hover:bg-[var(--lp-ink)] hover:text-[var(--lp-paper)] sm:inline-flex"
-          >
-            <Globe aria-hidden="true" className="h-4 w-4" />
-          </button>
 
           <span aria-hidden="true" className="hidden h-6 w-px shrink-0 bg-[var(--lp-rule)] sm:block" />
 

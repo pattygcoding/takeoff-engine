@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { PAGE_CONTAINER_CLASS } from '@/core/constants/layout.constants';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/core/components/context/AuthContext';
 import { useTranslation } from '@/core/components/context/I18nContext';
@@ -317,7 +318,7 @@ export default function ClientGuidePage() {
       />
       {/* Header Bar */}
       <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 shadow-2xs transition-colors">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
+        <div className={`${PAGE_CONTAINER_CLASS} py-3.5 flex items-center justify-between`}>
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -359,7 +360,7 @@ export default function ClientGuidePage() {
       </header>
 
       {/* Main Container - Renders CLIENT_GUIDE.md directly in a clean page container */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-8">
+      <div className="max-w-4xl mx-auto px-5 sm:px-7 pt-8">
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs p-6 sm:p-10 min-h-[500px] transition-colors">
           {loading ? (
             <div className="flex items-center justify-center py-20 text-slate-500 dark:text-slate-500">

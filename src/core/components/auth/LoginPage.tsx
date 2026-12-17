@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PAGE_CONTAINER_CLASS } from '@/core/constants/layout.constants';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '@/core/components/context/AuthContext';
 import { authApi } from '@/core/lib/auth/auth';
@@ -259,14 +260,15 @@ export default function LoginPage({ initialView = 'login' }) {
   const seoData = loginSeoData(view, t);
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[calc(100vh-80px)] px-4 py-8">
+    <div className="flex flex-col items-center justify-center min-h-[calc(100vh-80px)] py-8">
       <SeoHead
         title={seoData.title}
         description={seoData.description}
         canonicalUrl={seoData.canonicalUrl}
       />
+      <div className={`${PAGE_CONTAINER_CLASS} flex flex-col`}>
       {/* Back to Home / Public site navigation banner */}
-      <div className="w-full mb-4 flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 max-w-6xl">
+      <div className="w-full mb-4 flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400">
         <button
           type="button"
           onClick={() => navigate('/home')}
@@ -308,8 +310,8 @@ export default function LoginPage({ initialView = 'login' }) {
 
       <div className={`w-full transition-all duration-300 ${
         view === 'plan-select'
-          ? 'max-w-6xl rounded-3xl shadow-2xl p-6 sm:p-10 bg-slate-950 border border-slate-800 text-white'
-          : 'max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_28rem] border-2 border-[var(--lp-ink)] bg-[var(--lp-card)] text-[var(--lp-ink)] shadow-[var(--lp-shadow-frame)]'
+          ? 'mx-auto max-w-6xl rounded-3xl shadow-2xl p-6 sm:p-10 bg-slate-950 border border-slate-800 text-white'
+          : 'lg:grid lg:grid-cols-[minmax(0,1fr)_28rem] border-2 border-[var(--lp-ink)] bg-[var(--lp-card)] text-[var(--lp-ink)] shadow-[var(--lp-shadow-frame)]'
       }`}>
         {/* Desktop-only brand half of the split layout; the form column below keeps its own padding. */}
         {view !== 'plan-select' && <AuthBrandPanel />}
@@ -677,6 +679,7 @@ export default function LoginPage({ initialView = 'login' }) {
           </div>
         )}
         </div>
+      </div>
       </div>
     </div>
   );

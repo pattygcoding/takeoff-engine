@@ -6,6 +6,12 @@
       "logIn": "Se connecter",
       "signUp": "S'inscrire"
     },
+    "logoutConfirm": {
+      "title": "Êtes-vous sûr ?",
+      "message": "Cela va vous déconnecter de votre compte.",
+      "confirm": "Se déconnecter",
+      "cancel": "Annuler"
+    },
     "catalogPricing": {
       "loading": "Chargement des prix...",
       "unavailableShort": "Prix indisponibles",
@@ -134,7 +140,9 @@
         "videoLabel": "Démonstration enregistrée du produit : de l'import d'une feuille de métré jusqu'à l'export d'un devis.",
         "play": "Lire la démonstration",
         "pause": "Mettre la démonstration en pause",
-        "restart": "Revenir au début"
+        "restart": "Revenir au début",
+        "fullscreen": "Voir la démonstration en plein écran",
+        "exitFullscreen": "Quitter le plein écran"
       },
       "topbar": {
         "tagline": "Plateforme d'estimation civile et de services publics"
@@ -159,6 +167,7 @@
         "note": "Document d'exemple à titre d'illustration."
       },
       "steps": {
+        "ariaLabel": "Flux de travail en quatre étapes",
         "s1Title": "Importer",
         "s1Desc": "Feuilles CSV et Excel depuis Bluebeam, PlanSwift ou Trimble.",
         "s2Title": "Mapper",

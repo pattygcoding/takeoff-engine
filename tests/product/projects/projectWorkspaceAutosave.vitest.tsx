@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 /**
@@ -57,13 +57,13 @@ vi.mock('@/product/components/ExportHubPage', () => ({ default: () => null }));
 
 import ProjectWorkspace from '@/product/components/ProjectWorkspace';
 import { DEFAULT_RATES } from '@/product/constants/calculations.constants';
-import type { Rates, TakeoffItem } from '@/types/models';
+import type { Project, Rates, TakeoffItem } from '@/types/models';
 
 const ITEMS: TakeoffItem[] = [
   { id: 'row-1', system: 'Sanitary', description: 'PVC', quantity: 10, unit: 'LF' },
 ];
 
-function renderWorkspace() {
+function renderWorkspace(project: Project | null = null) {
   const setCurrentProject = vi.fn();
   const setItems = vi.fn();
 
@@ -79,7 +79,7 @@ function renderWorkspace() {
               setItems={setItems}
               rates={DEFAULT_RATES as unknown as Rates}
               setRates={vi.fn()}
-              currentProject={null}
+              currentProject={project}
               setCurrentProject={setCurrentProject}
               setImportContext={vi.fn()}
               columns={[]}
@@ -152,5 +152,51 @@ describe('ProjectWorkspace draft autosave', () => {
     const step = screen.getByTestId('edit-step');
     expect(step.getAttribute('data-has-live')).toBe('true');
     expect(step.getAttribute('data-save-status')).not.toBe('none');
+  });
+
+  it('keeps a renamed title on screen while the save request is still in flight', async () => {
+    const project: Project = { id: 'proj-1', name: 'Old Title', status: 'draft' };
+    let finishRename: (value: unknown) => void = () => {};
+    mocks.update.mockImplementation(() => new Promise((resolve) => { finishRename = resolve; }));
+
+    const { setCurrentProject } = renderWorkspace(project);
+
+    fireEvent.click(screen.getByText('Old Title'));
+    fireEvent.change(screen.getByRole('textbox', { name: 'product.projectWorkspace.renameProjectLabel' }), {
+      target: { value: 'New Title' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'product.projectWorkspace.saveProjectNameLabel' }));
+    });
+
+    // The chosen title replaces the old one immediately — no snap back while the request runs.
+    expect(screen.getByText('New Title')).toBeTruthy();
+    expect(screen.queryByText('Old Title')).toBeNull();
+    expect(mocks.update).toHaveBeenCalledWith('proj-1', { name: 'New Title' });
+
+    await act(async () => {
+      finishRename({ id: 'proj-1', name: 'New Title' });
+    });
+    expect(setCurrentProject).toHaveBeenCalledWith(expect.objectContaining({ name: 'New Title' }));
+  });
+
+  it('restores the previous title when the rename request fails', async () => {
+    const project: Project = { id: 'proj-1', name: 'Old Title', status: 'draft' };
+    mocks.update.mockRejectedValueOnce(new Error('rename failed'));
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    renderWorkspace(project);
+
+    fireEvent.click(screen.getByText('Old Title'));
+    fireEvent.change(screen.getByRole('textbox', { name: 'product.projectWorkspace.renameProjectLabel' }), {
+      target: { value: 'New Title' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'product.projectWorkspace.saveProjectNameLabel' }));
+    });
+
+    await waitFor(() => expect(screen.queryByText('New Title')).toBeNull());
+    expect(screen.getByText('Old Title')).toBeTruthy();
+    errorSpy.mockRestore();
   });
 });

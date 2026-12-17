@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PAGE_CONTAINER_CLASS } from '@/core/constants/layout.constants';
 import { createPortal } from 'react-dom';
 import { Check, CopyPlus, FileDown, Link2, Lock, X, Mail, Sparkles, Truck } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -19,6 +20,7 @@ import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
 import ScopeSummaryDisplay from './ScopeSummaryDisplay';
 import SaveStatusChip from './SaveStatusChip';
 import { useSingleFlight } from '@/core/lib/shared/useSingleFlight';
+import { publicShareBaseUrl } from '@/core/lib/shared/publicShareLink';
 import { hasProFeatures } from '@/core/lib/billing/entitlements';
 import type { ProjectAutosave } from '@/product/lib/useProjectAutosave';
 import {
@@ -598,8 +600,9 @@ export default function ResultsStep({
       // save updates that project instead of creating a duplicate draft.
       if (res.project && onProjectSaved) onProjectSaved(res.project);
 
-      const shareBase = (import.meta.env.VITE_PUBLIC_PROPOSAL_BASE_URL || window.location.origin).replace(/(?<!\/)\/+$/, '');
-      const url = `${shareBase}/p/${res.proposal.public_token}`;
+      // During a demo recording on localhost this resolves to the production site, so the
+      // "Or Copy Public Link" field shows the real-looking address instead of localhost.
+      const url = `${publicShareBaseUrl()}/p/${res.proposal.public_token}`;
       setPublicShareUrl(url);
       setShareProposalData(res.proposal);
       setClientRecipientName(currentProject?.client_name || clientNameInput || '');
@@ -761,7 +764,7 @@ export default function ResultsStep({
   const statusDescription = statusDescriptionFor(activeStatus, t);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8 text-slate-900 dark:text-slate-100">
+    <div className={`${PAGE_CONTAINER_CLASS} py-8 text-slate-900 dark:text-slate-100`}>
       {readOnly && (
         <div className="no-print mb-6 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
           <div className="flex items-center gap-3">
@@ -1384,7 +1387,7 @@ export default function ResultsStep({
         {proposalMode && (
           <div className="mb-8 text-center">
             <p className="text-sm uppercase tracking-wide text-slate-500 dark:text-slate-500 font-medium">{t('product.resultsStep.totalProjectInvestment')}</p>
-            <p className="text-4xl font-bold text-slate-900 dark:text-white mt-1">{formatCurrency(totals.finalBidAmount)}</p>
+            <p className="text-4xl font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-1">{formatCurrency(totals.finalBidAmount)}</p>
           </div>
         )}
 

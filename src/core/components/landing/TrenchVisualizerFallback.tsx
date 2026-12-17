@@ -91,13 +91,13 @@ function SchematicCrossSection({
       <line x1={cavityX} y1="18" x2={cavityX + cavityW} y2="18" stroke="#60A5FA" strokeWidth="1" />
       <line x1={cavityX} y1="14" x2={cavityX} y2="24" stroke="#60A5FA" strokeWidth="1" />
       <line x1={cavityX + cavityW} y1="14" x2={cavityX + cavityW} y2="24" stroke="#60A5FA" strokeWidth="1" />
-      <text x="160" y="13" textAnchor="middle" fill="#E5E7EB" fontSize="10" fontFamily="monospace">
+      <text x="160" y="13" textAnchor="middle" fill="#E5E7EB" fontSize="10" fontFamily="'IBM Plex Mono', monospace">
         W: {widthText}
       </text>
       <line x1={dimX} y1={cavityY} x2={dimX} y2={cavityY + cavityH} stroke="#60A5FA" strokeWidth="1" />
       <line x1={dimX - 4} y1={cavityY} x2={dimX + 4} y2={cavityY} stroke="#60A5FA" strokeWidth="1" />
       <line x1={dimX - 4} y1={cavityY + cavityH} x2={dimX + 4} y2={cavityY + cavityH} stroke="#60A5FA" strokeWidth="1" />
-      <text x={dimX + 8} y={cavityY + cavityH / 2 + 3} fill="#E5E7EB" fontSize="10" fontFamily="monospace">
+      <text x={dimX + 8} y={cavityY + cavityH / 2 + 3} fill="#E5E7EB" fontSize="10" fontFamily="'IBM Plex Mono', monospace">
         D: {depthText}
       </text>
     </svg>

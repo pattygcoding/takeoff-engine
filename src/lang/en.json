@@ -6,6 +6,12 @@
       "logIn": "Log In",
       "signUp": "Sign Up"
     },
+    "logoutConfirm": {
+      "title": "Are you sure?",
+      "message": "This will log you out of your account.",
+      "confirm": "Log Out",
+      "cancel": "Cancel"
+    },
     "catalogPricing": {
       "loading": "Loading pricing...",
       "unavailableShort": "Pricing unavailable",
@@ -134,7 +140,9 @@
         "videoLabel": "Recorded product demo: AI spreadsheet import, estimate editing, document layouts and proposal sending.",
         "play": "Play demo",
         "pause": "Pause demo",
-        "restart": "Go back to start"
+        "restart": "Go back to start",
+        "fullscreen": "View demo full screen",
+        "exitFullscreen": "Exit full screen"
       },
 
       "topbar": {
@@ -160,6 +168,7 @@
         "note": "Sample document for illustration."
       },
       "steps": {
+        "ariaLabel": "Four-step workflow",
         "s1Title": "Import",
         "s1Desc": "CSV & Excel sheets from Bluebeam, PlanSwift, or Trimble.",
         "s2Title": "Map",

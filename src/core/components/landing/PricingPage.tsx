@@ -1,4 +1,5 @@
 import React from 'react';
+import { PAGE_CONTAINER_CLASS } from '@/core/constants/layout.constants';
 import { useNavigate } from 'react-router-dom';
 import {
   PricingStatus,
@@ -91,13 +92,13 @@ export default function PricingPage() {
         canonicalUrl="https://takeoffengine.com/pricing"
       />
 
-      <div className="max-w-[1160px] mx-auto px-5 sm:px-7">
+      <div className={PAGE_CONTAINER_CLASS}>
         {/* Section header inlined from the landing page's SectionHeader, promoted to the page's h1. */}
         <div className="mb-12">
           <p className="inline-flex items-center border border-current px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.07em]">
             {t('core.landing.pricing.tag')}
           </p>
-          <h1 className="mt-4 text-[32px] sm:text-[42px] leading-[1.08] tracking-[-0.035em] font-extrabold max-w-[19em]">
+          <h1 className="mt-4 text-[32px] sm:text-[42px] leading-[1.08] tracking-[-0.015em] font-extrabold max-w-[19em]">
             {t('core.landing.pricing.title')}
           </h1>
           <p className="mt-4 text-[17px] max-w-[46em] text-[var(--lp-muted)]">
@@ -126,7 +127,7 @@ export default function PricingPage() {
                 <span aria-hidden="true" className="absolute left-0 top-0 bottom-0 w-2 bg-[var(--lp-accent)] border-r-2 border-[var(--lp-ink)]" />
               )}
               <div>
-                <h2 className="text-[22px] font-extrabold tracking-[-0.025em] flex items-center gap-3 flex-wrap">
+                <h2 className="text-[22px] font-extrabold tracking-[-0.01em] flex items-center gap-3 flex-wrap">
                   {t(`core.landing.pricing.${plan.key}.tier`)}
                   {plan.highlight && (
                     <span className="text-[11px] font-semibold tracking-[0.06em] uppercase bg-[var(--lp-accent)] text-white px-2 py-1">
@@ -137,7 +138,7 @@ export default function PricingPage() {
                 <p className="text-sm text-[var(--lp-muted)] mt-1.5 max-w-[19em]">{t(`core.landing.pricing.${plan.key}.description`)}</p>
               </div>
               <div>
-                <div className={`flex items-baseline gap-1 font-mono font-semibold text-[30px] lg:text-[26px] xl:text-[30px] tracking-[-0.04em] tabular-nums ${ready || plan.key === 'freeTrial' ? 'flex-nowrap whitespace-nowrap' : 'flex-wrap'}`}>
+                <div className={`flex items-baseline gap-1 font-mono font-semibold text-[30px] lg:text-[26px] xl:text-[30px] tracking-[-0.01em] tabular-nums ${ready || plan.key === 'freeTrial' ? 'flex-nowrap whitespace-nowrap' : 'flex-wrap'}`}>
                   <span data-price-amount>{plan.price}</span>
                   <small data-price-cadence className="shrink-0 whitespace-nowrap font-sans font-normal text-[13px] tracking-normal text-[var(--lp-muted)]">
                     {t(`core.landing.pricing.${plan.key}.cadence`)}

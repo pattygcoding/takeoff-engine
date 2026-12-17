@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { PAGE_CONTAINER_CLASS } from '@/core/constants/layout.constants';
 import { Check, CopyPlus, Lock, Pencil, X } from 'lucide-react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import BackToProjectsLink from './BackToProjectsLink';
@@ -54,6 +55,10 @@ export default function ProjectWorkspace({
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const [customDraftName, setCustomDraftName] = useState('');
+  // The last name the user committed for this takeoff. Save responses that started before the
+  // rename still carry the old name, so late responses are corrected against this instead of
+  // rubber-banding the title back.
+  const committedNameRef = useRef<{ id: string; name: string } | null>(null);
 
   const guard = useSingleFlight();
   // The load effect runs only when the project id changes, so it reads the local draft through a
@@ -171,7 +176,12 @@ export default function ProjectWorkspace({
   };
 
   const handleProjectSaved = (savedProj: Project) => {
-    setCurrentProject(savedProj);
+    const committed = committedNameRef.current;
+    const nextProject =
+      committed && String(savedProj?.id) === committed.id && savedProj.name !== committed.name
+        ? { ...savedProj, name: committed.name }
+        : savedProj;
+    setCurrentProject(nextProject);
     // If a newly created project was saved, update URL to include the new takeoff ID seamlessly
     if (savedProj?.id && (!projectId || projectId !== savedProj.id)) {
       navigate(`/${username}/takeoff/${savedProj.id}/${step === 3 ? 'results' : 'edit'}`, { replace: true });
@@ -189,9 +199,15 @@ export default function ProjectWorkspace({
     importContext?.file?.name?.replace(/\.[^.]+$/, '') ||
     t('product.projectWorkspace.untitledTakeoff', 'Untitled takeoff');
 
+  // A different takeoff has its own name: drop any optimistic rename left over from the last one.
+  useEffect(() => {
+    committedNameRef.current = null;
+    setCustomDraftName('');
+  }, [projectId]);
+
   const startEditingProjectName = () => {
     if (isLocked) return;
-    setNameDraft(currentProject?.name || draftName);
+    setNameDraft(draftName);
     setEditingName(true);
   };
 
@@ -199,13 +215,20 @@ export default function ProjectWorkspace({
     const trimmed = nameDraft.trim();
     setEditingName(false);
     if (!trimmed) return;
+    // Show the chosen title right away: the pessimistic "wait for the server" version snapped the
+    // old name back into the title bar for the duration of the save request.
+    const previousDraftName = customDraftName;
     setCustomDraftName(trimmed);
     if (currentProject?.id && trimmed !== currentProject.name) {
+      const id = String(currentProject.id);
+      committedNameRef.current = { id, name: trimmed };
       try {
-        const updated = await projectsApi.update(String(currentProject.id), { name: trimmed });
+        const updated = await projectsApi.update(id, { name: trimmed });
         if (updated) setCurrentProject(updated);
       } catch (err) {
         console.error('Failed to rename project:', err);
+        committedNameRef.current = null;
+        setCustomDraftName(previousDraftName);
       }
     }
   };
@@ -292,7 +315,7 @@ export default function ProjectWorkspace({
   return (
     <>
       <div className="no-print bg-slate-50/80 dark:bg-slate-900/60 border-b border-slate-200/70 dark:border-slate-800/80">
-        <div className="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className={`${PAGE_CONTAINER_CLASS} py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2`}>
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
             <BackToProjectsLink username={username || ''} />
 
@@ -344,7 +367,7 @@ export default function ProjectWorkspace({
                   </span>
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span className="max-w-[200px] truncate text-sm font-bold tracking-tight text-slate-900 sm:max-w-[340px] sm:text-base dark:text-white">
-                      {currentProject?.name || draftName}
+                      {draftName}
                     </span>
                     <Pencil
                       className="h-3.5 w-3.5 shrink-0 text-slate-500 transition group-hover:text-blue-600 dark:group-hover:text-blue-400"
@@ -360,7 +383,7 @@ export default function ProjectWorkspace({
                     {t('product.projectWorkspace.projectLabel', 'Project')}
                   </span>
                   <span className="block max-w-[220px] truncate text-sm font-bold tracking-tight text-slate-900 sm:max-w-[340px] sm:text-base dark:text-white">
-                    {currentProject?.name || draftName}
+                    {draftName}
                   </span>
                 </span>
               </span>
