@@ -188,7 +188,7 @@ export interface QuoteSections {
   [key: string]: unknown;
 }
 
-/** Result of `POST /api/takeoffs/parse` (permissive: the mapping-modal payload omits some fields). */
+/** Parsed takeoff payload returned by the AI parser (permissive: review-modal payloads omit some fields). */
 export interface TakeoffParseResult {
   requiresMappingModal?: boolean;
   items?: TakeoffItem[];
@@ -213,7 +213,7 @@ export interface TakeoffParseResult {
   rawMatrix?: string[][];
   sampleMatrix?: string[][];
   unlabeledColumns?: number[];
-  /** Whether this deployment can offer the AI mapping fallback for the uploaded sheet. */
+  /** Whether this deployment has the AI parser enabled for the uploaded sheet. */
   aiAssist?: { enabled: boolean };
   /** Cover block of a quote sheet, when one was detected. */
   quoteMeta?: QuoteMetadata;

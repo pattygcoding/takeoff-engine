@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { PAGE_CONTAINER_CLASS } from '@/core/constants/layout.constants';
 import { Check, CopyPlus, Sparkles, Lock, SlidersHorizontal, Scale, ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/core/components/context/I18nContext';
-import { parseTakeoffFile, buildMappingModalDataFromItems, requestAiMapping } from '@/product/lib/csv';
+import { requestAiMapping } from '@/product/lib/csv';
 import { mergeAiRatesOverrides } from '@/product/lib/aiSettingsMerge';
 import { useAiAssist } from '@/product/lib/useAiAssist';
 import { SCOPE_STATUS } from '@/product/lib/scope';
@@ -16,7 +16,6 @@ import StepTotalsBar from './StepTotalsBar';
 import LockedHint from '@/core/components/shared/LockedHint';
 import type { LiveEstimate } from '@/product/lib/useLiveEstimate';
 import type { ProjectAutosave } from '@/product/lib/useProjectAutosave';
-import type { TakeoffFileLike } from '@/product/lib/csv';
 import type {
   AiAssistResult,
   AiProjectMeta,
@@ -107,11 +106,8 @@ export default function EditStep({
   };
   const [mappingModalData, setMappingModalData] = useState<MappingModalData | null>(null);
   const [successToast, setSuccessToast] = useState('');
-  const [isReparsing, setIsReparsing] = useState(false);
-  // Opening the modal from "Remap Using AI" *is* the request, so the modal runs the assist on mount.
+  // Opening the review modal *is* the AI remap request, so the modal runs the parse on mount.
   const [aiAutoRun, setAiAutoRun] = useState(false);
-  const [explicitSheetChosen, setExplicitSheetChosen] = useState(false);
-  const [explicitTableChosen, setExplicitTableChosen] = useState(false);
   const ai = useAiAssist();
 
   const statusCopy = STATUS_COPY[projectStatus] ?? STATUS_COPY.awarded;
@@ -131,78 +127,68 @@ export default function EditStep({
    */
   const aiRemapDisabledReason = readOnly
     ? t('product.editStep.projectLockedTitle', { status: statusLabel })
-    : isReparsing
-      ? null
-      : !ai.enabled && ai.loaded
-        ? t('product.aiAssist.disabledOnDeployment')
-        : aiPlanMissing
-          ? t('product.aiAssist.upgradeHint')
-          : aiSpent
-            ? t('product.aiAssist.quotaHint', { max: ai.usage?.max ?? 0 })
-            : !hasRemapSource
-              ? t('product.aiAssist.remapNeedsUpload')
-              : null;
-  const aiRemapDisabled = Boolean(aiRemapDisabledReason) || isReparsing;
+    : !ai.enabled && ai.loaded
+      ? t('product.aiAssist.disabledOnDeployment')
+      : aiPlanMissing
+        ? t('product.aiAssist.upgradeHint')
+        : aiSpent
+          ? t('product.aiAssist.quotaHint', { max: ai.usage?.max ?? 0 })
+          : !hasRemapSource
+            ? t('product.aiAssist.remapNeedsUpload')
+            : null;
+  const aiRemapDisabled = Boolean(aiRemapDisabledReason);
 
   const closeMappingModal = () => {
     setMappingModalData(null);
     setAiAutoRun(false);
-    setExplicitSheetChosen(false);
-    setExplicitTableChosen(false);
   };
 
-  /** Opens the mapping modal with the AI armed, so the model does the remap instead of the user. */
+  /** Opens the AI review modal armed, so the model re-reads the sheet and remaps the items. */
   const handleOpenAiRemap = () => {
     if (aiRemapDisabled) return;
-    setExplicitSheetChosen(false);
-    setExplicitTableChosen(false);
     setAiAutoRun(true);
-    if (importContext?.mappingData) {
-      setMappingModalData(importContext.mappingData);
-      return;
-    }
-    if (importContext?.file) void handleParseForRemap(importContext.file);
+    setMappingModalData(importContext?.mappingData ?? { requiresMappingModal: true });
   };
 
   /**
    * Runs the AI remap for the modal. Uses the uploaded file when it is still in memory, otherwise the
    * matrix the mapping payload already carries, so Step 2 works without re-uploading.
    */
-  const handleAiAssist = async (): Promise<AiAssistResult | null> => {
+  const handleAiAssist = async ({
+    sheetName = null,
+    tableId = null,
+    explicitSheet = false,
+    explicitTable = false,
+  }: {
+    sheetName?: string | null;
+    tableId?: string | null;
+    explicitSheet?: boolean;
+    explicitTable?: boolean;
+  } = {}): Promise<AiAssistResult | null> => {
     const file = importContext?.file ?? null;
-    const hasExplicitPick = explicitSheetChosen || explicitTableChosen;
+    if (!file && (!remapMatrix || remapMatrix.length === 0)) return null;
+
+    const selectionFlags = {
+      ...(explicitSheet ? { explicitSheetSelection: true } : {}),
+      ...(explicitTable ? { explicitTableSelection: true } : {}),
+    };
     const matrixContext =
       !file && remapMatrix && remapMatrix.length > 0
         ? {
             matrix: remapMatrix,
             sheetNames: importContext?.mappingData?.sheetNames,
-            activeSheetName: mappingModalData?.activeSheetName,
+            activeSheetName: sheetName ?? mappingModalData?.activeSheetName,
             headerRowIndex: mappingModalData?.headerRowIndex,
             currentRates: rates,
-            ...(hasExplicitPick
-              ? {
-                  explicitSheetSelection: explicitSheetChosen,
-                  explicitTableSelection: explicitTableChosen,
-                }
-              : {}),
+            ...selectionFlags,
           }
-        : {
-            currentRates: rates,
-            ...(hasExplicitPick
-              ? {
-                  explicitSheetSelection: explicitSheetChosen,
-                  explicitTableSelection: explicitTableChosen,
-                }
-              : {}),
-          };
-
-    if (!file && (!remapMatrix || remapMatrix.length === 0)) return null;
+        : { currentRates: rates, ...selectionFlags };
 
     try {
       const result = await requestAiMapping(
         file,
-        explicitSheetChosen ? mappingModalData?.activeSheetName ?? null : null,
-        explicitTableChosen ? mappingModalData?.activeTableId ?? null : null,
+        explicitSheet ? sheetName : null,
+        explicitTable ? tableId : null,
         matrixContext,
       );
       ai.recordUsage(result.usage);
@@ -213,61 +199,11 @@ export default function EditStep({
     }
   };
 
-  const handleOpenRemapModal = () => {
-    if (readOnly) return;
-    if (importContext?.mappingData) {
-      setMappingModalData(importContext.mappingData);
-    } else if (importContext?.file) {
-      void handleParseForRemap(importContext.file);
-    } else {
-      // Direct opening: construct mapping modal data directly from existing items
-      const directModalData = buildMappingModalDataFromItems(items, t, columns);
-      setMappingModalData(directModalData);
-    }
-  };
-
-  const handleParseForRemap = async (
-    file: TakeoffFileLike | null,
-    explicitSheetName: string | null = null,
-    explicitTableId: string | null = null,
-  ) => {
-    if (!file) return;
-    setIsReparsing(true);
-    try {
-      const result = await parseTakeoffFile(file, explicitSheetName, explicitTableId, null, columns);
-      setMappingModalData(result);
-      if (onImportContextChange) {
-        onImportContextChange({
-          file,
-          mappingData: result,
-          columns: result.columns ?? columns,
-        });
-      }
-    } catch (err) {
-      console.error('Failed to parse file for remapping:', err);
-      // Fallback: open directly using item rows
-      setAiAutoRun(false);
-      const directModalData = buildMappingModalDataFromItems(items, t, columns);
-      setMappingModalData(directModalData);
-    } finally {
-      setIsReparsing(false);
-    }
-  };
-
-  const handleSheetChange = (sheetName: string) => {
-    if (importContext?.file) {
-      setExplicitSheetChosen(true);
-      setExplicitTableChosen(false);
-      void handleParseForRemap(importContext.file, sheetName, null);
-    }
-  };
-
-  const handleTableChange = (tableId: string) => {
-    if (importContext?.file) {
-      setExplicitTableChosen(true);
-      void handleParseForRemap(importContext.file, mappingModalData?.activeSheetName || null, tableId);
-    }
-  };
+  /** Re-runs the AI remap on a different worksheet tab / table area inside the modal. */
+  const handleSheetChange = (sheetName: string): Promise<AiAssistResult | null> =>
+    handleAiAssist({ sheetName, explicitSheet: true });
+  const handleTableChange = (tableId: string): Promise<AiAssistResult | null> =>
+    handleAiAssist({ tableId, explicitTable: true });
 
   const handleMappingConfirm = ({
     items: newItems,
@@ -299,8 +235,6 @@ export default function EditStep({
     const prevModalData = mappingModalData;
     setMappingModalData(null);
     setAiAutoRun(false);
-    setExplicitSheetChosen(false);
-    setExplicitTableChosen(false);
     if (newColumns && newColumns.length > 0 && onColumnsChange) {
       onColumnsChange(newColumns);
     }
@@ -446,26 +380,8 @@ export default function EditStep({
 
           {!readOnly && (
             <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 p-1">
-              <button
-                type="button"
-                onClick={handleOpenRemapModal}
-                disabled={isReparsing}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 shadow-2xs transition cursor-pointer disabled:opacity-50"
-                title={t('product.editStep.remapColumnsDesc', 'Re-open column mapping to adjust how spreadsheet headers map to takeoff attributes.')}
-              >
-                <svg aria-hidden="true" className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"
-                  />
-                </svg>
-                <span>{isReparsing ? '...' : t('product.editStep.remapColumnsBtn', 'Match Columns')}</span>
-              </button>
-
-              {/* Always shown so it stays a discoverable second chance; disabled with the reason why.
-                  LockedHint adds the hover/tap explanation a disabled button cannot offer itself. */}
+              {/* The AI parser is the only parser, so remapping is the AI remap. Always shown so it
+                  stays a discoverable second chance; disabled with the reason why. */}
               <LockedHint
                 active={Boolean(aiRemapDisabledReason)}
                 title={t('product.aiAssist.lockedTitle', 'AI remapping is unavailable')}
@@ -628,22 +544,10 @@ export default function EditStep({
 
       {mappingModalData && (
         <ColumnMappingModal
-          headers={mappingModalData.headers}
-          rawRows={mappingModalData.rawRows}
-          columns={mappingModalData.columns}
-          initialMapping={mappingModalData.mapping}
-          matchConfidences={mappingModalData.matchConfidences}
-          overallConfidence={mappingModalData.overallConfidence}
-          sampleMatrix={mappingModalData.sampleMatrix}
-          initialHeaderRowIndex={mappingModalData.headerRowIndex}
-          sheetNames={mappingModalData.sheetNames}
-          activeSheetName={mappingModalData.activeSheetName}
-          subTables={mappingModalData.subTables}
-          activeTableId={mappingModalData.activeTableId}
           aiAvailable={ai.enabled}
           aiUsage={ai.usage}
           aiAutoRun={aiAutoRun}
-          onAiAssist={handleAiAssist}
+          onAiAssist={() => handleAiAssist()}
           onSheetChange={handleSheetChange}
           onTableChange={handleTableChange}
           onConfirm={handleMappingConfirm}

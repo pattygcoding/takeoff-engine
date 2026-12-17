@@ -3,24 +3,38 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 /**
- * The AI fallback inside the "Match Spreadsheet Columns" modal is quota-gated:
- *   free/trial 0 uses · starter 30 / seat / month · pro 100 · enterprise 200.
- * The model only picks the layout; the user still confirms the import.
+ * The review modal is where the AI parser's result is inspected and confirmed. Opening the modal can
+ * itself be the parse request (upload flow and Step 2 remap), and the user still confirms the import.
  */
 const TRANSLATIONS: Record<string, string> = {
-  'product.aiAssist.button': 'Fix with AI',
-  'product.aiAssist.buttonHint': 'Let the AI choose the header row and columns.',
-  'product.aiAssist.upgradeHint': 'Available on the Starter, Pro and Enterprise plans.',
-  'product.aiAssist.quotaHint': 'You have used all {{max}} AI mapping assists this month.',
-  'product.aiAssist.runningChip': 'AI is mapping…',
-  'product.aiAssist.runningTitle': 'Asking the AI to map this sheet',
-  'product.aiAssist.runningBody': 'Only the first rows are sent.',
-  'product.aiAssist.appliedTitle': 'AI mapping applied',
+  'product.columnMappingModal.title': 'Match Spreadsheet Columns',
+  'product.columnMappingModal.confidenceLabel': 'Auto-detection confidence:',
+  'product.columnMappingModal.confirmImportTakeoff': 'Confirm & Import Takeoff',
+  'product.columnMappingModal.livePreviewHeader': 'Live Data Preview (first 5 rows)',
+  'product.columnMappingModal.tableHeaderSystem': 'System',
+  'product.columnMappingModal.tableHeaderDescription': 'Description',
+  'product.columnMappingModal.tableHeaderSizeSpec': 'Size/Spec',
+  'product.columnMappingModal.tableHeaderQuantity': 'Qty',
+  'product.columnMappingModal.tableHeaderUnit': 'Unit',
+  'product.columnMappingModal.tableHeaderDepth': 'Depth',
+  'product.columnMappingModal.tableHeaderMaterialCost': 'Mat $/Unit',
+  'product.columnMappingModal.sheetTab': 'Sheet',
+  'product.columnMappingModal.subTableSelect': 'Table Area:',
+  'core.common.cancel': 'Cancel',
+  'core.common.close': 'Close',
+  'product.aiAssist.runningTitle': 'Asking the AI to parse this takeoff',
+  'product.aiAssist.runningBody': 'Analyzing the sheet…',
+  'product.aiAssist.runningChip': 'AI is configuring…',
+  'product.aiAssist.appliedTitle': 'AI configuration ready',
   'product.aiAssist.appliedBody': '{{count}} line items ready · {{confidence}}% confidence',
-  'product.aiAssist.reviewHint': 'Check the headers and preview below.',
-  'product.aiAssist.failedTitle': 'The AI could not map this sheet',
-  'product.aiAssist.failedFallback': 'The AI could not map this sheet.',
-  'product.aiAssist.disabledOnDeployment': 'AI remapping is not enabled on this deployment.',
+  'product.aiAssist.reviewHint': 'Check the parsed items and applied settings above, then confirm the import.',
+  'product.aiAssist.failedTitle': 'The AI could not parse this sheet',
+  'product.aiAssist.failedFallback': 'The AI could not parse this sheet.',
+  'product.aiAssist.button': 'Fix with AI',
+  'product.aiAssist.buttonHint': 'Let the AI parse this sheet.',
+  'product.aiAssist.disabledOnDeployment': 'AI parsing is not enabled on this deployment.',
+  'product.aiAssist.upgradeHint': 'AI parsing is available on the Starter, Pro and Enterprise plans.',
+  'product.aiAssist.quotaHint': 'You have used all {{max}} AI parses for this month.',
 };
 
 vi.mock('@/core/components/context/I18nContext', () => ({
@@ -31,11 +45,6 @@ vi.mock('@/core/components/context/I18nContext', () => ({
       return template.replace(/\{\{(\w+)\}\}/g, (_match, name: string) => String(params[name] ?? ''));
     },
   }),
-}));
-
-// The modal only needs `showConfirm` for preset deletion, which these tests never trigger.
-vi.mock('@/core/components/context/ModalContext', () => ({
-  useModal: () => ({ showConfirm: vi.fn(async () => true) }),
 }));
 
 import ColumnMappingModal from '@/product/components/ColumnMappingModal';
@@ -52,6 +61,17 @@ const STARTER_USAGE: AiAssistUsage = {
 
 const FREE_USAGE: AiAssistUsage = { ...STARTER_USAGE, used: 0, max: 0, remaining: 0 };
 
+const RESCUED_ITEMS = [
+  {
+    id: 'rescued-1',
+    system: '22 - Plumbing',
+    description: 'Sanitary sewer tap',
+    quantity: 1,
+    unit: 'EA',
+    materialCostPerUnit: 1450,
+  },
+];
+
 function aiResult(overrides: Partial<AiAssistResult> = {}): AiAssistResult {
   return {
     aiApplied: true,
@@ -63,6 +83,7 @@ function aiResult(overrides: Partial<AiAssistResult> = {}): AiAssistResult {
     confidence: 0.94,
     notes: 'Headers are on the second row.',
     itemCount: 12,
+    items: RESCUED_ITEMS,
     model: 'anthropic/claude-haiku-5.5',
     usage: { ...STARTER_USAGE, used: 2, remaining: 28 },
     ...overrides,
@@ -73,10 +94,6 @@ function renderModal(overrides: Record<string, unknown> = {}) {
   const onAiAssist = vi.fn(async () => aiResult());
   const utils = render(
     <ColumnMappingModal
-      headers={['Trade', 'Description', 'Qty', 'UOM']}
-      rawRows={[{ Trade: 'Water', Description: 'PVC', Qty: '275', UOM: 'LF' }]}
-      initialMapping={{}}
-      sampleMatrix={[['Trade', 'Description', 'Qty', 'UOM']]}
       aiAvailable
       aiUsage={STARTER_USAGE}
       onAiAssist={onAiAssist}
@@ -88,34 +105,19 @@ function renderModal(overrides: Record<string, unknown> = {}) {
   return { ...utils, onAiAssist };
 }
 
-const SYSTEM_SELECT = 'product.csvParser.targetFields.systemLabel';
-
-describe('AI mapping fallback in the column mapping modal', () => {
+describe('AI parse review modal', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
   });
 
-  it('keeps the fallback visible but disabled when the deployment has no AI configured', () => {
-    renderModal({ aiAvailable: false });
-
-    const button = screen.getByText('Fix with AI').closest('button');
-    expect(button).not.toBeNull();
-    expect(button?.disabled).toBe(true);
-    expect(button?.getAttribute('title')).toBe('AI remapping is not enabled on this deployment.');
-  });
-
-  it('hides the fallback only when the caller offers no handler at all', () => {
-    renderModal({ onAiAssist: undefined, aiUsage: null });
-
-    expect(screen.queryByText('Fix with AI')).toBeNull();
-  });
-
-  it('runs the assist on open when the caller asked for an automatic remap', async () => {
+  it('runs the parse on open when the caller asked for an automatic request', async () => {
     const { onAiAssist } = renderModal({ aiAutoRun: true });
 
     await waitFor(() => expect(onAiAssist).toHaveBeenCalledTimes(1));
-    expect(screen.getByText('AI mapping applied')).toBeTruthy();
+    expect(screen.getByText('AI configuration ready')).toBeTruthy();
+    expect(screen.getByText('12 line items ready · 94% confidence')).toBeTruthy();
+    expect(screen.getByText('Headers are on the second row.')).toBeTruthy();
   });
 
   it('never auto-runs on a deployment without AI configured', async () => {
@@ -126,85 +128,99 @@ describe('AI mapping fallback in the column mapping modal', () => {
     expect(onAiAssist).not.toHaveBeenCalled();
   });
 
-  it('shows a locked fallback on a plan that does not include AI mapping', () => {
-    renderModal({ aiUsage: FREE_USAGE });
+  it('shows an already-fetched result immediately without running the AI again', async () => {
+    const onAiAssist = vi.fn(async () => aiResult());
+    renderModal({ initialAiResult: aiResult(), onAiAssist });
 
-    const button = screen.getByText('Fix with AI').closest('button');
-    expect(button).not.toBeNull();
-    expect(button?.disabled).toBe(true);
-    expect(button?.getAttribute('title')).toBe('Available on the Starter, Pro and Enterprise plans.');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(onAiAssist).not.toHaveBeenCalled();
+    expect(screen.getByText('AI configuration ready')).toBeTruthy();
+    expect(screen.getByText('Sanitary sewer tap')).toBeTruthy();
   });
 
-  it('locks the fallback once the monthly allowance is spent', () => {
-    renderModal({ aiUsage: { ...STARTER_USAGE, used: 30, remaining: 0 } });
+  it('surfaces why the AI could not parse and lets the user retry', async () => {
+    const onAiAssist = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('You have used all 30 AI parses for this month.'))
+      .mockResolvedValueOnce(aiResult());
+    renderModal({ aiAutoRun: true, onAiAssist });
 
-    const button = screen.getByText('Fix with AI').closest('button');
-    expect(button?.disabled).toBe(true);
-    expect(button?.getAttribute('title')).toBe('You have used all 30 AI mapping assists this month.');
+    await waitFor(() => expect(screen.getByText('The AI could not parse this sheet')).toBeTruthy());
+    expect(screen.getByText('You have used all 30 AI parses for this month.')).toBeTruthy();
+
+    // Nothing to confirm until a parse succeeds.
+    const confirm = screen.getByRole('button', { name: 'Confirm & Import Takeoff' }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: /Fix with AI/ }));
+
+    await waitFor(() => expect(onAiAssist).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByText('AI configuration ready')).toBeTruthy());
   });
 
-  it('shows the allowance next to the action while uses remain', () => {
-    renderModal();
-
-    expect(screen.getByText('1/30')).toBeTruthy();
-    const button = screen.getByText('Fix with AI').closest('button');
-    expect(button?.disabled).toBe(false);
-  });
-
-  it('applies the AI layout to the column selects and reports what it did', async () => {
-    const { onAiAssist } = renderModal();
-
-    fireEvent.click(screen.getByText('Fix with AI'));
-
-    await waitFor(() => expect(onAiAssist).toHaveBeenCalledTimes(1));
-
-    // The mapping the model returned is now the modal's live mapping.
-    await waitFor(() => {
-      const systemSelect = screen.getByLabelText(SYSTEM_SELECT) as HTMLSelectElement;
-      expect(systemSelect.value).toBe('Trade');
-    });
-    expect(screen.getByText('AI mapping applied')).toBeTruthy();
-    expect(screen.getByText('12 line items ready · 94% confidence')).toBeTruthy();
-    expect(screen.getByText('Headers are on the second row.')).toBeTruthy();
-
-    // The allowance chip reflects the usage the backend returned for this assist.
-    expect(screen.getByText('2/30')).toBeTruthy();
-  });
-
-  it('surfaces why the AI could not run without touching the mapping', async () => {
+  it('locks the retry when the plan does not include AI parsing', async () => {
     const onAiAssist = vi.fn(async () => {
-      throw new Error('You have used all 30 AI mapping assists for this month.');
+      throw new Error('Plan does not include AI parsing.');
     });
-    renderModal({ onAiAssist });
+    renderModal({ aiAutoRun: true, aiUsage: FREE_USAGE, onAiAssist });
 
-    fireEvent.click(screen.getByText('Fix with AI'));
+    await waitFor(() => expect(screen.getByText('The AI could not parse this sheet')).toBeTruthy());
+    const retry = screen.getByRole('button', { name: /Fix with AI/ }) as HTMLButtonElement;
+    expect(retry.disabled).toBe(true);
+    expect(retry.getAttribute('title')).toBe('AI parsing is available on the Starter, Pro and Enterprise plans.');
+  });
 
-    await waitFor(() => expect(screen.getByText('The AI could not map this sheet')).toBeTruthy());
-    expect(screen.getByText('You have used all 30 AI mapping assists for this month.')).toBeTruthy();
+  it('switches to another worksheet tab and applies the new parse result', async () => {
+    const onSheetChange = vi.fn(async (sheetName: string) =>
+      aiResult({
+        activeSheetName: sheetName,
+        itemCount: 5,
+        items: [{ id: 'it-5', system: 'HVAC', description: 'Duct run', quantity: 3, unit: 'EA', materialCostPerUnit: 20 }],
+      }),
+    );
+    renderModal({
+      initialAiResult: aiResult({ sheetNames: ['Cover', 'Takeoff'], activeSheetName: 'Cover' }),
+      onSheetChange,
+    });
 
-    // A failed assist leaves the manual mapping untouched and still confirmable.
-    const systemSelect = screen.getByLabelText(SYSTEM_SELECT) as HTMLSelectElement;
-    expect(systemSelect.value).toBe('');
+    const select = screen.getByLabelText('Sheet') as HTMLSelectElement;
+    fireEvent.change(select, { target: { value: 'Takeoff' } });
+
+    await waitFor(() => expect(onSheetChange).toHaveBeenCalledWith('Takeoff'));
+    await waitFor(() => expect(screen.getByText('5 line items ready · 94% confidence')).toBeTruthy());
+    expect(screen.getByText('Duct run')).toBeTruthy();
+  });
+
+  it('switches to another side-by-side table area and applies the new parse result', async () => {
+    const onTableChange = vi.fn(async () =>
+      aiResult({ itemCount: 3, items: [{ id: 't-3', system: 'HVAC', description: 'RTU-1 rigging', quantity: 1, unit: 'EA', materialCostPerUnit: 4250 }] }),
+    );
+    renderModal({
+      initialAiResult: aiResult({
+        subTables: [
+          { id: 'table_1', label: 'Table 1 (A–C)' },
+          { id: 'table_2', label: 'Table 2 (E–G)' },
+        ],
+        activeTableId: 'table_1',
+      }),
+      onTableChange,
+    });
+
+    const select = screen.getByLabelText('Table Area:') as HTMLSelectElement;
+    fireEvent.change(select, { target: { value: 'table_2' } });
+
+    await waitFor(() => expect(onTableChange).toHaveBeenCalledWith('table_2'));
+    await waitFor(() => expect(screen.getByText('RTU-1 rigging')).toBeTruthy());
   });
 
   it('passes rescued AI items, columns, and metadata directly on confirm without clobbering them', async () => {
-    const rescuedItems = [
-      {
-        id: 'rescued-1',
-        system: '22 - Plumbing',
-        description: 'Sanitary sewer tap',
-        quantity: 1,
-        unit: 'EA',
-        materialCostPerUnit: 1450,
-      },
-    ];
     const rescuedColumns = [
       { key: 'system', label: 'System', type: 'text' as const, field: 'system', source: 'canonical' as const },
     ];
     const onConfirm = vi.fn();
-    const onAiAssist = vi.fn(async () =>
-      aiResult({
-        items: rescuedItems,
+    renderModal({
+      initialAiResult: aiResult({
+        items: RESCUED_ITEMS,
         columns: rescuedColumns,
         quoteMeta: { documentTitle: 'PLUMBING QUOTE', builder: 'Glenmore Homes' },
         listedQuoteTotal: 1450,
@@ -213,20 +229,17 @@ describe('AI mapping fallback in the column mapping modal', () => {
         projectMeta: { projectName: 'Glenmore Plumbing', clientName: 'Glenmore Homes' },
         settingsApplied: ['Base labor -> $85/hr', 'Overhead -> 0%', 'Mobilization -> $0'],
       }),
-    );
+      onConfirm,
+    });
 
-    renderModal({ onAiAssist, onConfirm });
-
-    fireEvent.click(screen.getByText('Fix with AI'));
-    await waitFor(() => expect(screen.getByText('AI mapping applied')).toBeTruthy());
     expect(screen.getByText('Base labor -> $85/hr')).toBeTruthy();
     expect(screen.getByText('Mobilization -> $0')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: /confirmImportTakeoff/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm & Import Takeoff' }));
 
     await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(1));
     expect(onConfirm.mock.calls[0][0]).toMatchObject({
-      items: rescuedItems,
+      items: RESCUED_ITEMS,
       columns: rescuedColumns,
       quoteMeta: { documentTitle: 'PLUMBING QUOTE', builder: 'Glenmore Homes' },
       listedQuoteTotal: 1450,
@@ -237,3 +250,4 @@ describe('AI mapping fallback in the column mapping modal', () => {
     });
   });
 });
+

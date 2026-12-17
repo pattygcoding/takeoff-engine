@@ -67,13 +67,12 @@ vi.mock('@/product/lib/csv', async (importOriginal) => {
   return {
     ...actual,
     getAiAssistUsage: vi.fn(),
-    parseTakeoffFile: vi.fn(),
     requestAiMapping: vi.fn(),
   };
 });
 
 import EditStep from '@/product/components/EditStep';
-import { getAiAssistUsage, parseTakeoffFile, requestAiMapping } from '@/product/lib/csv';
+import { getAiAssistUsage, requestAiMapping } from '@/product/lib/csv';
 import { DEFAULT_RATES } from '@/product/constants/calculations.constants';
 import type { AiAssistResult, AiAssistUsage, MappingModalData, Rates, TakeoffItem } from '@/types/models';
 
@@ -149,7 +148,6 @@ const remapButton = () => screen.getByText('Remap Using AI').closest('button') a
 describe('Step 2 "Remap Using AI"', () => {
   beforeEach(() => {
     vi.mocked(requestAiMapping).mockResolvedValue(aiResult());
-    vi.mocked(parseTakeoffFile).mockResolvedValue(MAPPING_DATA as never);
   });
 
   afterEach(() => {

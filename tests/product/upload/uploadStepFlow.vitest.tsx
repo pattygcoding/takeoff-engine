@@ -4,42 +4,36 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router-dom';
 
 /**
- * Step 1 used to be a single dropzone, so a user could not tell that the AI could map the sheet or
- * that the grid accepts hand-typed rows. These tests pin the three-way "how do you want to start?"
- * choice and the behaviour behind each option.
+ * Step 1 offers exactly two starts: the AI parser for spreadsheets (the only spreadsheet parser) and
+ * manual entry. These tests pin that choice, the AI gating copy, and the hand-off to the review modal.
  */
 const TRANSLATIONS: Record<string, string> = {
   'product.uploadStep.title': 'Import Your Takeoff',
   'product.uploadStep.subtitle': 'Choose how you would like to start.',
   'product.uploadStep.chooseMethodLabel': 'How would you like to start?',
-  'product.uploadStep.modeParserTitle': 'Upload spreadsheet',
-  'product.uploadStep.modeParserDesc': 'Automatic column detection with a review step.',
   'product.uploadStep.modeAiTitle': 'Import with AI',
-  'product.uploadStep.modeAiDesc': 'The AI picks the header row and columns.',
-  'product.uploadStep.modeAiBadge': 'AI',
-  'product.uploadStep.aiHeroBadge': 'Recommended',
-  'product.uploadStep.aiFeatureMapping': 'Finds the header row and maps every column',
+  'product.uploadStep.modeAiDesc': 'The AI reads the whole sheet.',
+  'product.uploadStep.aiFeatureMapping': 'Reads the sheet and extracts every line item',
   'product.uploadStep.aiFeatureSettings': 'Pulls in rates, markups, and scope from the sheet',
   'product.uploadStep.aiFeatureReview': 'Nothing imports until you review and confirm',
-  'product.uploadStep.otherWaysLabel': 'Prefer not to use the AI?',
-  'product.uploadStep.otherWaysHint': 'Both routes skip the AI and hand you the sheet as-is.',
+  'product.uploadStep.otherWaysLabel': 'Start from scratch',
+  'product.uploadStep.otherWaysHint': 'Skip the spreadsheet and type your line items.',
   'product.uploadStep.templatesSamplesSummary': 'Templates & sample takeoffs',
   'product.uploadStep.modeManualTitle': 'Enter manually',
   'product.uploadStep.modeManualDesc': 'Skip the file and type your line items straight into the grid.',
   'product.uploadStep.modeManualCta': 'Start with a blank grid',
   'product.uploadStep.modeManualHint': 'You will land on the item grid with one empty row.',
-  'product.uploadStep.dropzoneAiHint': 'Choose a file and the AI will map it for you.',
+  'product.uploadStep.dropzoneAiHint': 'The AI reads it and shows you the review screen.',
   'product.uploadStep.dragDropMessage': 'Drag & drop your CSV or Excel file here, or',
   'product.uploadStep.browseLink': 'browse',
-  'product.uploadStep.fileTypeHint': 'Accepts .csv, .xlsx, .xls, and .xlsm files',
-  'product.uploadStep.parsingMessage': 'Parsing spreadsheet and sniffing headers…',
+  'product.uploadStep.parsingMessage': 'The AI is reading your spreadsheet…',
   'product.uploadStep.aiAllowance': '{{remaining}} of {{max}} AI imports left this month',
   'product.uploadStep.aiAllowanceUnlimited': 'Unlimited AI imports',
-  'product.aiAssist.disabledOnDeployment': 'AI remapping is not enabled on this deployment.',
-  'product.aiAssist.upgradeHint': 'AI column mapping is available on the Starter, Pro and Enterprise plans.',
-  'product.aiAssist.quotaHint': 'You have used all {{max}} AI mapping assists for this month.',
+  'product.aiAssist.disabledOnDeployment': 'AI parsing is not enabled on this deployment.',
+  'product.aiAssist.upgradeHint': 'AI parsing is available on the Starter, Pro and Enterprise plans.',
+  'product.aiAssist.quotaHint': 'You have used all {{max}} AI parses for this month.',
   'product.aiAssist.appliedBody': '{{count}} line items ready · {{confidence}}% confidence',
-  'product.aiAssist.failedFallback': 'The AI could not map this sheet.',
+  'product.aiAssist.failedFallback': 'The AI could not parse this sheet.',
 };
 
 vi.mock('@/core/components/context/I18nContext', () => ({
@@ -54,14 +48,12 @@ vi.mock('@/core/components/context/I18nContext', () => ({
 }));
 
 const mocks = vi.hoisted(() => ({
-  parseTakeoffFile: vi.fn(),
   requestAiMapping: vi.fn(),
   getAiAssistUsage: vi.fn(),
   createBlankItem: vi.fn(),
 }));
 
 vi.mock('@/product/lib/csv', () => ({
-  parseTakeoffFile: mocks.parseTakeoffFile,
   requestAiMapping: mocks.requestAiMapping,
   getAiAssistUsage: mocks.getAiAssistUsage,
   createBlankItem: mocks.createBlankItem,
@@ -69,14 +61,33 @@ vi.mock('@/product/lib/csv', () => ({
   downloadSampleExcel: vi.fn(),
 }));
 
-// The modal has its own suite; here it only needs to report how UploadStep opened it.
+// The modal has its own suite; here it exposes the handlers UploadStep handed it.
 vi.mock('@/product/components/ColumnMappingModal', () => ({
   default: (props: Record<string, unknown>) =>
-    React.createElement('div', {
-      'data-testid': 'mapping-modal',
-      'data-autorun': String(props.aiAutoRun ?? false),
-      'data-ai-available': String(props.aiAvailable ?? false),
-    }),
+    React.createElement(
+      'div',
+      {
+        'data-testid': 'mapping-modal',
+        'data-autorun': String(props.aiAutoRun ?? false),
+        'data-ai-available': String(props.aiAvailable ?? false),
+      },
+      React.createElement(
+        'button',
+        {
+          type: 'button',
+          onClick: async () => {
+            const result = await (props.onAiAssist as (() => Promise<unknown>) | undefined)?.();
+            if (result) {
+              (props.onConfirm as (data: Record<string, unknown>) => void)({
+                items: (result as { items?: unknown[] }).items,
+                aiMappingData: result,
+              });
+            }
+          },
+        },
+        'mock-run-ai',
+      ),
+    ),
 }));
 
 import UploadStep from '@/product/components/UploadStep';
@@ -130,7 +141,6 @@ function chooseFile(input: HTMLInputElement, file = csvFile()) {
 beforeEach(() => {
   mocks.getAiAssistUsage.mockResolvedValue({ enabled: true, model: 'test', usage: STARTER_USAGE });
   mocks.createBlankItem.mockReturnValue({ ...BLANK_ITEM });
-  mocks.parseTakeoffFile.mockResolvedValue({ requiresMappingModal: true, headers: [], rawRows: [] });
   mocks.requestAiMapping.mockResolvedValue({
     aiApplied: true,
     items: [{ id: 'ai-1', system: 'Water', description: 'PVC', quantity: 10, unit: 'LF' }],
@@ -143,31 +153,20 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.clearAllMocks();
 });
 
 describe('Step 1 import method chooser', () => {
-  it('offers the AI import, the parser and manual entry, with the AI import selected by default', () => {
+  it('offers the AI import and manual entry, with the AI import selected by default', () => {
     renderUploadStep();
 
-    const parser = screen.getByRole('button', { name: /Upload spreadsheet/ });
     const ai = screen.getByRole('button', { name: /Import with AI/ });
     const manual = screen.getByRole('button', { name: /Enter manually/ });
 
     expect(ai.getAttribute('aria-pressed')).toBe('true');
-    expect(parser.getAttribute('aria-pressed')).toBe('false');
     expect(manual.getAttribute('aria-pressed')).toBe('false');
-  });
-
-  it('moves the upload target over to the parser when the user opts out of the AI', () => {
-    renderUploadStep();
-
-    const parser = screen.getByRole('button', { name: /Upload spreadsheet/ });
-    fireEvent.click(parser);
-
-    expect(parser.getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('button', { name: /Import with AI/ }).getAttribute('aria-pressed')).toBe('false');
-    // The dropzone is still on the page, it just lives inside the parser option now.
-    expect(fileInput()).toBeTruthy();
+    // The deterministic parser option is gone: the AI parser is the only spreadsheet parser.
+    expect(screen.queryByRole('button', { name: /Upload spreadsheet/ })).toBeNull();
   });
 
   it('starts a blank grid when manual entry is chosen', () => {
@@ -184,49 +183,29 @@ describe('Step 1 import method chooser', () => {
     expect(options).toEqual({});
   });
 
-  it('opens the mapping modal with the AI already running when the AI import is chosen', async () => {
+  it('opens the AI review modal armed when a file is selected, without calling the parser itself', async () => {
     renderUploadStep();
 
-    fireEvent.click(screen.getByRole('button', { name: /Import with AI/ }));
     chooseFile(fileInput());
-
-    await waitFor(() => expect(mocks.parseTakeoffFile).toHaveBeenCalledTimes(1));
 
     const modal = await screen.findByTestId('mapping-modal');
     expect(modal.getAttribute('data-autorun')).toBe('true');
-    // The deterministic parse is only there for the preview; the modal runs the assist.
+    expect(modal.getAttribute('data-ai-available')).toBe('true');
+    // The modal runs the AI parse on mount; UploadStep has not called it yet.
     expect(mocks.requestAiMapping).not.toHaveBeenCalled();
   });
 
-  it('hands a failed AI-mode parse straight to the assist instead of asking again', async () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    mocks.parseTakeoffFile.mockRejectedValue(new Error('No table found'));
+  it('runs the AI parser from the modal and imports the confirmed items', async () => {
     const { onItemsParsed } = renderUploadStep();
 
-    fireEvent.click(screen.getByRole('button', { name: /Import with AI/ }));
     chooseFile(fileInput());
+    const modal = await screen.findByTestId('mapping-modal');
+    fireEvent.click(screen.getByText('mock-run-ai'));
 
     await waitFor(() => expect(mocks.requestAiMapping).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(onItemsParsed).toHaveBeenCalledTimes(1));
     expect(onItemsParsed.mock.calls[0][0][0].id).toBe('ai-1');
-    errorSpy.mockRestore();
-  });
-
-  it('keeps the parser path unchanged when a file is uploaded', async () => {
-    mocks.parseTakeoffFile.mockResolvedValue({
-      requiresMappingModal: false,
-      items: [{ id: 'item-1', system: 'Water', description: 'PVC', quantity: 10, unit: 'LF' }],
-      errors: [],
-      columns: [],
-    });
-    const { onItemsParsed } = renderUploadStep();
-
-    fireEvent.click(screen.getByRole('button', { name: /Upload spreadsheet/ }));
-    chooseFile(fileInput());
-
-    await waitFor(() => expect(onItemsParsed).toHaveBeenCalledTimes(1));
-    expect(onItemsParsed.mock.calls[0][0][0].id).toBe('item-1');
-    expect(screen.queryByTestId('mapping-modal')).toBeNull();
+    expect(modal).toBeTruthy();
   });
 
   it('disables the AI option with the reason when the plan does not include it', async () => {
@@ -241,7 +220,7 @@ describe('Step 1 import method chooser', () => {
       const ai = screen.getByRole('button', { name: /Import with AI/ }) as HTMLButtonElement;
       expect(ai.disabled).toBe(true);
       expect(ai.getAttribute('title')).toBe(
-        'AI column mapping is available on the Starter, Pro and Enterprise plans.',
+        'AI parsing is available on the Starter, Pro and Enterprise plans.',
       );
     });
   });
@@ -257,26 +236,36 @@ describe('Step 1 import method chooser', () => {
     await waitFor(() => {
       const ai = screen.getByRole('button', { name: /Import with AI/ }) as HTMLButtonElement;
       expect(ai.disabled).toBe(true);
-      expect(ai.getAttribute('title')).toBe('You have used all 30 AI mapping assists for this month.');
+      expect(ai.getAttribute('title')).toBe('You have used all 30 AI parses for this month.');
     });
   });
 
-  it('disables the AI option when the deployment has no AI configured', async () => {
+  it('disables the AI option when the deployment has no AI key', async () => {
     mocks.getAiAssistUsage.mockResolvedValue({ enabled: false, model: 'test', usage: STARTER_USAGE });
     renderUploadStep();
 
     await waitFor(() => {
       const ai = screen.getByRole('button', { name: /Import with AI/ }) as HTMLButtonElement;
       expect(ai.disabled).toBe(true);
-      expect(ai.getAttribute('title')).toBe('AI remapping is not enabled on this deployment.');
+      expect(ai.getAttribute('title')).toBe('AI parsing is not enabled on this deployment.');
     });
   });
 
-  it('shows the remaining AI allowance next to the option', async () => {
+  it('shows the remaining allowance while uses remain', async () => {
     renderUploadStep();
 
     await waitFor(() => expect(screen.getByText('29 of 30 AI imports left this month')).toBeTruthy());
   });
-});
 
+  it('shows the unlimited allowance for exempt accounts', async () => {
+    mocks.getAiAssistUsage.mockResolvedValue({
+      enabled: true,
+      model: 'test',
+      usage: { ...STARTER_USAGE, unlimited: true, remaining: null },
+    });
+    renderUploadStep();
+
+    await waitFor(() => expect(screen.getByText('Unlimited AI imports')).toBeTruthy());
+  });
+});
 

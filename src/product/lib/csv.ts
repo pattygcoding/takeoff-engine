@@ -108,68 +108,14 @@ async function readCsvContent(file: TakeoffFileLike | string | null): Promise<st
   return null;
 }
 
-/** The saved vendor preset whose name is contained in the uploaded file name, if any. */
-function matchVendorPreset(
-  fileName: string | undefined,
-  presets: Record<string, Record<string, string | undefined>>,
-): Record<string, string | undefined> | null {
-  if (!fileName) return null;
-  const lowerName = fileName.toLowerCase();
-  for (const [name, presetMap] of Object.entries(presets)) {
-    if (lowerName.includes(name.toLowerCase())) return presetMap;
-  }
-  return null;
-}
-
 /**
- * High-level Parser Entrypoint:
- * Reads CSV / Excel bytes and dispatches directly to server-side parser engine.
- */
-export async function parseTakeoffFile(
-  file: TakeoffFileLike | string | null,
-  sheetName: string | null = null,
-  tableId: string | null = null,
-  customPreset: Record<string, string | undefined> | null = null,
-  customColumns: ColumnDefinition[] | null = null,
-) {
-  if (typeof file !== 'string' && file?.size && file.size > MAX_FILE_SIZE_BYTES) {
-    throw new Error(getTranslation('product.uploadStep.fileTooLarge'));
-  }
-
-  let fileContent: string | null = null;
-  let fileBase64: string | null = null;
-  const isExcel = isExcelFile(typeof file === 'string' ? null : file);
-
-  if (isExcel) {
-    fileBase64 = await readExcelAsBase64(file);
-  } else {
-    fileContent = await readCsvContent(file);
-  }
-
-  // Check saved vendor presets matching filename
-  const appliedPreset = customPreset
-    || matchVendorPreset(typeof file === 'string' ? undefined : file?.name, getSavedVendorPresets());
-
-  return takeoffsApi.parseTakeoffPayload({
-    fileContent,
-    fileBase64,
-    fileName: (typeof file === 'string' ? null : file?.name) || (isExcel ? 'takeoff.xlsx' : 'takeoff.csv'),
-    sheetName,
-    tableId,
-    customPreset: appliedPreset,
-    customColumns,
-  });
-}
-
-/**
- * AI mapping fallback entrypoint.
+ * AI spreadsheet parser entrypoint — the only way a spreadsheet enters the app.
  *
- * Sends the same bytes the parser receives, so the server ingests the sheet itself and asks the model
- * only *where* the data is (header row + column mapping). Kept beside `parseTakeoffFile` because both
- * are the only two ways a spreadsheet enters the app.
+ * Sends the file bytes to the server, which reads the sheet mechanically and asks the model for the
+ * complete parse result (items, columns, quote facts, settings).
  *
  * From Step 2 there is usually no `File` any more, so the caller can pass the `matrix` it already
- * holds (`mappingData.rawMatrix`) instead — the server samples and validates it exactly the same way.
+ * holds (`mappingData.rawMatrix`) instead — the server validates it exactly the same way.
  */
 export async function requestAiMapping(
   file: TakeoffFileLike | string | null,
@@ -208,43 +154,6 @@ export async function requestAiMapping(
  */
 export async function getAiAssistUsage() {
   return takeoffsApi.getAiAssistUsage();
-}
-
-/**
- * Server-side row normalization with user mapping
- */
-export async function normalizeRowsWithMapping(
-  rawRows: unknown[] = [],
-  mapping: Record<string, unknown> = {},
-  defaultLaborRate: number | null = null,
-  headers: string[] | null = null,
-  customColumns: ColumnDefinition[] | null = null,
-  options: {
-    defaultSystem?: string | null;
-    pricedColumnBasis?: 'unit' | 'line_total' | null;
-    listedQuoteTotal?: number | null;
-  } = {},
-) {
-  return takeoffsApi.normalizeMapping({
-    rawRows,
-    mapping,
-    defaultLaborRate,
-    headers: headers ?? undefined,
-    customColumns,
-    defaultSystem: options.defaultSystem ?? undefined,
-    pricedColumnBasis: options.pricedColumnBasis ?? undefined,
-    listedQuoteTotal: options.listedQuoteTotal ?? undefined,
-  });
-}
-
-/**
- * Server-side header extraction from matrix
- */
-export async function extractHeadersAndRowsAtHeaderRow(matrix: unknown[] = [], headerRowIndex: number = 0) {
-  return takeoffsApi.sniffHeaders({
-    matrix,
-    headerRowIndex,
-  });
 }
 
 export function getSampleCsvRows(customT: TranslateFn | null = null) {

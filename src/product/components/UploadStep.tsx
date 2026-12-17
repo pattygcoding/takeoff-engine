@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronDown, Download, FileSpreadsheet, Loader2, PenLine, Sparkles, Table2 } from 'lucide-react';
+import { ArrowRight, ChevronDown, Download, FileSpreadsheet, PenLine, Sparkles, Table2 } from 'lucide-react';
 import {
   createBlankItem,
   downloadSampleCsv,
   downloadSampleExcel,
-  parseTakeoffFile,
   requestAiMapping,
 } from '@/product/lib/csv';
 import { useTranslation } from '@/core/components/context/I18nContext';
@@ -27,36 +26,6 @@ import type {
   TakeoffItem,
 } from '@/types/models';
 
-interface MappingModalData {
-  headers?: string[];
-  rawRows?: Array<Record<string, string>>;
-  currentMapping?: Record<string, string | number>;
-  /** Column schema (canonical + imported passthrough columns) produced by the parser. */
-  columns?: ColumnDefinition[];
-  matchConfidences?: Record<string, number>;
-  overallConfidence?: number;
-  rawMatrix?: string[][];
-  sampleMatrix?: string[][];
-  headerRowIndex?: number;
-  sheetNames?: string[];
-  activeSheetName?: string;
-  activeTableId?: string | null;
-  subTables?: Array<{ id: string; label: string }>;
-  quoteMeta?: QuoteMetadata;
-  quoteSections?: QuoteSections;
-  scopeItems?: ScopeItem[];
-  [key: string]: unknown;
-}
-
-/** Checksum/verification summary returned by the parser for spreadsheet uploads. */
-interface ChecksumSummary {
-  hasSubtotals?: boolean;
-  checksumMatches?: boolean;
-  detectedSubtotals?: number;
-  parsedSum?: number;
-  [key: string]: unknown;
-}
-
 export default function UploadStep({
   onItemsParsed,
   currentRates,
@@ -67,23 +36,14 @@ export default function UploadStep({
 }>) {
   const { t } = useTranslation();
   const [isDragging, setIsDragging] = useState(false);
-  const [errors, setErrors] = useState<string[]>([]);
   const [fileName, setFileName] = useState('');
-  const [isParsing, setIsParsing] = useState(false);
-  const [mappingModalData, setMappingModalData] = useState<MappingModalData | null>(null);
-  const [currentUploadedFile, setCurrentUploadedFile] = useState<TakeoffFileLike | null>(null);
-  const [checksumSummary, setChecksumSummary] = useState<ChecksumSummary | null>(null);
-  // How the user wants to start: the AI import leads, with the deterministic parser and manual
-  // entry as opt-outs (see ImportMethodChooser). A plan or allowance check can still fall back.
+  // There is no deterministic parser: spreadsheets arrive through the AI parser only (plus manual
+  // entry). Selecting a file opens the review modal as the AI request.
   const [mode, setMode] = useState<ImportMode>('ai');
-  // Opening the mapping modal *as* the AI request, so it runs the assist on mount.
+  const [modalOpen, setModalOpen] = useState(false);
+  // Opening the review modal *as* the AI request, so it runs the parse on mount.
   const [aiAutoRun, setAiAutoRun] = useState(false);
-  // Tracks whether the user explicitly picked a sheet tab or sub-table dropdown.
-  const [explicitSheetChosen, setExplicitSheetChosen] = useState(false);
-  const [explicitTableChosen, setExplicitTableChosen] = useState(false);
-  // AI mapping fallback: also offered as an optional rescue when the deterministic parse disappoints.
-  const [aiRunning, setAiRunning] = useState(false);
-  const [aiNotice, setAiNotice] = useState('');
+  const [currentUploadedFile, setCurrentUploadedFile] = useState<TakeoffFileLike | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const ai = useAiAssist();
 
@@ -107,154 +67,66 @@ export default function UploadStep({
         })
     : null;
 
-  // A plan change or an exhausted allowance can land after the choice was made; fall back rather
-  // than leaving the page on a mode it can no longer run.
-  useEffect(() => {
-    if (mode === 'ai' && !aiAvailable) setMode('parser');
-  }, [mode, aiAvailable]);
-
   /**
-   * The "just do it for me" path: the AI maps the sheet and its result goes straight to step 2.
-   * Also used as the automatic hand-off when "Import with AI" was chosen but the deterministic
-   * parse could not read the sheet at all.
+   * Runs the AI parser for the uploaded file and returns its result. Sheet/table switches pass an
+   * explicit selection so the server focuses on that target and skips auto tab-switching.
    */
-  const runAiRescue = async (fileOverride?: TakeoffFileLike | null) => {
-    const file = fileOverride ?? currentUploadedFile;
-    if (!file || aiRunning) return;
-    setAiRunning(true);
-    setAiNotice('');
-    setErrors([]);
-
+  const fetchAiMapping = async ({
+    sheetName = null,
+    tableId = null,
+    explicitSheet = false,
+    explicitTable = false,
+  }: {
+    sheetName?: string | null;
+    tableId?: string | null;
+    explicitSheet?: boolean;
+    explicitTable?: boolean;
+  } = {}): Promise<AiAssistResult | null> => {
+    const file = currentUploadedFile;
+    if (!file) return null;
     try {
+      const contextPayload =
+        explicitSheet || explicitTable || currentRates
+          ? {
+              ...(explicitSheet ? { explicitSheetSelection: true } : {}),
+              ...(explicitTable ? { explicitTableSelection: true } : {}),
+              ...(currentRates ? { currentRates } : {}),
+            }
+          : null;
       const result = await requestAiMapping(
         file,
-        null,
-        null,
-        currentRates ? { currentRates } : null,
+        explicitSheet ? sheetName : null,
+        explicitTable ? tableId : null,
+        contextPayload,
       );
       ai.recordUsage(result.usage);
-      setAiNotice(
-        t('product.aiAssist.appliedBody', {
-          count: result.itemCount,
-          confidence: Math.round((result.confidence ?? 0) * 100),
-        }),
-      );
-
-      if (result.items && result.items.length > 0) {
-        onItemsParsed(result.items, {
-          detectedLaborMode: result.detectedLaborMode,
-          file,
-          mappingData: result,
-          columns: result.columns,
-          quoteMeta: result.quoteMeta,
-          quoteSections: result.quoteSections,
-          scopeItems: result.scopeItems,
-          ratesOverrides: result.ratesOverrides,
-          projectMeta: result.projectMeta,
-          settingsApplied: result.settingsApplied,
-        });
-      }
+      return result;
     } catch (err) {
-      setAiNotice((err as Error)?.message || t('product.aiAssist.failedFallback'));
       void ai.refresh();
-    } finally {
-      setAiRunning(false);
+      throw err;
     }
   };
 
   const guard = useSingleFlight();
-  const handleFile = guard(
-    'parse',
-    async (
-      file: TakeoffFileLike | null,
-      explicitSheetName: string | null = null,
-      explicitTableId: string | null = null,
-      modeOverride?: ImportMode,
-    ) => {
-      if (!file) return;
-      const activeMode = modeOverride ?? mode;
-      if (activeMode === 'manual') return;
+  const handleFile = guard('parse', async (file: TakeoffFileLike | null) => {
+    if (!file || mode === 'manual') return;
+    setFileName(file.name || '');
+    setCurrentUploadedFile(file);
+    // Opening the review modal *is* the AI request; the modal runs the parse on mount.
+    setModalOpen(true);
+    setAiAutoRun(true);
+  });
 
-      if (explicitSheetName === null && explicitTableId === null) {
-        setExplicitSheetChosen(false);
-        setExplicitTableChosen(false);
-      }
-      setFileName(file.name || '');
-      setCurrentUploadedFile(file);
-      setIsParsing(true);
-      setErrors([]);
-      setChecksumSummary(null);
+  /** Re-runs the AI parse on a different worksheet tab (explicit selection). */
+  const handleSheetChange = (sheetName: string): Promise<AiAssistResult | null> =>
+    fetchAiMapping({ sheetName, explicitSheet: true });
 
-      try {
-        const result = await parseTakeoffFile(file, explicitSheetName, explicitTableId);
-        setAiNotice('');
-
-        // "Import with AI": the parse only supplies the sheet preview; the modal runs the assist on
-        // open, so the AI decides the layout before the user sees any mapping controls.
-        if (activeMode === 'ai') {
-          setMappingModalData({ ...result, requiresMappingModal: true });
-          setAiAutoRun(true);
-          return;
-        }
-
-        if (result.requiresMappingModal) {
-          setMappingModalData(result);
-          return;
-        }
-
-        const { items, errors: parseErrors, checksum, detectedLaborMode } = result;
-        setErrors(parseErrors || []);
-        if (checksum?.hasSubtotals) {
-          setChecksumSummary(checksum);
-        }
-
-        if (items && items.length > 0) {
-          onItemsParsed(items, {
-            detectedLaborMode,
-            file,
-            mappingData: result,
-            columns: result.columns,
-            // Quote sheets carry customer/document metadata and their own scope boundaries.
-            quoteMeta: result.quoteMeta,
-            quoteSections: result.quoteSections,
-            scopeItems: result.scopeItems,
-          });
-        }
-      } catch (err) {
-        console.error('Failed to parse takeoff file:', err);
-        // The user already asked for the assist, so a failed parse hands straight over to it.
-        if (activeMode === 'ai') {
-          setIsParsing(false);
-          await runAiRescue(file);
-          return;
-        }
-        const errMsg = (err as Error)?.message || t('product.uploadStep.parseError');
-        setErrors([errMsg]);
-      } finally {
-        setIsParsing(false);
-      }
-    },
-  );
-
-  const handleSheetChange = (sheetName: string) => {
-    if (currentUploadedFile) {
-      setExplicitSheetChosen(true);
-      setExplicitTableChosen(false);
-      handleFile(currentUploadedFile, sheetName, null, mode);
-    }
-  };
-
-  const handleTableChange = (tableId: string) => {
-    if (currentUploadedFile) {
-      setExplicitTableChosen(true);
-      handleFile(currentUploadedFile, mappingModalData?.activeSheetName || null, tableId, mode);
-    }
-  };
+  /** Re-runs the AI parse on a different side-by-side table area. */
+  const handleTableChange = (tableId: string): Promise<AiAssistResult | null> =>
+    fetchAiMapping({ tableId, explicitTable: true });
 
   const handleMappingConfirm = ({
     items,
-    errors: mappingErrors,
-    checksum,
     detectedLaborMode,
     columns,
     quoteMeta,
@@ -268,8 +140,6 @@ export default function UploadStep({
     aiMappingData,
   }: {
     items?: TakeoffItem[];
-    errors?: string[];
-    checksum?: ChecksumSummary;
     detectedLaborMode?: string;
     columns?: ColumnDefinition[];
     quoteMeta?: QuoteMetadata;
@@ -282,15 +152,11 @@ export default function UploadStep({
     settingsApplied?: string[];
     aiMappingData?: AiAssistResult;
   }) => {
-    setMappingModalData(null);
+    setModalOpen(false);
     setAiAutoRun(false);
-    setErrors(mappingErrors || []);
-    if (checksum?.hasSubtotals) {
-      setChecksumSummary(checksum);
-    }
-    const resolvedQuoteMeta = quoteMeta ?? mappingModalData?.quoteMeta;
-    const resolvedQuoteSections = quoteSections ?? mappingModalData?.quoteSections;
-    const resolvedScopeItems = scopeItems ?? mappingModalData?.scopeItems;
+    const resolvedQuoteMeta = quoteMeta ?? aiMappingData?.quoteMeta;
+    const resolvedQuoteSections = quoteSections ?? aiMappingData?.quoteSections;
+    const resolvedScopeItems = scopeItems ?? aiMappingData?.scopeItems;
     const resolvedRatesOverrides = ratesOverrides ?? aiMappingData?.ratesOverrides;
     const resolvedProjectMeta = projectMeta ?? aiMappingData?.projectMeta;
     const resolvedSettingsApplied = settingsApplied ?? aiMappingData?.settingsApplied;
@@ -299,31 +165,14 @@ export default function UploadStep({
         detectedLaborMode,
         file: currentUploadedFile,
         mappingData: {
-          ...mappingModalData,
-          ...(aiMappingData
-            ? {
-                headers: aiMappingData.headers,
-                rawRows: aiMappingData.rawRows,
-                mapping: aiMappingData.mapping,
-                currentMapping: aiMappingData.mapping,
-                matchConfidences: aiMappingData.matchConfidences,
-                overallConfidence: aiMappingData.confidence,
-                headerRowIndex: aiMappingData.headerRowIndex,
-                ...(aiMappingData.rawMatrix ? { rawMatrix: aiMappingData.rawMatrix } : {}),
-                ...(aiMappingData.sampleMatrix ? { sampleMatrix: aiMappingData.sampleMatrix } : {}),
-                sheetNames: aiMappingData.sheetNames,
-                activeSheetName: aiMappingData.activeSheetName,
-                subTables: aiMappingData.subTables,
-                activeTableId: aiMappingData.activeTableId,
-              }
-            : {}),
+          ...(aiMappingData ?? {}),
           ...(resolvedQuoteMeta ? { quoteMeta: resolvedQuoteMeta } : {}),
           ...(resolvedQuoteSections ? { quoteSections: resolvedQuoteSections } : {}),
           ...(resolvedScopeItems ? { scopeItems: resolvedScopeItems } : {}),
           ...(listedQuoteTotal !== undefined ? { listedQuoteTotal } : {}),
           ...(pricedColumnBasis ? { pricedColumnBasis } : {}),
         },
-        columns: columns ?? aiMappingData?.columns ?? mappingModalData?.columns,
+        columns: columns ?? aiMappingData?.columns,
         quoteMeta: resolvedQuoteMeta,
         quoteSections: resolvedQuoteSections,
         scopeItems: resolvedScopeItems,
@@ -331,40 +180,6 @@ export default function UploadStep({
         ...(resolvedProjectMeta ? { projectMeta: resolvedProjectMeta } : {}),
         ...(resolvedSettingsApplied ? { settingsApplied: resolvedSettingsApplied } : {}),
       });
-    }
-  };
-
-  /**
-   * AI mapping from inside the mapping modal: the user reviews the result and confirms.
-   * Errors propagate so the modal can show the backend's reason (quota, plan, upstream).
-   */
-  const handleAiAssistFromModal = async (): Promise<AiAssistResult | null> => {
-    if (!currentUploadedFile) return null;
-    try {
-      const hasExplicitPick = explicitSheetChosen || explicitTableChosen;
-      const contextPayload =
-        hasExplicitPick || currentRates
-          ? {
-              ...(hasExplicitPick
-                ? {
-                    explicitSheetSelection: explicitSheetChosen,
-                    explicitTableSelection: explicitTableChosen,
-                  }
-                : {}),
-              ...(currentRates ? { currentRates } : {}),
-            }
-          : null;
-      const result = await requestAiMapping(
-        currentUploadedFile,
-        explicitSheetChosen ? mappingModalData?.activeSheetName || null : null,
-        explicitTableChosen ? mappingModalData?.activeTableId || null : null,
-        contextPayload,
-      );
-      ai.recordUsage(result.usage);
-      return result;
-    } catch (err) {
-      void ai.refresh();
-      throw err;
     }
   };
 
@@ -380,11 +195,9 @@ export default function UploadStep({
     handleFile(file);
   };
 
-  const aiTone = mode === 'ai';
-
   /**
-   * The upload target. It is handed to ImportMethodChooser so it renders inside whichever
-   * file-based route is active — the AI panel by default, the parser option when the user opts out.
+   * The upload target. It is handed to ImportMethodChooser and renders inside the AI panel; the
+   * selected file is parsed with the AI parser (the only spreadsheet parser).
    */
   const dropzone = mode === 'manual' ? null : (
     <div
@@ -400,12 +213,8 @@ export default function UploadStep({
       }}
       className={`cursor-pointer rounded-xl border-2 border-dashed px-4 py-7 text-center transition duration-200 ${
         isDragging
-          ? aiTone
-            ? 'border-violet-500 bg-violet-100/70 dark:border-violet-400 dark:bg-violet-900/40'
-            : 'border-blue-500 bg-blue-50 dark:bg-blue-950/40'
-          : aiTone
-            ? 'border-violet-300/90 bg-white/70 hover:border-violet-400 hover:bg-white dark:border-violet-700/70 dark:bg-slate-950/50 dark:hover:border-violet-500'
-            : 'border-slate-300 bg-white hover:border-blue-400 hover:bg-blue-50/40 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-blue-500'
+          ? 'border-violet-500 bg-violet-100/70 dark:border-violet-400 dark:bg-violet-900/40'
+          : 'border-violet-300/90 bg-white/70 hover:border-violet-400 hover:bg-white dark:border-violet-700/70 dark:bg-slate-950/50 dark:hover:border-violet-500'
       }`}
     >
       <input
@@ -416,62 +225,25 @@ export default function UploadStep({
         className="hidden"
         onChange={(e) => handleFile(e.target.files?.[0] || null)}
       />
-      {isParsing ? (
-        <span
-          className={`mx-auto flex h-11 w-11 items-center justify-center rounded-full ${
-            aiTone
-              ? 'bg-slate-100 text-violet-600 dark:bg-slate-800 dark:text-violet-300'
-              : 'bg-blue-50 text-blue-600 dark:bg-slate-800 dark:text-blue-300'
-          }`}
-        >
-          <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-        </span>
-      ) : aiTone ? (
-        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-600/30">
-          <Sparkles className="h-5 w-5" aria-hidden="true" />
-        </span>
-      ) : (
-        <svg
-          aria-hidden="true"
-          className="mx-auto h-9 w-9 text-blue-500 dark:text-blue-400"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={1.5}
-            d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"
-          />
-        </svg>
-      )}
+      <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-600/30">
+        <Sparkles className="h-5 w-5" aria-hidden="true" />
+      </span>
       <p className="mt-3 text-sm font-semibold text-slate-700 sm:text-base dark:text-slate-200">
-        {isParsing ? (
-          t('product.uploadStep.parsingMessage')
-        ) : (
-          <>
-            {t('product.uploadStep.dragDropMessage')}{' '}
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              className={`cursor-pointer underline ${
-                aiTone ? 'text-violet-600 dark:text-violet-400' : 'text-blue-600 dark:text-blue-400'
-              }`}
-            >
-              {t('product.uploadStep.browseLink')}
-            </button>
-          </>
-        )}
+        {t('product.uploadStep.dragDropMessage')}{' '}
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          className="cursor-pointer underline text-violet-600 dark:text-violet-400"
+        >
+          {t('product.uploadStep.browseLink')}
+        </button>
       </p>
       <p className="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-500">
         {fileName ||
-          (aiTone
-            ? t(
-                'product.uploadStep.dropzoneAiHint',
-                'The AI maps it, configures your estimate settings, and shows you the review screen.',
-              )
-            : t('product.uploadStep.fileTypeHint'))}
+          t(
+            'product.uploadStep.dropzoneAiHint',
+            'The AI maps it, configures your estimate settings, and shows you the review screen.',
+          )}
       </p>
     </div>
   );
@@ -517,80 +289,6 @@ export default function UploadStep({
             )}
           </p>
         </div>
-      )}
-
-      {checksumSummary && (
-        <div className={`mt-6 rounded-2xl border p-4 text-xs ${
-          checksumSummary.checksumMatches
-            ? 'border-emerald-200 dark:border-emerald-800/80 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200'
-            : 'border-amber-200 dark:border-amber-800/80 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200'
-        }`}>
-          <div className="flex items-center gap-2 font-bold mb-1">
-            <span>{checksumSummary.checksumMatches ? t('product.uploadStep.checksumVerified') : t('product.uploadStep.checksumNote')}</span>
-          </div>
-          <p>
-            {t('product.uploadStep.checksumPrefix')} <strong>{Number(checksumSummary.detectedSubtotals).toLocaleString()}</strong> |
-            {t('product.uploadStep.checksumParsedPrefix')} <strong>{Number(checksumSummary.parsedSum).toLocaleString()}</strong>
-          </p>
-        </div>
-      )}
-
-      {errors.length > 0 && (
-        <div className="mt-6 rounded-2xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-4">
-          <p className="font-semibold text-red-700 dark:text-red-300 mb-2">
-            {t('product.uploadStep.issuesFound', { count: errors.length, plural: errors.length > 1 ? 's' : '' })}
-          </p>
-          <ul className="list-disc list-inside text-sm text-red-600 dark:text-red-400 space-y-1 max-h-40 overflow-y-auto">
-            {errors.map((err) => (
-              <li key={err}>{err}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* Optional AI rescue: the parser could not read this sheet, so let the AI set up step 2. */}
-      {ai.enabled && currentUploadedFile && errors.length > 0 && (
-        <div className="mt-4 rounded-2xl border border-violet-200 dark:border-violet-800 bg-violet-50 dark:bg-violet-950/40 p-4">
-          <p className="flex items-center gap-1.5 font-semibold text-violet-800 dark:text-violet-200">
-            <Sparkles className="w-4 h-4" aria-hidden="true" />
-            {t('product.aiAssist.uploadCta')}
-          </p>
-          <p className="mt-1 text-xs text-violet-700 dark:text-violet-300">{t('product.aiAssist.uploadHint')}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void runAiRescue()}
-              disabled={
-                aiRunning ||
-                (ai.usage !== null &&
-                  !ai.usage.unlimited &&
-                  ((ai.usage.max ?? 0) <= 0 || (ai.usage.remaining ?? 0) <= 0))
-              }
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl bg-violet-600 hover:bg-violet-700 text-white shadow-xs transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {aiRunning ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                  {t('product.aiAssist.runningChip')}
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                  {t('product.aiAssist.button')}
-                </>
-              )}
-            </button>
-            {ai.usage && !ai.usage.unlimited && (
-              <span className="font-mono text-[11px] text-violet-700 dark:text-violet-300">
-                {ai.usage.used}/{ai.usage.max}
-              </span>
-            )}
-          </div>
-        </div>
-      )}
-
-      {aiNotice && (
-        <p className="mt-3 text-xs font-medium text-slate-600 dark:text-slate-300">{aiNotice}</p>
       )}
 
       {/* Templates, samples and the column reference stay available but sit quietly at the bottom:
@@ -823,30 +521,18 @@ export default function UploadStep({
         </Link>
       </p>
 
-      {/* Interactive Column Mapping Modal */}
-      {mappingModalData && (
+      {/* AI parse review modal — opening it runs the AI parser, then the user confirms the import */}
+      {modalOpen && (
         <ColumnMappingModal
-          headers={mappingModalData.headers}
-          rawRows={mappingModalData.rawRows}
-          columns={mappingModalData.columns}
-          initialMapping={mappingModalData.currentMapping}
-          matchConfidences={mappingModalData.matchConfidences}
-          overallConfidence={mappingModalData.overallConfidence}
-          sampleMatrix={mappingModalData.rawMatrix || mappingModalData.sampleMatrix || []}
-          initialHeaderRowIndex={mappingModalData.headerRowIndex ?? 0}
-          sheetNames={mappingModalData.sheetNames}
-          activeSheetName={mappingModalData.activeSheetName}
-          subTables={mappingModalData.subTables || []}
-          activeTableId={mappingModalData.activeTableId}
           aiAvailable={ai.enabled}
           aiUsage={ai.usage}
           aiAutoRun={aiAutoRun}
-          onAiAssist={handleAiAssistFromModal}
+          onAiAssist={() => fetchAiMapping()}
           onSheetChange={handleSheetChange}
           onTableChange={handleTableChange}
           onConfirm={handleMappingConfirm}
           onCancel={() => {
-            setMappingModalData(null);
+            setModalOpen(false);
             setAiAutoRun(false);
           }}
         />
