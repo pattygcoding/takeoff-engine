@@ -10,6 +10,7 @@ import { useModal } from '@/core/components/context/ModalContext';
 import { useTranslation } from '@/core/components/context/I18nContext';
 import UpgradeModal from '@/core/components/billing/UpgradeModal';
 import { useSingleFlight } from '@/core/lib/shared/useSingleFlight';
+import { hasProFeatures } from '@/core/lib/billing/entitlements';
 import {
   StandardEstimateDocument,
   ClientProposalDocument,
@@ -272,11 +273,7 @@ export default function ExportHubPage({
   const printAreaRef = useRef<HTMLDivElement>(null);
 
   const guard = useSingleFlight();
-  const isProOrExempt =
-    user?.role === 'admin' ||
-    user?.role === 'payment_exempt' ||
-    user?.has_unlimited_bypass === true ||
-    (user?.subscription_status === 'active' && ['pro', 'enterprise'].includes(user?.subscription_tier ?? ''));
+  const isProOrExempt = hasProFeatures(user);
 
   // '#0284c7' is the DB column default, so treat it as "no brand color chosen" and let each format use its own accent.
   const chosenBrandColor = user?.brand_color && user.brand_color.toLowerCase() !== '#0284c7' ? user.brand_color : '';

@@ -11,6 +11,7 @@ import TeamWorkspaceManager from './TeamWorkspaceManager';
 import UpgradeModal from '@/core/components/billing/UpgradeModal';
 import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
 import { useSingleFlight } from '@/core/lib/shared/useSingleFlight';
+import { hasPaidPlan, hasTierAccess } from '@/core/lib/billing/entitlements';
 
 interface SubscriptionDetails {
   exemptionReason?: string | null;
@@ -31,14 +32,6 @@ function pick<T>(cases: Array<[boolean, T]>, fallback: T): T {
     if (condition) return value;
   }
   return fallback;
-}
-
-/** Whether the account holds one of the given paid tiers (or bypasses billing). */
-function hasTierAccess(user: AuthUser, tiers: string[]): boolean {
-  if (user?.role === 'admin') return true;
-  if (user?.role === 'payment_exempt') return true;
-  if (user?.has_unlimited_bypass === true) return true;
-  return user?.subscription_status === 'active' && tiers.includes(user?.subscription_tier ?? '');
 }
 
 /** Whether the account is a VIP / unlimited-bypass account. */
@@ -92,7 +85,7 @@ function downgradeDateLabel(subDetails: SubscriptionDetails | null, t: Translate
 function currentStatusLabel(subDetails: SubscriptionDetails | null, user: AuthUser, t: TranslateFn): string {
   return pick([
     [Boolean(subDetails?.cancelsAtPeriodEnd), t('core.accountSettings.activeCancelingAtPeriodEnd')],
-    [subDetails?.subscriptionStatus === 'active', t('core.accountSettings.activeRecurring')],
+    [['active', 'trialing'].includes(subDetails?.subscriptionStatus ?? ''), t('core.accountSettings.activeRecurring')],
     [user?.role === 'payment_exempt', t('core.accountSettings.vipLifetimeAccess')],
   ], t('core.accountSettings.freeAccess'));
 }
@@ -104,7 +97,7 @@ function accessRenewalLabel(subDetails: SubscriptionDetails | null, user: AuthUs
     const date = new Date(subDetails.subscriptionRenewsAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
     return `${prefix} ${date}`;
   }
-  const paidTierActive = ['starter', 'pro', 'enterprise'].includes(user?.subscription_tier ?? '') && subDetails?.subscriptionStatus === 'active';
+  const paidTierActive = hasPaidPlan(user) && ['active', 'trialing'].includes(subDetails?.subscriptionStatus ?? '');
   if (paidTierActive || user?.has_unlimited_bypass) return t('core.accountSettings.unlimitedProposalsAndExports');
   return t('core.accountSettings.freeTrialExportsRemaining', { count: user?.trial_uses_remaining ?? 5 });
 }

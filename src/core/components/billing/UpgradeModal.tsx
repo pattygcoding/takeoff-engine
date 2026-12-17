@@ -7,7 +7,13 @@ import { useModal } from '@/core/components/context/ModalContext';
 import { PricingStatus, usePricingDisplay } from '@/core/components/context/PricingContext';
 import { X, Check, FileText, Info } from 'lucide-react';
 import { useSingleFlight } from '@/core/lib/shared/useSingleFlight';
-import { hasLiveSubscription } from '@/core/lib/billing/entitlements';
+import {
+  hasFullAccess,
+  isComplimentary,
+  paidTierOf,
+  planActionFor,
+  remainingTrialCredits,
+} from '@/core/lib/billing/entitlements';
 import { useModalDialog } from '@/core/lib/shared/useModalDialog';
 import {
   STARTER_PLAN_SEATS,
@@ -15,45 +21,25 @@ import {
   ENTERPRISE_PLAN_SEATS,
 } from '@/core/constants';
 
-const TIER_HIERARCHY: Record<string, number> = { free: 0, starter: 1, pro: 2, enterprise: 3 };
+const TIER_HIERARCHY: Record<string, number> = { free: 0, starter: 1, pro: 2, enterprise: 3, team: 3 };
 
 type AuthUser = ReturnType<typeof useAuth>['user'];
 
-/** The tier the modal treats as the account's current one. */
-function currentTierOf(user: AuthUser): string {
-  if (user?.subscription_status !== 'active') return 'free';
-  return user?.subscription_tier || 'free';
-}
-
-/** Whether the selected plan is already the account's plan. */
+/** Whether the selected plan is already the account's plan (or the account is on another one). */
 function isPlanCurrent(user: AuthUser, activePlan: string): boolean {
-  return user?.subscription_status === 'active' && currentTierOf(user) === activePlan;
+  return paidTierOf(user) === activePlan;
 }
 
 /** Whether picking the selected plan would downgrade the account. */
 function isPlanDowngrade(user: AuthUser, activePlan: string): boolean {
-  const currentRank = TIER_HIERARCHY[currentTierOf(user)] || 0;
+  const currentRank = TIER_HIERARCHY[paidTierOf(user)] || 0;
   const activeRank = TIER_HIERARCHY[activePlan] || 0;
-  return user?.subscription_status === 'active' && activeRank < currentRank;
+  return activeRank < currentRank;
 }
 
-/** Whether the account bypasses billing entirely (admin / VIP / paid tier). */
-function isExemptUser(user: AuthUser): boolean {
-  if (user?.role === 'admin') return true;
-  if (user?.role === 'payment_exempt') return true;
-  if (user?.has_unlimited_bypass === true) return true;
-  return user?.subscription_status === 'active' && ['starter', 'pro', 'enterprise'].includes(user?.subscription_tier ?? '');
-}
-
-/** Trial takeoffs left, defaulting to five. */
-function remainingCreditsOf(user: AuthUser): number {
-  if (typeof user?.trial_uses_remaining !== 'number') return 5;
-  return user.trial_uses_remaining;
-}
-
-/** Whether the account is out of free trial takeoffs. */
+/** Whether the account is out of free trial takeoffs (a paid plan in good standing never is). */
 function isOutOfCreditsFor(user: AuthUser): boolean {
-  return !isExemptUser(user) && remainingCreditsOf(user) <= 0;
+  return !hasFullAccess(user) && remainingTrialCredits(user) <= 0;
 }
 
 /** Base seats bundled with a plan. */
@@ -669,7 +655,7 @@ async function runCheckoutFlow(input: {
       title: t('core.upgradeModal.confirmDowngradeTitle', 'Confirm Plan Downgrade'),
       message: t('core.upgradeModal.confirmDowngradePrompt', {
         plan: selectedPlan.toUpperCase(),
-        currentPlan: currentTierOf(user).toUpperCase(),
+        currentPlan: paidTierOf(user).toUpperCase(),
       }),
       confirmText: t('core.upgradeModal.confirmDowngradeBtn', 'Proceed with Downgrade'),
       cancelText: t('core.upgradeModal.cancelDowngradeBtn', 'Keep Current Plan'),
@@ -689,7 +675,8 @@ async function runCheckoutFlow(input: {
 
   input.setCheckoutLoading(true);
   try {
-    if (hasLiveSubscription(user)) {
+    // A live subscription is always moved; only an account with nothing live starts a checkout.
+    if (planActionFor(user, selectedPlan) === 'change-plan') {
       await changeExistingPlan(selectedPlan, ctx);
       return;
     }
@@ -729,11 +716,11 @@ export default function UpgradeModal({ isOpen, onClose }: Readonly<{ isOpen: boo
   useModalDialog(isOpen, dialogRef, onClose);
   if (!isOpen) return null;
 
-  const currentTier = currentTierOf(user);
+  const currentTier = paidTierOf(user);
   const isCurrentPlanSelected = isPlanCurrent(user, activePlan);
   const isDowngradeSelected = isPlanDowngrade(user, activePlan);
 
-  if (user?.role === 'payment_exempt' || user?.has_unlimited_bypass) {
+  if (isComplimentary(user)) {
     return <ExemptNotice t={t} onClose={onClose} />;
   }
 

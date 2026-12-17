@@ -19,6 +19,7 @@ import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
 import ScopeSummaryDisplay from './ScopeSummaryDisplay';
 import SaveStatusChip from './SaveStatusChip';
 import { useSingleFlight } from '@/core/lib/shared/useSingleFlight';
+import { hasProFeatures } from '@/core/lib/billing/entitlements';
 import type { ProjectAutosave } from '@/product/lib/useProjectAutosave';
 import {
   CLIENT_VIEWS,
@@ -108,13 +109,7 @@ function pick<T>(cases: Array<[boolean, T]>, fallback: T): T {
   return fallback;
 }
 
-/** Whether the account holds one of the given paid tiers (or bypasses billing). */
-function hasTierAccess(user: AuthUser, tiers: string[]): boolean {
-  if (user?.role === 'admin') return true;
-  if (user?.role === 'payment_exempt') return true;
-  if (user?.has_unlimited_bypass === true) return true;
-  return user?.subscription_status === 'active' && tiers.includes(user?.subscription_tier ?? '');
-}
+
 
 /** Branding block for the estimate, cleared when the plan does not include custom branding. */
 function brandingFor(user: AuthUser, enabled: boolean): Branding | null {
@@ -414,7 +409,7 @@ export default function ResultsStep({
   const [emailSentSuccess, setEmailSentSuccess] = useState('');
 
   const guard = useSingleFlight();
-  const isProOrExempt = hasTierAccess(user, ['pro', 'enterprise']);
+  const isProOrExempt = hasProFeatures(user);
 
   // A quote's own contractor contact details are used for this project only; account settings are
   // rewritten only when the estimator explicitly opts in from the contact panel.

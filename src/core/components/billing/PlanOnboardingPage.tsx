@@ -12,15 +12,12 @@ import {
   ENTERPRISE_PLAN_SEATS,
 } from '@/core/constants';
 import type { UserProfile } from '@/types/models';
+import { isComplimentary, paidTierOf, planActionFor } from '@/core/lib/billing/entitlements';
 
-/** Whether the account already holds plan entitlements (so the chooser can show its current tier). */
-function hasPlanEntitlements(user: UserProfile | null): boolean {
-  return Boolean(user?.subscription_status === 'active' || user?.has_unlimited_bypass || user?.role === 'payment_exempt');
-}
-
-/** The tier the plan chooser treats as current. */
+/** The tier the plan chooser treats as current (a paid plan in good standing, or free). */
 function currentTierOf(user: UserProfile | null): string {
-  return hasPlanEntitlements(user) ? user?.subscription_tier || 'free' : 'free';
+  if (isComplimentary(user)) return user?.subscription_tier || 'free';
+  return paidTierOf(user);
 }
 
 /** Where the chooser continues to: the user's workspace, or sign-in when we don't know the name. */
@@ -197,6 +194,15 @@ export default function PlanOnboardingPage() {
     setCheckoutLoadingPlan(planKey);
 
     try {
+      // An account Paddle is already billing must move that subscription — opening checkout would
+      // start a second one (and the API refuses it).
+      if (planActionFor(user, planKey) === 'change-plan') {
+        await billingApi.changePlan(planKey);
+        if (refreshProfile) await refreshProfile();
+        navigate(workspaceTarget(targetUsername), { replace: true });
+        return;
+      }
+
       const checkoutParams = await billingApi.createCheckout(planKey, billingInterval, 0);
 
       const launched = await openPaddleCheckout({

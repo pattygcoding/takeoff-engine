@@ -6,6 +6,7 @@ import { useAuth } from '@/core/components/context/AuthContext';
 import { useModal } from '@/core/components/context/ModalContext';
 import { PricingStatus, usePricingDisplay } from '@/core/components/context/PricingContext';
 import { useSingleFlight } from '@/core/lib/shared/useSingleFlight';
+import { canCreateTeamWorkspace } from '@/core/lib/billing/entitlements';
 import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
 import type { Organization, OrganizationMember } from '@/types/models';
 
@@ -51,13 +52,8 @@ export default function TeamWorkspaceManager() {
   else if (tier === 'pro') baseSeats = 3;
   const currentAddSeats = user?.additional_seats || 0;
 
-  const hasActiveTeamPlan = user?.subscription_status === 'active'
-    && ['pro', 'enterprise', 'team'].includes(user?.subscription_tier ?? '');
-  const canCreateOrganization =
-    user?.role === 'admin' ||
-    user?.role === 'payment_exempt' ||
-    user?.has_unlimited_bypass === true ||
-    hasActiveTeamPlan;
+  // Mirrors the API's `canCreateOrganization`: a paid team plan in good standing, or comped access.
+  const canCreateOrganization = canCreateTeamWorkspace(user);
 
   const canManageSeats = canCreateOrganization;
 

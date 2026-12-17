@@ -84,11 +84,14 @@ intent, never a source of truth for a charge.
 
 | Capability | Rule |
 | --- | --- |
-| Create a team workspace | `canCreateOrganization`: `admin`, `payment_exempt`, `has_unlimited_bypass`, or tier `pro`/`enterprise`/`team` **with** `subscription_status = active`. Others get `403 ENTERPRISE_REQUIRED`. |
+| Paid-plan definition (all gates) | **One** definition, `hasPremiumAccess` / `hasPaidSubscription` in `seatBilling.service.ts`: complimentary access, or a paid tier in **good standing** (`active` or `trialing`; Paddle still bills a trial). A lapsed plan (`past_due`, `paused`, `canceled`) never counts, even while the tier column still shows the old plan. |
+| Create a team workspace | `canCreateOrganization`: complimentary access, or tier `pro`/`enterprise`/`team` in good standing. Others get `403 ENTERPRISE_REQUIRED`. |
 | Invite / accept members, scale seats | `assertSeatManagementAllowed`: tier `pro`/`enterprise`, or `admin`, or `has_unlimited_bypass`. Others get `400 SEAT_MANAGEMENT_NOT_ALLOWED`. |
+| Shareable client proposals | `hasPremiumAccess` (any paid tier in good standing, or complimentary); else `403 PRO_REQUIRED`. |
+| Custom rate libraries | Unlimited for `hasPaidSubscription` on `pro`/`enterprise` or complimentary access; Starter in good standing gets 2; everyone else gets 1 (`403 RATE_LIMIT_EXCEEDED`). |
 | Export templates open to everyone | `standard_estimate`, `client_proposal`, `executive_presentation`, `client_invoice`, `client_proposal_package` — every authenticated account, including Free. |
-| Pro-only export templates | Every other registry entry (`minTier: 'pro'`, `isProOnly: true`). Allowed for `admin`, `payment_exempt`, `has_unlimited_bypass`, or tier `pro`/`enterprise` with `subscription_status = active`. Anyone else gets `403 FORBIDDEN_TIER_FEATURE` and the attempt is written to the admin audit log. |
-| Exports | Require an active paid plan, complimentary access, or a remaining Free-plan credit (R-BILL-52). |
+| Pro-only export templates | Every other registry entry (`minTier: 'pro'`, `isProOnly: true`). Allowed for complimentary access, or tier `pro`/`enterprise` in good standing. Anyone else gets `403 FORBIDDEN_TIER_FEATURE` and the attempt is written to the admin audit log. |
+| Exports | Require a paid plan in good standing, complimentary access, or a remaining Free-plan credit (R-BILL-52). |
 | AI mapping assistant | Tier allowance per UTC month; Free is 0 (R-BILL-62). |
 
 ---
@@ -298,10 +301,11 @@ subscription.
 - **R-BILL-52** — Every new account starts on `subscription_tier = free`, `subscription_status =
   none`, `trial_uses_remaining = 5`, `total_exports_count = 0`. No card is required.
 - **R-BILL-53** — **One credit is consumed per recorded export** (`POST /api/takeoffs/record-export`),
-  whatever the format; the request is duplicate-submit guarded so a double click consumes one credit.
-  Dropping to **exactly 1 remaining** triggers the low-credit email.
-- **R-BILL-54** — Accounts with an active paid plan, `admin`, `payment_exempt`, or
-  `has_unlimited_bypass` **never consume credits**; their exports only increment
+  whatever the format; the request is duplicate-submit guarded, and the spend itself is one guarded
+  `UPDATE` (`… WHERE trial_uses_remaining > 0 RETURNING …`), so two exports racing each other cannot
+  both claim the last credit. Dropping to **exactly 1 remaining** triggers the low-credit email.
+- **R-BILL-54** — Accounts with a paid plan in good standing (`active` or `trialing`), `admin`,
+  `payment_exempt`, or `has_unlimited_bypass` **never consume credits**; their exports only increment
   `total_exports_count`. When no credit is available the response is `403 TRIAL_EXHAUSTED` with
   `trial_uses_remaining: 0` and the export does not happen.
 - **R-BILL-55** — A paid-tier export template is checked **before** a credit is spent, so an
@@ -405,7 +409,11 @@ subscription.
 
 - **R-BILL-75** — `subscription_status` is one of `active`, `trialing`, `past_due`, `paused`,
   `canceled`, `none`. **Good standing** means `active` or `trialing`. **Live** (Paddle still bills it)
-  means `active`, `trialing`, `past_due` or `paused` **and** a `paddle_subscription_id`.
+  means `active`, `trialing`, `past_due` or `paused` **and** a `paddle_subscription_id`. Every gate —
+  credit meter, credit middleware, template gate, workspace creation, proposals, rate libraries — asks
+  `hasPremiumAccess` / `hasPaidSubscription`, and the UI mirrors it in
+  `src/core/lib/billing/entitlements.ts`; a gate that hand-rolls its own status check is a bug
+  (`tests/core/billing/entitlementGates.guard.test.ts` fails on one).
 - **R-BILL-76** — `tier` is `free`, `starter`, `pro`, or `enterprise` (`team` legacy = enterprise).
   Whenever the tier is paid and the account is in good standing,
   `seat_limit = baseSeatsForTier(tier) + additional_seats`, and `additional_seats > 0` only for
@@ -543,9 +551,14 @@ Each row is a required behaviour. The rule column points at the reasoning above.
 | 68 | Production process with mock endpoints called | `403`; mock billing is local-only | R-BILL-86 |
 | 69 | Anonymous or cross-account request to a billing endpoint | `401`/`403`; no Paddle call, no state change | §4.1, §12 |
 | 70 | Seat count arrives as a string, float, or negative | `400` before any Paddle call | R-BILL-14 |
-| 71 | Subscription status is `trialing` | Good standing: plan, seats, and plan changes work; it is still billed | R-BILL-75 |
+| 71 | Subscription status is `trialing` | Good standing: plan, seats, credits, Pro templates, workspaces, and plan changes all work; it is still billed | R-BILL-75 |
 | 72 | Plan changed in the Paddle portal while an upgrade is in flight | Both converge on one plan; the newest Paddle state wins | R-BILL-70, 85 |
 | 73 | Account deletes their profile while owning a paid subscription | Paddle subscription is cancelled and the seat freed; blocked while the workspace has other active members | `docs/ORGANIZATIONS_SEATS_ROLES.md` |
+| 74 | A lapsed (`past_due`/`paused`/`canceled`) plan asks for a Pro template, workspace, proposal or unlimited rate libraries | Refused exactly like a Free account (the old tier column grants nothing) | §1.2 |
+| 75 | A Starter subscriber creates custom rate libraries | Two are allowed; the third is refused (Starter is not unlimited) | §1.2 |
+| 76 | Two exports at once with one credit left | One is allowed and spends the credit; the other is refused (single guarded `UPDATE`) | R-BILL-53 |
+| 77 | A legacy `team` subscriber picks Pro | Treated as a downgrade (Team ranks as Enterprise), scheduled for renewal — not an upgrade | R-BILL-40, §18 |
+| 78 | A returning subscriber opens `/onboarding` and picks a plan | The picker calls `change-plan`; no checkout is opened | R-BILL-17, §18 |
 
 
 ---
@@ -578,9 +591,11 @@ this system implements:
 | Pricing catalog and money maths | `src/core/services/pricingCatalog.service.ts`, `catalogAmounts.service.ts` | `tests/core/billing/pricingCatalog.test.ts`, `catalogAmounts.test.ts` |
 | Seats / tier limits | `src/core/models/tierLimits.model.ts`, `organizationSeatCapacity.ts`, `organizationPolicy.ts` | `tests/core/billing/tierLimits.test.ts`, `tests/core/organizations/*`, `tests/core/routes/organizationSeats.routes.test.ts` |
 | Trial credits | `src/core/models/user.model.ts` (`consumeUsageCredit`), `usageMetering.ts`, `roleAuth.ts` | `tests/core/billing/trialCredits.test.ts`, `tests/core/security/middlewareAuthAndUsage.test.ts` |
+| Paid-plan gates (one definition) | `src/core/services/seatBilling.service.ts` (`hasPaidSubscription`, `hasPremiumAccess`, `canRecordExport`), `organizationPolicy.ts`, `serverTemplateRegistry.ts`, `proposals.routes.ts`, `rates.routes.ts` | `tests/core/billing/accessEntitlements.test.ts`, `tests/core/billing/entitlementGates.guard.test.ts`, `tests/product/documents/documentTemplateAuthorization.test.ts` |
+| Read/self-service billing routes | `src/core/routes/billing.routes.ts` (`/subscription-details`, `/customer-portal`, `/redeem-code`) | `tests/core/routes/billing.account.routes.test.ts` |
 | Promo codes | `src/core/models/promoCode.model.ts` | `tests/core/billing/promoRedemption.test.ts` |
 | AI allowance | `src/product/models/aiParseQuota.model.ts` | `tests/product/ai/aiParseQuota.test.ts` |
-| Frontend live-subscription check and price display | `src/core/lib/billing/entitlements.ts`, `billing.ts`, `components/billing/UpgradeModal.tsx`, `components/context/PricingContext` | `tests/core/billing/liveSubscription.vitest.ts`, `tests/core/billing/frontendBillingAndPayments.test.ts`, `tests/core/billing/catalogPricing.vitest.tsx` |
+| Frontend live-subscription check, paid-plan entitlements and price display | `src/core/lib/billing/entitlements.ts`, `billing.ts`, `components/billing/UpgradeModal.tsx`, `components/billing/PlanOnboardingPage.tsx`, `components/context/PricingContext` | `tests/core/billing/liveSubscription.vitest.ts`, `tests/core/billing/entitlements.vitest.ts`, `tests/core/billing/planOnboardingFlow.vitest.tsx`, `tests/core/billing/frontendBillingAndPayments.test.ts`, `tests/core/billing/catalogPricing.vitest.tsx` |
 | End-to-end Paddle sandbox | — | `takeoff-engine/tests/qa/core/billing/planChanges.spec.ts`, `subscriptionCheckout.spec.ts`, `subscriptionCancellation.spec.ts`, `tests/qa/core/teams/seatBilling.spec.ts`, `tests/qa/core/teams/teamBillingChanges.spec.ts` |
 
 
@@ -618,13 +633,19 @@ this system implements:
 - **Seats while a downgrade is scheduled** — a downgrade records `scheduled_additional_seats`, but
   seat changes are refused while it is scheduled (R-BILL-39), so a team that wants to scale before the
   renewal must cancel the downgrade, scale, then downgrade again.
-- **`team` tier alias** — `organizationPolicy` and MRR treat `team` as Enterprise; `normalizeTier`
-  does not accept `team` as a checkout or plan-change target. It should stay a read-only legacy value.
-- **Credit consumption vs middleware exemption** — `requireUsageCredit` /
-  `requireActiveSubscriptionOrExempt` treat "status active **or** paid tier" as exempt, while
-  `consumeUsageCredit` requires "status active **and** paid tier". The export route calls
-  `consumeUsageCredit`, so a lapsed paid tier falls back to trial credits (R-BILL-56); the two
-  definitions should be aligned the next time they are touched.
+- **`team` tier alias** — `team` is treated as Enterprise everywhere (`TIER_RANK`, `PAID_TIERS`,
+  workspace eligibility, MRR); `normalizeTier` still does not accept `team` as a checkout or
+  plan-change *target*, so it stays a read-only legacy value that rewards the same as Enterprise.
+- **Export credits require the database pool** — the credit spend is one guarded `UPDATE` through
+  `query()` (the same pool `applyPaddleSubscriptionState` and promo redemption use), so an
+  environment without `DATABASE_URL` cannot record exports. That is deliberate: a read-then-write
+  through the Supabase REST client would let two exports claim the same last credit.
+- **One definition of "paid right now"** — `hasPremiumAccess` / `hasPaidSubscription` (API) and
+  `hasFullAccess` / `hasPaidPlan` / `hasTierAccess` (UI) are the only places that decide it; the
+  gate guard test fails if a route or component reintroduces its own status comparison.
+- **Onboarding picker for returning subscribers** — `/onboarding` now sends a live subscriber
+  through `change-plan`; any other screen that offers plans must do the same (use `planActionFor` /
+  `hasLiveSubscription`) or it will hit `409 SUBSCRIPTION_EXISTS`.
 - **Proration rounding** — Paddle computes the amount. The simulation tests round prorated values to
   the currency's minor unit, so a 1-unit rounding difference between simulated and reported amounts
   is expected and asserted with a tolerance of 1 (`PLANBILL-001`).
