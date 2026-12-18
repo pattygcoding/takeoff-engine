@@ -313,6 +313,43 @@ export interface AiAssistResult extends TakeoffParseResult {
   settingsApplied?: string[];
 }
 
+/**
+ * Result of `POST /api/takeoffs/parse` — the deterministic (non-AI) parser.
+ *
+ * Same dynamic contract as {@link AiAssistResult}: the sheet's own columns, the line items and the
+ * calculation plan that computes row amounts and the total. No AI allowance is used, so `usage` is
+ * never set; the optional settings fields exist only so review-modal consumers can read either
+ * result uniformly.
+ */
+export interface DeterministicParseResult extends TakeoffParseResult {
+  aiApplied: false;
+  parser: 'deterministic';
+  headerRowIndex: number;
+  headers: string[];
+  rawRows: Array<Record<string, string>>;
+  columns: ColumnDefinition[];
+  items: TakeoffItem[];
+  calculation: AiCalculationSummary;
+  confidence: number;
+  notes: string;
+  itemCount: number;
+  model: string;
+  rawMatrix?: string[][];
+  sampleMatrix?: string[][];
+  sheetNames?: string[];
+  activeSheetName?: string;
+  subTables?: Array<{ id: string; label: string }>;
+  activeTableId?: string | null;
+  /** Never set by the deterministic parser; present for parity with the AI result. */
+  usage?: AiAssistUsage;
+  ratesOverrides?: Partial<Rates>;
+  projectMeta?: AiProjectMeta;
+  settingsApplied?: string[];
+}
+
+/** The parse result either spreadsheet parser returns to the review modal. */
+export type SpreadsheetParseResult = AiAssistResult | DeterministicParseResult;
+
 /** A user row shown in the super-admin portal. */
 export interface AdminUser {
   id: string;

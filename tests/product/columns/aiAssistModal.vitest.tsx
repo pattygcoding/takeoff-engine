@@ -35,6 +35,12 @@ const TRANSLATIONS: Record<string, string> = {
   'product.aiAssist.disabledOnDeployment': 'AI parsing is not enabled on this deployment.',
   'product.aiAssist.upgradeHint': 'AI parsing is available on the Starter, Pro and Enterprise plans.',
   'product.aiAssist.quotaHint': 'You have used all {{max}} AI parses for this month.',
+  'product.standardParser.runningTitle': 'Parsing the sheet',
+  'product.standardParser.runningBody': 'Reading the sheet with the built-in parser…',
+  'product.standardParser.appliedTitle': 'Standard parse ready',
+  'product.standardParser.failedTitle': 'The sheet could not be parsed',
+  'product.standardParser.failedFallback': 'The sheet could not be parsed.',
+  'product.standardParser.retry': 'Try again',
 };
 
 vi.mock('@/core/components/context/I18nContext', () => ({
@@ -48,7 +54,7 @@ vi.mock('@/core/components/context/I18nContext', () => ({
 }));
 
 import ColumnMappingModal from '@/product/components/ColumnMappingModal';
-import type { AiAssistResult, AiAssistUsage } from '@/types/models';
+import type { AiAssistResult, AiAssistUsage, DeterministicParseResult } from '@/types/models';
 
 const STARTER_USAGE: AiAssistUsage = {
   used: 1,
@@ -104,6 +110,24 @@ function aiResult(overrides: Partial<AiAssistResult> = {}): AiAssistResult {
   } as AiAssistResult;
 }
 
+function deterministicResult(overrides: Partial<DeterministicParseResult> = {}): DeterministicParseResult {
+  return {
+    aiApplied: false,
+    parser: 'deterministic',
+    headerRowIndex: 1,
+    headers: ['Trade', 'Description', 'Qty', 'UOM'],
+    rawRows: [{ Trade: 'Water', Description: 'PVC', Qty: '275', UOM: 'LF' }],
+    columns: PREVIEW_COLUMNS,
+    calculation: PREVIEW_CALCULATION,
+    confidence: 0.94,
+    notes: 'Deterministic parse: header row 2, 2 columns, 1 line items.',
+    itemCount: 12,
+    items: RESCUED_ITEMS,
+    model: 'deterministic',
+    ...overrides,
+  } as DeterministicParseResult;
+}
+
 function renderModal(overrides: Record<string, unknown> = {}) {
   const onAiAssist = vi.fn(async () => aiResult());
   const utils = render(
@@ -140,6 +164,27 @@ describe('AI parse review modal', () => {
 
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(onAiAssist).not.toHaveBeenCalled();
+  });
+
+  it('runs the deterministic parser on open even without an AI key', async () => {
+    const onAiAssist = vi.fn(async () => deterministicResult());
+    renderModal({ parserKind: 'standard', aiAutoRun: true, aiAvailable: false, onAiAssist });
+
+    await waitFor(() => expect(onAiAssist).toHaveBeenCalledTimes(1));
+    expect(screen.getByText('Standard parse ready')).toBeTruthy();
+    expect(screen.getByText('Sanitary sewer tap')).toBeTruthy();
+  });
+
+  it('offers Fix with AI after a deterministic result and applies the AI parse', async () => {
+    const onFixWithAi = vi.fn(async () => aiResult({ notes: 'AI rescue.' }));
+    renderModal({ parserKind: 'standard', initialAiResult: deterministicResult(), onFixWithAi });
+
+    expect(screen.getByText('Standard parse ready')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Fix with AI/ }));
+
+    await waitFor(() => expect(onFixWithAi).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByText('AI configuration ready')).toBeTruthy());
   });
 
   it('shows an already-fetched result immediately without running the AI again', async () => {

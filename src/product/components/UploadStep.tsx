@@ -6,6 +6,7 @@ import {
   downloadSampleCsv,
   downloadSampleExcel,
   requestAiMapping,
+  requestStandardParse,
 } from '@/product/lib/csv';
 import { useTranslation } from '@/core/components/context/I18nContext';
 import ColumnMappingModal from './ColumnMappingModal';
@@ -13,16 +14,19 @@ import ImportMethodChooser from './ImportMethodChooser';
 import { useAiAssist } from '@/product/lib/useAiAssist';
 import { useSingleFlight } from '@/core/lib/shared/useSingleFlight';
 import type { ImportMode } from './ImportMethodChooser';
+import type { ReviewParserKind } from './ColumnMappingModal';
 import type { TakeoffFileLike } from '@/product/lib/csv';
 import type {
   AiAssistResult,
   AiProjectMeta,
   ColumnDefinition,
+  DeterministicParseResult,
   ImportContext,
   QuoteMetadata,
   QuoteSections,
   Rates,
   ScopeItem,
+  SpreadsheetParseResult,
   TakeoffItem,
 } from '@/types/models';
 
@@ -37,12 +41,15 @@ export default function UploadStep({
   const { t } = useTranslation();
   const [isDragging, setIsDragging] = useState(false);
   const [fileName, setFileName] = useState('');
-  // There is no deterministic parser: spreadsheets arrive through the AI parser only (plus manual
-  // entry). Selecting a file opens the review modal as the AI request.
+  // Spreadsheets arrive through the AI parser or the deterministic "Import without AI" parser;
+  // manual entry stays as the from-scratch route. Selecting a file opens the review modal, which
+  // runs the parser bound to the selected mode on mount.
   const [mode, setMode] = useState<ImportMode>('ai');
   const [modalOpen, setModalOpen] = useState(false);
-  // Opening the review modal *as* the AI request, so it runs the parse on mount.
+  // Opening the review modal *as* the parse request, so it runs the parser on mount.
   const [aiAutoRun, setAiAutoRun] = useState(false);
+  // Which parser the open modal is bound to (chosen by the selected import mode).
+  const [modalParser, setModalParser] = useState<ReviewParserKind>('ai');
   const [currentUploadedFile, setCurrentUploadedFile] = useState<TakeoffFileLike | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const ai = useAiAssist();
@@ -107,23 +114,48 @@ export default function UploadStep({
     }
   };
 
+  /**
+   * Runs the deterministic (non-AI) parser for the uploaded file and returns its result. Like the AI
+   * parser it accepts an explicit sheet/table selection for revisiting a tab or side-by-side table.
+   */
+  const fetchStandardMapping = async ({
+    sheetName = null,
+    tableId = null,
+    explicitSheet = false,
+    explicitTable = false,
+  }: {
+    sheetName?: string | null;
+    tableId?: string | null;
+    explicitSheet?: boolean;
+    explicitTable?: boolean;
+  } = {}): Promise<DeterministicParseResult | null> => {
+    const file = currentUploadedFile;
+    if (!file) return null;
+    return requestStandardParse(file, explicitSheet ? sheetName : null, explicitTable ? tableId : null);
+  };
+
   const guard = useSingleFlight();
   const handleFile = guard('parse', async (file: TakeoffFileLike | null) => {
     if (!file || mode === 'manual') return;
     setFileName(file.name || '');
     setCurrentUploadedFile(file);
-    // Opening the review modal *is* the AI request; the modal runs the parse on mount.
+    // Opening the review modal *is* the parse request; the modal runs the selected parser on mount.
+    setModalParser(mode === 'standard' ? 'standard' : 'ai');
     setModalOpen(true);
     setAiAutoRun(true);
   });
 
-  /** Re-runs the AI parse on a different worksheet tab (explicit selection). */
-  const handleSheetChange = (sheetName: string): Promise<AiAssistResult | null> =>
-    fetchAiMapping({ sheetName, explicitSheet: true });
+  /** Re-runs the active parser on a different worksheet tab (explicit selection). */
+  const handleSheetChange = (sheetName: string): Promise<SpreadsheetParseResult | null> =>
+    modalParser === 'standard'
+      ? fetchStandardMapping({ sheetName, explicitSheet: true })
+      : fetchAiMapping({ sheetName, explicitSheet: true });
 
-  /** Re-runs the AI parse on a different side-by-side table area. */
-  const handleTableChange = (tableId: string): Promise<AiAssistResult | null> =>
-    fetchAiMapping({ tableId, explicitTable: true });
+  /** Re-runs the active parser on a different side-by-side table area. */
+  const handleTableChange = (tableId: string): Promise<SpreadsheetParseResult | null> =>
+    modalParser === 'standard'
+      ? fetchStandardMapping({ tableId, explicitTable: true })
+      : fetchAiMapping({ tableId, explicitTable: true });
 
   const handleMappingConfirm = ({
     items,
@@ -144,7 +176,7 @@ export default function UploadStep({
     ratesOverrides?: Partial<Rates>;
     projectMeta?: AiProjectMeta;
     settingsApplied?: string[];
-    aiMappingData?: AiAssistResult;
+    aiMappingData?: SpreadsheetParseResult;
   }) => {
     setModalOpen(false);
     setAiAutoRun(false);
@@ -187,9 +219,11 @@ export default function UploadStep({
   };
 
   /**
-   * The upload target. It is handed to ImportMethodChooser and renders inside the AI panel; the
-   * selected file is parsed with the AI parser (the only spreadsheet parser).
+   * The upload target. It is handed to ImportMethodChooser and renders inside the selected parser's
+   * panel; the selected file is parsed with that parser (AI or the deterministic "Import without
+   * AI" parser).
    */
+  const standardMode = mode === 'standard';
   const dropzone = mode === 'manual' ? null : (
     <div
       onDragOver={(e) => {
@@ -205,7 +239,9 @@ export default function UploadStep({
       className={`cursor-pointer rounded-xl border-2 border-dashed px-4 py-7 text-center transition duration-200 ${
         isDragging
           ? 'border-violet-500 bg-violet-100/70 dark:border-violet-400 dark:bg-violet-900/40'
-          : 'border-violet-300/90 bg-white/70 hover:border-violet-400 hover:bg-white dark:border-violet-700/70 dark:bg-slate-950/50 dark:hover:border-violet-500'
+          : standardMode
+            ? 'border-sky-300/90 bg-white/70 hover:border-sky-400 hover:bg-white dark:border-sky-700/70 dark:bg-slate-950/50 dark:hover:border-sky-500'
+            : 'border-violet-300/90 bg-white/70 hover:border-violet-400 hover:bg-white dark:border-violet-700/70 dark:bg-slate-950/50 dark:hover:border-violet-500'
       }`}
     >
       <input
@@ -216,25 +252,42 @@ export default function UploadStep({
         className="hidden"
         onChange={(e) => handleFile(e.target.files?.[0] || null)}
       />
-      <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-600/30">
-        <Sparkles className="h-5 w-5" aria-hidden="true" />
+      <span
+        className={`mx-auto flex h-11 w-11 items-center justify-center rounded-full text-white shadow-md ${
+          standardMode
+            ? 'bg-gradient-to-br from-sky-600 to-blue-600 shadow-blue-600/30'
+            : 'bg-gradient-to-br from-violet-600 to-indigo-600 shadow-violet-600/30'
+        }`}
+      >
+        {standardMode ? (
+          <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />
+        ) : (
+          <Sparkles className="h-5 w-5" aria-hidden="true" />
+        )}
       </span>
       <p className="mt-3 text-sm font-semibold text-slate-700 sm:text-base dark:text-slate-200">
         {t('product.uploadStep.dragDropMessage')}{' '}
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
-          className="cursor-pointer underline text-violet-600 dark:text-violet-400"
+          className={`cursor-pointer underline dark:text-opacity-90 ${
+            standardMode ? 'text-sky-600 dark:text-sky-400' : 'text-violet-600 dark:text-violet-400'
+          }`}
         >
           {t('product.uploadStep.browseLink')}
         </button>
       </p>
       <p className="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-500">
         {fileName ||
-          t(
-            'product.uploadStep.dropzoneAiHint',
-            'The AI maps it, configures your estimate settings, and shows you the review screen.',
-          )}
+          (standardMode
+            ? t(
+                'product.uploadStep.dropzoneStandardHint',
+                'The built-in parser reads it and shows you the review screen.',
+              )
+            : t(
+                'product.uploadStep.dropzoneAiHint',
+                'The AI maps it, configures your estimate settings, and shows you the review screen.',
+              ))}
       </p>
     </div>
   );
@@ -256,7 +309,8 @@ export default function UploadStep({
         aiAvailable={aiAvailable}
         aiReason={aiReason}
         aiAllowanceLabel={aiAllowanceLabel}
-        dropzone={dropzone}
+        dropzone={mode === 'ai' ? dropzone : undefined}
+        standardDropzone={mode === 'standard' ? dropzone : undefined}
       />
 
       {mode === 'manual' && (
@@ -391,13 +445,15 @@ export default function UploadStep({
         </Link>
       </p>
 
-      {/* AI parse review modal — opening it runs the AI parser, then the user confirms the import */}
+      {/* Parse review modal — opening it runs the selected parser, then the user confirms the import */}
       {modalOpen && (
         <ColumnMappingModal
+          parserKind={modalParser}
           aiAvailable={ai.enabled}
           aiUsage={ai.usage}
           aiAutoRun={aiAutoRun}
-          onAiAssist={() => fetchAiMapping()}
+          onAiAssist={() => (modalParser === 'standard' ? fetchStandardMapping() : fetchAiMapping())}
+          onFixWithAi={modalParser === 'standard' && aiAvailable ? () => fetchAiMapping() : undefined}
           onSheetChange={handleSheetChange}
           onTableChange={handleTableChange}
           onConfirm={handleMappingConfirm}

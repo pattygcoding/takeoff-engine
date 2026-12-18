@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
-import { Check, Lock, PenLine, Sparkles } from 'lucide-react';
+import { Check, FileSpreadsheet, Lock, PenLine, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/core/components/context/I18nContext';
 import ShineBorder from '@/core/components/shared/ShineBorder';
 
-/** How the user wants to get line items onto the Step 2 grid. Spreadsheets always use the AI parser. */
-export type ImportMode = 'ai' | 'manual';
+/**
+ * How the user wants to get line items onto the Step 2 grid: the AI parser, the deterministic
+ * (non-AI) parser, or manual entry.
+ */
+export type ImportMode = 'ai' | 'standard' | 'manual';
 
 /** The three promises the AI panel makes, in display order. */
 const AI_FEATURES: ReadonlyArray<readonly [key: string, fallback: string]> = [
@@ -16,10 +19,11 @@ const AI_FEATURES: ReadonlyArray<readonly [key: string, fallback: string]> = [
 /**
  * Step 1's "how do you want to start?" selector.
  *
- * The AI parser is the only spreadsheet parser, so the AI panel owns the page and the dropzone. The
- * manual entry option stays as a quiet opt-out for anyone building a takeoff from scratch. The AI
- * option stays visible even when it cannot run (no deployment key, plan excludes it, or the monthly
- * allowance is spent) and is disabled with the reason shown as its description.
+ * Two spreadsheet parsers are offered — the AI parser (the primary path) and the deterministic
+ * "Import without AI" parser, which never touches the AI allowance — plus a quiet manual-entry
+ * opt-out for anyone building a takeoff from scratch. The AI option stays visible even when it
+ * cannot run (no deployment key, plan excludes it, or the monthly allowance is spent) and is
+ * disabled with the reason shown as its description.
  */
 export default function ImportMethodChooser({
   mode,
@@ -28,6 +32,7 @@ export default function ImportMethodChooser({
   aiReason,
   aiAllowanceLabel,
   dropzone,
+  standardDropzone,
 }: Readonly<{
   mode: ImportMode;
   onChange: (mode: ImportMode) => void;
@@ -39,9 +44,12 @@ export default function ImportMethodChooser({
   aiAllowanceLabel: string | null;
   /** The upload target; rendered inside the AI panel. */
   dropzone?: ReactNode;
+  /** The upload target; rendered inside the standard-parser panel. */
+  standardDropzone?: ReactNode;
 }>) {
   const { t } = useTranslation();
   const aiSelected = mode === 'ai';
+  const standardSelected = mode === 'standard';
 
   return (
     <div
@@ -143,6 +151,54 @@ export default function ImportMethodChooser({
           )}
 
           {aiSelected && aiAvailable && dropzone ? <div className="relative mt-3.5">{dropzone}</div> : null}
+        </div>
+      </div>
+
+      {/* Deterministic (non-AI) parser: the same review screen, no AI allowance involved. */}
+      <div
+        className={`relative overflow-hidden rounded-2xl p-[1.5px] transition-shadow duration-300 ${
+          standardSelected
+            ? 'bg-[linear-gradient(135deg,#0ea5e9_0%,#2563eb_60%,#4f46e5_100%)] shadow-[0_16px_36px_-28px_rgba(37,99,235,0.55)]'
+            : 'bg-slate-200 dark:bg-slate-800'
+        }`}
+      >
+        <div
+          className={`relative rounded-[15px] px-4 pt-4 sm:px-5 sm:pt-4 ${
+            standardSelected ? 'pb-4 sm:pb-5' : 'pb-4'
+          } ${standardSelected ? 'bg-sky-50/70 dark:bg-sky-950/30' : 'bg-white dark:bg-slate-900'}`}
+        >
+          <button
+            type="button"
+            aria-pressed={standardSelected}
+            onClick={() => onChange('standard')}
+            className="relative flex w-full cursor-pointer items-start gap-3 rounded-xl text-left transition"
+          >
+            <span
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition ${
+                standardSelected
+                  ? 'bg-gradient-to-br from-sky-600 to-blue-600 text-white shadow-md shadow-blue-600/30 ring-1 ring-white/40'
+                  : 'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300'
+              }`}
+            >
+              <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />
+            </span>
+
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="text-base font-bold tracking-tight text-slate-900 sm:text-lg dark:text-white">
+                  {t('product.uploadStep.modeStandardTitle', 'Import without AI')}
+                </span>
+              </span>
+              <span className="mt-1 block text-xs leading-relaxed text-slate-600 sm:text-[13px] dark:text-slate-300">
+                {t(
+                  'product.uploadStep.modeStandardDesc',
+                  'The built-in parser reads the sheet\u2019s headers, columns, line items and totals. No AI allowance is used.',
+                )}
+              </span>
+            </span>
+          </button>
+
+          {standardSelected && standardDropzone ? <div className="relative mt-3.5">{standardDropzone}</div> : null}
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Shuffle, X, Sparkles, Loader2 } from 'lucide-react';
+import { Shuffle, X, Sparkles, Loader2, FileSpreadsheet } from 'lucide-react';
 import { useTranslation } from '@/core/components/context/I18nContext';
 import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
 import { formatCurrency } from '@/product/lib/calculations';
@@ -14,8 +14,12 @@ import type {
   QuoteSections,
   Rates,
   ScopeItem,
+  SpreadsheetParseResult,
   TakeoffItem,
 } from '@/types/models';
+
+/** Which parser produced (or is producing) the result shown in this review modal. */
+export type ReviewParserKind = 'ai' | 'standard';
 
 /** A sheet/tab or side-by-side table choice the user can switch between. */
 export interface ModalTargetOption {
@@ -46,23 +50,26 @@ function calculationModeLabel(
 }
 
 /**
- * AI parse review modal.
+ * Spreadsheet parse review modal.
  *
- * The AI parser is the only spreadsheet parser, so this modal is a review screen rather than a manual
- * mapping editor: it shows the AI's parse result (dynamic columns, parsed line items, how the final
- * total was calculated, applied settings), lets the user switch worksheet tab / table area to
- * re-parse that target, and confirms the import.
+ * Both spreadsheet parsers (AI and the deterministic non-AI parser) answer with the same dynamic
+ * contract, so this modal is a review screen rather than a manual mapping editor: it shows the
+ * parse result (dynamic columns, parsed line items, how the final total was calculated, applied
+ * settings), lets the user switch worksheet tab / table area to re-parse that target, and confirms
+ * the import. When the deterministic parser produced the result the AI parser stays one click away.
  */
 export default function ColumnMappingModal({
   sheetNames = [],
   activeSheetName = '',
   subTables = [],
   activeTableId = null,
+  parserKind = 'ai',
   aiAvailable = true,
   aiUsage = null,
   aiAutoRun = false,
   initialAiResult = null,
   onAiAssist,
+  onFixWithAi,
   onSheetChange,
   onTableChange,
   onConfirm,
@@ -72,20 +79,24 @@ export default function ColumnMappingModal({
   activeSheetName?: string;
   subTables?: ModalTargetOption[];
   activeTableId?: string | null;
+  /** Which parser runs when `aiAutoRun` fires (and which copy the status block shows). */
+  parserKind?: ReviewParserKind;
   /** False when this deployment has no AI key configured. */
   aiAvailable?: boolean;
   /** The signed-in user's monthly allowance; `max: 0` means their plan does not include the feature. */
   aiUsage?: AiAssistUsage | null;
-  /** Runs the AI parse as soon as the modal opens (upload flow and Step 2 remap). */
+  /** Runs the parse as soon as the modal opens (upload flow and Step 2 remap). */
   aiAutoRun?: boolean;
-  /** An AI result the caller already fetched, shown immediately for review. */
-  initialAiResult?: AiAssistResult | null;
-  /** Runs the AI parse for the current file/matrix. Omit to hide the retry action. */
-  onAiAssist?: () => Promise<AiAssistResult | null>;
-  /** Re-runs the AI parse on a different worksheet tab; resolves with the new result. */
-  onSheetChange?: (sheetName: string) => Promise<AiAssistResult | null>;
-  /** Re-runs the AI parse on a different table area; resolves with the new result. */
-  onTableChange?: (tableId: string) => Promise<AiAssistResult | null>;
+  /** A parse result the caller already fetched, shown immediately for review. */
+  initialAiResult?: SpreadsheetParseResult | null;
+  /** Runs the active parser for the current file/matrix. Omit to hide the retry action. */
+  onAiAssist?: () => Promise<SpreadsheetParseResult | null>;
+  /** Re-runs the parse on a different worksheet tab; resolves with the new result. */
+  onSheetChange?: (sheetName: string) => Promise<SpreadsheetParseResult | null>;
+  /** Re-runs the parse on a different table area; resolves with the new result. */
+  onTableChange?: (tableId: string) => Promise<SpreadsheetParseResult | null>;
+  /** Re-parses the sheet with the AI parser ("Fix with AI"); offered for deterministic results. */
+  onFixWithAi?: () => Promise<AiAssistResult | null>;
   onConfirm: (data: {
     items?: TakeoffItem[];
     errors?: string[];
@@ -98,7 +109,7 @@ export default function ColumnMappingModal({
     ratesOverrides?: Partial<Rates>;
     projectMeta?: AiProjectMeta;
     settingsApplied?: string[];
-    aiMappingData?: AiAssistResult;
+    aiMappingData?: SpreadsheetParseResult;
   }) => void;
   onCancel: () => void;
 }>) {
@@ -107,7 +118,7 @@ export default function ColumnMappingModal({
   const seeded = initialAiResult;
   const [aiRunning, setAiRunning] = useState(false);
   const [aiError, setAiError] = useState('');
-  const [aiResult, setAiResult] = useState<AiAssistResult | null>(seeded);
+  const [aiResult, setAiResult] = useState<SpreadsheetParseResult | null>(seeded);
   const [sheets, setSheets] = useState<string[]>(seeded?.sheetNames?.length ? seeded.sheetNames : sheetNames);
   const [activeSheet, setActiveSheet] = useState(seeded?.activeSheetName || activeSheetName);
   const [tables, setTables] = useState<ModalTargetOption[]>(seeded?.subTables ?? subTables);
@@ -115,8 +126,8 @@ export default function ColumnMappingModal({
   const [aiUsageState, setAiUsageState] = useState<AiAssistUsage | null>(aiUsage ?? null);
   const usage = aiUsageState ?? aiUsage;
 
-  /** Applies one AI parse result to the review state. */
-  const applyResult = useCallback((result: AiAssistResult | null) => {
+  /** Applies one parse result to the review state. */
+  const applyResult = useCallback((result: SpreadsheetParseResult | null) => {
     if (!result) return;
     setAiResult(result);
     setAiError('');
@@ -127,7 +138,7 @@ export default function ColumnMappingModal({
     if (result.usage) setAiUsageState(result.usage);
   }, []);
 
-  /** Runs the AI parse once and applies its result (or shows the backend's error reason). */
+  /** Runs the active parser once and applies its result (or shows the backend's error reason). */
   const runAi = useCallback(async () => {
     if (!onAiAssist || aiRunning) return;
     setAiError('');
@@ -135,11 +146,34 @@ export default function ColumnMappingModal({
     try {
       applyResult(await onAiAssist());
     } catch (err) {
-      setAiError((err as Error)?.message || t('product.aiAssist.failedFallback'));
+      setAiError(
+        (err as Error)?.message ||
+          t(
+            parserKind === 'standard' ? 'product.standardParser.failedFallback' : 'product.aiAssist.failedFallback',
+            parserKind === 'standard' ? 'The sheet could not be parsed.' : 'The AI could not parse this sheet.',
+          ),
+      );
     } finally {
       setAiRunning(false);
     }
-  }, [onAiAssist, aiRunning, applyResult, t]);
+  }, [onAiAssist, aiRunning, applyResult, t, parserKind]);
+
+  /** Re-parses the sheet with the AI parser (offered when a deterministic parse is on screen). */
+  const runFixWithAi = useCallback(async () => {
+    if (!onFixWithAi || aiRunning) return;
+    setAiError('');
+    setAiRunning(true);
+    try {
+      applyResult(await onFixWithAi());
+    } catch (err) {
+      setAiError(
+        (err as Error)?.message ||
+          t('product.aiAssist.failedFallback', 'The AI could not parse this sheet.'),
+      );
+    } finally {
+      setAiRunning(false);
+    }
+  }, [onFixWithAi, aiRunning, applyResult, t]);
 
   // Opening the modal can itself be the parse request. The ref guard keeps React 19's development
   // double-invoke from spending two assists.
@@ -148,13 +182,15 @@ export default function ColumnMappingModal({
   runAiRef.current = runAi;
 
   useEffect(() => {
-    if (!aiAutoRun || autoRan.current || !onAiAssist || !aiAvailable) return;
+    // The deterministic parser never needs an AI key, so only the AI parser is gated on availability.
+    const parserReady = parserKind === 'standard' || aiAvailable;
+    if (!aiAutoRun || autoRan.current || !onAiAssist || !parserReady) return;
     autoRan.current = true;
     void runAiRef.current();
-  }, [aiAutoRun, aiAvailable, onAiAssist]);
+  }, [aiAutoRun, aiAvailable, onAiAssist, parserKind]);
 
   /** Re-runs the parse for a different worksheet tab / table area. */
-  const switchTarget = async (loader: (() => Promise<AiAssistResult | null>) | undefined) => {
+  const switchTarget = async (loader: (() => Promise<SpreadsheetParseResult | null>) | undefined) => {
     if (!loader || aiRunning) return;
     setAiError('');
     setAiRunning(true);
@@ -196,6 +232,8 @@ export default function ColumnMappingModal({
   };
 
   const hasMultipleSheets = sheets.length > 1 && Boolean(onSheetChange);
+  /** True while the screen shows the deterministic parser's result (or is running it). */
+  const deterministic = aiResult ? aiResult.aiApplied === false : parserKind === 'standard';
   const hasSubTables = tables.length > 1 && Boolean(onTableChange);
   const previewColumns = (aiResult?.columns ?? []).slice(0, PREVIEW_COLUMN_LIMIT);
   const previewItems = (aiResult?.items ?? []).slice(0, PREVIEW_ROW_LIMIT);
@@ -313,21 +351,36 @@ export default function ColumnMappingModal({
             {aiRunning ? (
               <Loader2 className="w-4 h-4 shrink-0 animate-spin" aria-hidden="true" />
             ) : aiResult ? (
-              <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+              deterministic ? (
+                <FileSpreadsheet className="w-4 h-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+              )
             ) : (
               <X className="w-4 h-4 shrink-0" aria-hidden="true" />
             )}
             <div className="space-y-0.5 min-w-0">
               <p className="font-semibold">
                 {aiRunning
-                  ? t('product.aiAssist.runningTitle')
+                  ? deterministic
+                    ? t('product.standardParser.runningTitle', 'Parsing the sheet')
+                    : t('product.aiAssist.runningTitle')
                   : aiResult
-                    ? t('product.aiAssist.appliedTitle')
-                    : t('product.aiAssist.failedTitle')}
+                    ? deterministic
+                      ? t('product.standardParser.appliedTitle', 'Standard parse ready')
+                      : t('product.aiAssist.appliedTitle')
+                    : deterministic
+                      ? t('product.standardParser.failedTitle', 'The sheet could not be parsed')
+                      : t('product.aiAssist.failedTitle')}
               </p>
               <p>
                 {aiRunning
-                  ? t('product.aiAssist.runningBody')
+                  ? deterministic
+                    ? t(
+                        'product.standardParser.runningBody',
+                        'Reading the header row, the sheet\u2019s columns, the line items and the totals with the built-in parser.',
+                      )
+                    : t('product.aiAssist.runningBody')
                   : aiResult
                     ? t('product.aiAssist.appliedBody', {
                         count: aiResult.itemCount ?? aiResult.items?.length ?? 0,
@@ -469,6 +522,23 @@ export default function ColumnMappingModal({
               <button
                 type="button"
                 onClick={() => void runAi()}
+                disabled={!deterministic && Boolean(lockedReason)}
+                title={!deterministic ? (lockedReason ?? t('product.aiAssist.buttonHint')) : undefined}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border border-violet-300 dark:border-violet-700 text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/40 hover:bg-violet-100 dark:hover:bg-violet-900/40 transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {deterministic ? (
+                  <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                {deterministic ? t('product.standardParser.retry', 'Try again') : t('product.aiAssist.button')}
+              </button>
+            )}
+
+            {onFixWithAi && deterministic && !aiRunning && (aiResult || aiError) && (
+              <button
+                type="button"
+                onClick={() => void runFixWithAi()}
                 disabled={Boolean(lockedReason)}
                 title={lockedReason ?? t('product.aiAssist.buttonHint')}
                 className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border border-violet-300 dark:border-violet-700 text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/40 hover:bg-violet-100 dark:hover:bg-violet-900/40 transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"

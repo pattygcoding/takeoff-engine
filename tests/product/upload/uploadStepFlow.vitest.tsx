@@ -4,8 +4,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router-dom';
 
 /**
- * Step 1 offers exactly two starts: the AI parser for spreadsheets (the only spreadsheet parser) and
- * manual entry. These tests pin that choice, the AI gating copy, and the hand-off to the review modal.
+ * Step 1 offers three starts: the AI parser, the deterministic "Import without AI" parser for
+ * spreadsheets, and manual entry. These tests pin that choice, the AI gating copy, and the hand-off
+ * to the review modal bound to the selected parser.
  */
 const TRANSLATIONS: Record<string, string> = {
   'product.uploadStep.title': 'Import Your Takeoff',
@@ -13,6 +14,8 @@ const TRANSLATIONS: Record<string, string> = {
   'product.uploadStep.chooseMethodLabel': 'How would you like to start?',
   'product.uploadStep.modeAiTitle': 'Import with AI',
   'product.uploadStep.modeAiDesc': 'The AI reads the whole sheet.',
+  'product.uploadStep.modeStandardTitle': 'Import without AI',
+  'product.uploadStep.modeStandardDesc': 'The built-in parser reads the sheet.',
   'product.uploadStep.aiFeatureMapping': 'Reads the sheet and extracts every line item',
   'product.uploadStep.aiFeatureSettings': 'Pulls in rates, markups, and scope from the sheet',
   'product.uploadStep.aiFeatureReview': 'Nothing imports until you review and confirm',
@@ -24,6 +27,7 @@ const TRANSLATIONS: Record<string, string> = {
   'product.uploadStep.modeManualCta': 'Start with a blank grid',
   'product.uploadStep.modeManualHint': 'You will land on the item grid with one empty row.',
   'product.uploadStep.dropzoneAiHint': 'The AI reads it and shows you the review screen.',
+  'product.uploadStep.dropzoneStandardHint': 'The built-in parser reads it and shows you the review screen.',
   'product.uploadStep.dragDropMessage': 'Drag & drop your CSV or Excel file here, or',
   'product.uploadStep.browseLink': 'browse',
   'product.uploadStep.parsingMessage': 'The AI is reading your spreadsheet…',
@@ -49,12 +53,14 @@ vi.mock('@/core/components/context/I18nContext', () => ({
 
 const mocks = vi.hoisted(() => ({
   requestAiMapping: vi.fn(),
+  requestStandardParse: vi.fn(),
   getAiAssistUsage: vi.fn(),
   createBlankItem: vi.fn(),
 }));
 
 vi.mock('@/product/lib/csv', () => ({
   requestAiMapping: mocks.requestAiMapping,
+  requestStandardParse: mocks.requestStandardParse,
   getAiAssistUsage: mocks.getAiAssistUsage,
   createBlankItem: mocks.createBlankItem,
   downloadSampleCsv: vi.fn(),
@@ -70,6 +76,7 @@ vi.mock('@/product/components/ColumnMappingModal', () => ({
         'data-testid': 'mapping-modal',
         'data-autorun': String(props.aiAutoRun ?? false),
         'data-ai-available': String(props.aiAvailable ?? false),
+        'data-parser-kind': String(props.parserKind ?? 'ai'),
       },
       React.createElement(
         'button',
@@ -149,6 +156,15 @@ beforeEach(() => {
     usage: STARTER_USAGE,
     columns: [],
   });
+  mocks.requestStandardParse.mockResolvedValue({
+    aiApplied: false,
+    parser: 'deterministic',
+    items: [{ id: 'std-1', system: 'Water', description: 'PVC', lineAmount: 50, customFields: {} }],
+    itemCount: 1,
+    confidence: 0.9,
+    columns: [],
+    calculation: { amountMode: 'none', computedTotal: 0, listedTotal: 0, matches: false, lineCount: 1 },
+  });
 });
 
 afterEach(() => {
@@ -157,15 +173,18 @@ afterEach(() => {
 });
 
 describe('Step 1 import method chooser', () => {
-  it('offers the AI import and manual entry, with the AI import selected by default', () => {
+  it('offers the AI import, the standard parser and manual entry, with the AI import selected by default', () => {
     renderUploadStep();
 
     const ai = screen.getByRole('button', { name: /Import with AI/ });
+    const standard = screen.getByRole('button', { name: /Import without AI/ });
     const manual = screen.getByRole('button', { name: /Enter manually/ });
 
     expect(ai.getAttribute('aria-pressed')).toBe('true');
+    expect(standard.getAttribute('aria-pressed')).toBe('false');
     expect(manual.getAttribute('aria-pressed')).toBe('false');
-    // The deterministic parser option is gone: the AI parser is the only spreadsheet parser.
+    // No bare "Upload spreadsheet" parser: the AI parser is the default spreadsheet route, and the
+    // deterministic parser is the opt-in "Import without AI" alternative below it.
     expect(screen.queryByRole('button', { name: /Upload spreadsheet/ })).toBeNull();
   });
 
@@ -206,6 +225,32 @@ describe('Step 1 import method chooser', () => {
     await waitFor(() => expect(onItemsParsed).toHaveBeenCalledTimes(1));
     expect(onItemsParsed.mock.calls[0][0][0].id).toBe('ai-1');
     expect(modal).toBeTruthy();
+  });
+
+  it('opens the review modal bound to the standard parser when Import without AI is chosen', async () => {
+    renderUploadStep();
+
+    fireEvent.click(screen.getByRole('button', { name: /Import without AI/ }));
+    chooseFile(fileInput());
+
+    const modal = await screen.findByTestId('mapping-modal');
+    expect(modal.getAttribute('data-parser-kind')).toBe('standard');
+    expect(modal.getAttribute('data-autorun')).toBe('true');
+    expect(mocks.requestStandardParse).not.toHaveBeenCalled();
+  });
+
+  it('runs the standard parser from the modal and imports the confirmed items', async () => {
+    const { onItemsParsed } = renderUploadStep();
+
+    fireEvent.click(screen.getByRole('button', { name: /Import without AI/ }));
+    chooseFile(fileInput());
+    await screen.findByTestId('mapping-modal');
+    fireEvent.click(screen.getByText('mock-run-ai'));
+
+    await waitFor(() => expect(mocks.requestStandardParse).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(onItemsParsed).toHaveBeenCalledTimes(1));
+    expect(mocks.requestAiMapping).not.toHaveBeenCalled();
+    expect(onItemsParsed.mock.calls[0][0][0].id).toBe('std-1');
   });
 
   it('disables the AI option with the reason when the plan does not include it', async () => {

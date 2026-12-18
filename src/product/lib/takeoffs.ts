@@ -2,7 +2,7 @@
  * Takeoffs & Ingestion API Client
  */
 import { ApiError } from '@/types/api';
-import type { AiAssistResult, AiAssistUsage } from '@/types/models';
+import type { AiAssistResult, AiAssistUsage, DeterministicParseResult } from '@/types/models';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -14,7 +14,7 @@ const getAuthHeaders = () => {
 
 export const takeoffsApi = {
   /**
-   * Parse a spreadsheet with the AI parser — the only spreadsheet intake endpoint.
+   * Parse a spreadsheet with the AI parser.
    *
    * The server reads the sheet mechanically, sends it to the model and returns the complete parse
    * result (items, columns, preview rows, quote facts, settings). Throws `ApiError` carrying the
@@ -72,6 +72,43 @@ export const takeoffsApi = {
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new ApiError(err.error || 'The AI could not map this sheet.', {
+        code: err.code,
+        status: res.status,
+      });
+    }
+
+    return res.json();
+  },
+
+  /**
+   * Parse a spreadsheet with the deterministic (non-AI) parser.
+   *
+   * Returns the same dynamic contract as {@link aiAssist} (`columns`, `items`, `calculation`) but
+   * runs the server's rule-based pipeline with no AI allowance involved. Throws `ApiError` carrying
+   * the backend `code` (`MISSING_FILE_DATA`, `FILE_TOO_LARGE`, `PARSE_TIMEOUT`, ...).
+   */
+  async parseSpreadsheet({
+    fileContent,
+    fileBase64,
+    fileName,
+    sheetName,
+    tableId,
+  }: {
+    fileContent?: string | null;
+    fileBase64?: string | null;
+    fileName?: string | null;
+    sheetName?: string | null;
+    tableId?: string | null;
+  }): Promise<DeterministicParseResult> {
+    const res = await fetch(`${API_BASE_URL}/takeoffs/parse`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ fileContent, fileBase64, fileName, sheetName, tableId }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new ApiError(err.error || 'The spreadsheet could not be parsed.', {
         code: err.code,
         status: res.status,
       });

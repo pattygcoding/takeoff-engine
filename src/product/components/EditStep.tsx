@@ -26,6 +26,7 @@ import type {
   QuoteSections,
   Rates,
   ScopeItem,
+  SpreadsheetParseResult,
   TakeoffItem,
 } from '@/types/models';
 
@@ -224,7 +225,7 @@ export default function EditStep({
     ratesOverrides?: Partial<Rates>;
     projectMeta?: AiProjectMeta;
     settingsApplied?: string[];
-    aiMappingData?: AiAssistResult;
+    aiMappingData?: SpreadsheetParseResult;
   }) => {
     const prevModalData = mappingModalData;
     setMappingModalData(null);
@@ -366,8 +367,9 @@ export default function EditStep({
 
           {!readOnly && (
             <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 p-1">
-              {/* The AI parser is the only parser, so remapping is the AI remap. Always shown so it
-                  stays a discoverable second chance; disabled with the reason why. */}
+              {/* Remapping on Step 2 re-runs the AI parser against the matrix already held (no
+                  re-upload needed). Always shown so it stays a discoverable second chance; disabled
+                  with the reason why. */}
               <LockedHint
                 active={Boolean(aiRemapDisabledReason)}
                 title={t('product.aiAssist.lockedTitle', 'AI remapping is unavailable')}
