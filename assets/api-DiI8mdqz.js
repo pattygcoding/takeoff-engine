@@ -1,0 +1,1 @@
+var e=class extends Error{code;trial_uses_remaining;requiredTier;status;retryAfterMs;constructor(e,t={}){super(e),this.name=`ApiError`,this.code=t.code,this.trial_uses_remaining=t.trial_uses_remaining,this.requiredTier=t.requiredTier,this.status=t.status,this.retryAfterMs=t.retryAfterMs}};export{e as t};
