@@ -85,6 +85,10 @@ export function mergeAiRatesOverrides(
   if (ov.calculation && typeof ov.calculation === 'object') {
     next.calculation = ov.calculation;
   }
+  // Ordered markup waterfall (replaces legacy overhead/contingency/profit fields when present).
+  if (Array.isArray(ov.markupSteps)) {
+    next.markupSteps = ov.markupSteps;
+  }
 
   const resolvedWorkdayHours =
     Number(ov.standardWorkdayHours ?? ov.workdayHours) > 0

@@ -11,8 +11,8 @@ Takeoff Engine prend en charge les fichiers provenant de tous les principaux log
 - **CSV** (`.csv`) — Fichiers texte simples séparés par des virgules.
 - **Excel** (`.xlsx`, `.xls`, `.xlsm`, `.xlsb`) — Classeurs Excel standards et avec macros activées.
 
-### Prise en charge des classeurs Excel multi-onglets
-Si votre classeur Excel contient plusieurs onglets, le moteur évalue et sélectionne automatiquement l'onglet de métré actif (ex. `Takeoff`, `Civil Estimate`, `Quantities`). Vous pouvez également basculer d'un onglet à l'autre directement dans la vue de mappage des colonnes si vous avez plusieurs feuilles à vérifier.
+### Classeurs Excel et onglets multiples
+Les classeurs Excel s'importent avec **Importer avec l'IA** : le classeur est d'abord converti en CSV et, s'il contient plusieurs onglets, ceux-ci sont **empilés dans un seul CSV** dans l'ordre du classeur — chaque feuille s'ouvre par une ligne marqueur `## Sheet: <nom>` — afin que l'IA lise tous les onglets d'un coup (une page de garde, des notes ou un récapitulatif voisinent l'onglet de métré). **Importer sans IA** (l'analyseur intégré déterministe) ne lit que les **fichiers CSV** : convertissez d'abord le classeur Excel en CSV ou passez à **Importer avec l'IA**.
 
 Des modèles prêts à l'emploi et des exemples de fournisseurs peuvent être téléchargés sur l'écran d'importation :
 - **Modèle CSV** (`takeoff_sample_template.csv`)

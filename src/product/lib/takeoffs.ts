@@ -2,7 +2,12 @@
  * Takeoffs & Ingestion API Client
  */
 import { ApiError } from '@/types/api';
-import type { AiAssistResult, AiAssistUsage, DeterministicParseResult } from '@/types/models';
+import type {
+  AiAssistResult,
+  AiAssistUsage,
+  AiClarificationAnswer,
+  DeterministicParseResult,
+} from '@/types/models';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -34,6 +39,7 @@ export const takeoffsApi = {
     activeSheetName,
     headerRowIndex,
     currentRates,
+    clarifications,
   }: {
     fileContent?: string | null;
     fileBase64?: string | null;
@@ -49,6 +55,8 @@ export const takeoffsApi = {
     headerRowIndex?: number;
     /** Active workspace pricing/rate settings so the AI can audit & override them from the sheet. */
     currentRates?: Record<string, unknown> | null;
+    /** Answers to a previous AI clarification-question round. */
+    clarifications?: AiClarificationAnswer[] | null;
   }): Promise<AiAssistResult> {
     const res = await fetch(`${API_BASE_URL}/takeoffs/ai-assist`, {
       method: 'POST',
@@ -66,6 +74,7 @@ export const takeoffsApi = {
         activeSheetName,
         headerRowIndex,
         currentRates,
+        ...(clarifications && clarifications.length > 0 ? { clarifications } : {}),
       }),
     });
 

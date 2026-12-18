@@ -105,8 +105,9 @@ export default function UserWorkspace() {
     setItems([]);
     setColumns([]);
     setImportContext({ file: null, mappingData: null });
-    // Scope boundaries belong to a project: a new takeoff must not inherit the previous one's.
-    setRates((previousRates) => ({ ...previousRates, scopeItems: [] }));
+    // Scope boundaries and the calculation plan belong to a project's import: a new takeoff must
+    // not inherit the previous one's.
+    setRates((previousRates) => ({ ...previousRates, scopeItems: [], calculation: undefined }));
     navigate(`/${username}/upload`);
   };
 
@@ -127,11 +128,12 @@ export default function UserWorkspace() {
 
     // Apply AI full-authority rate/markup/crew/equipment/misc/scope overrides (or deterministic
     // detected labor mode & sheet-derived scope items) onto the workspace rates.
-    // Scope boundaries are replaced, not merged: a fresh import supplies them (AI or sheet), and an
-    // import with none must leave the project at zero rather than inherit a previous takeoff's.
+    // Scope boundaries and the calculation plan are replaced, not merged: a fresh import supplies
+    // them (every parser sends its own plan in `ratesOverrides`), and an import with none must not
+    // inherit a previous takeoff's — a previous sheet's plan keys would zero every row of this one.
     setRates((prevRates) =>
       mergeAiRatesOverrides(
-        { ...prevRates, scopeItems: [] },
+        { ...prevRates, scopeItems: [], calculation: undefined },
         {
           ratesOverrides: options?.ratesOverrides,
           detectedLaborMode: options?.detectedLaborMode,

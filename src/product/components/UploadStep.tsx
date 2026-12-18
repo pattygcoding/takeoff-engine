@@ -5,6 +5,7 @@ import {
   createBlankItem,
   downloadSampleCsv,
   downloadSampleExcel,
+  isExcelFile,
   requestAiMapping,
   requestStandardParse,
 } from '@/product/lib/csv';
@@ -18,6 +19,7 @@ import type { ReviewParserKind } from './ColumnMappingModal';
 import type { TakeoffFileLike } from '@/product/lib/csv';
 import type {
   AiAssistResult,
+  AiClarificationAnswer,
   AiProjectMeta,
   ColumnDefinition,
   DeterministicParseResult,
@@ -51,6 +53,8 @@ export default function UploadStep({
   // Which parser the open modal is bound to (chosen by the selected import mode).
   const [modalParser, setModalParser] = useState<ReviewParserKind>('ai');
   const [currentUploadedFile, setCurrentUploadedFile] = useState<TakeoffFileLike | null>(null);
+  // Shown under the dropzone when the selected file cannot be parsed by the chosen importer.
+  const [uploadError, setUploadError] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const ai = useAiAssist();
 
@@ -83,21 +87,24 @@ export default function UploadStep({
     tableId = null,
     explicitSheet = false,
     explicitTable = false,
+    clarifications = null,
   }: {
     sheetName?: string | null;
     tableId?: string | null;
     explicitSheet?: boolean;
     explicitTable?: boolean;
+    clarifications?: AiClarificationAnswer[] | null;
   } = {}): Promise<AiAssistResult | null> => {
     const file = currentUploadedFile;
     if (!file) return null;
     try {
       const contextPayload =
-        explicitSheet || explicitTable || currentRates
+        explicitSheet || explicitTable || currentRates || clarifications
           ? {
               ...(explicitSheet ? { explicitSheetSelection: true } : {}),
               ...(explicitTable ? { explicitTableSelection: true } : {}),
               ...(currentRates ? { currentRates } : {}),
+              ...(clarifications ? { clarifications } : {}),
             }
           : null;
       const result = await requestAiMapping(
@@ -138,6 +145,19 @@ export default function UploadStep({
   const handleFile = guard('parse', async (file: TakeoffFileLike | null) => {
     if (!file || mode === 'manual') return;
     setFileName(file.name || '');
+    // The AI-less parser reads CSV files only: an Excel workbook has to go through the AI import,
+    // which converts it to a (stacked) CSV before the model reads it.
+    if (mode === 'standard' && isExcelFile(file)) {
+      setCurrentUploadedFile(null);
+      setUploadError(
+        t(
+          'product.uploadStep.standardCsvOnly',
+          'The built-in parser reads CSV files only. Convert this Excel file to CSV, or switch to Import with AI.',
+        ),
+      );
+      return;
+    }
+    setUploadError('');
     setCurrentUploadedFile(file);
     // Opening the review modal *is* the parse request; the modal runs the selected parser on mount.
     setModalParser(mode === 'standard' ? 'standard' : 'ai');
@@ -248,7 +268,11 @@ export default function UploadStep({
         ref={inputRef}
         type="file"
         aria-label={t('product.uploadStep.browseLink')}
-        accept=".csv,text/csv,.xlsx,.xls,.xlsm,.xlsb,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+        accept={
+          standardMode
+            ? '.csv,text/csv'
+            : '.csv,text/csv,.xlsx,.xls,.xlsm,.xlsb,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel'
+        }
         className="hidden"
         onChange={(e) => handleFile(e.target.files?.[0] || null)}
       />
@@ -289,6 +313,11 @@ export default function UploadStep({
                 'The AI maps it, configures your estimate settings, and shows you the review screen.',
               ))}
       </p>
+      {uploadError && (
+        <p role="alert" className="mt-2 text-xs font-semibold text-rose-600 dark:text-rose-400">
+          {uploadError}
+        </p>
+      )}
     </div>
   );
 
@@ -305,7 +334,10 @@ export default function UploadStep({
 
       <ImportMethodChooser
         mode={mode}
-        onChange={setMode}
+        onChange={(nextMode) => {
+          setMode(nextMode);
+          setUploadError('');
+        }}
         aiAvailable={aiAvailable}
         aiReason={aiReason}
         aiAllowanceLabel={aiAllowanceLabel}
@@ -445,7 +477,9 @@ export default function UploadStep({
           aiAvailable={ai.enabled}
           aiUsage={ai.usage}
           aiAutoRun={aiAutoRun}
-          onAiAssist={() => (modalParser === 'standard' ? fetchStandardMapping() : fetchAiMapping())}
+          onAiAssist={(clarifications) =>
+            modalParser === 'standard' ? fetchStandardMapping() : fetchAiMapping({ clarifications })
+          }
           onFixWithAi={modalParser === 'standard' && aiAvailable ? () => fetchAiMapping() : undefined}
           onSheetChange={handleSheetChange}
           onTableChange={handleTableChange}

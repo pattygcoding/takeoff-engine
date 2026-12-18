@@ -11,8 +11,8 @@ Takeoff Engine accepts files from all major takeoff software (Bluebeam Revu, Pla
 - **CSV** (`.csv`) — Plain comma-separated files.
 - **Excel** (`.xlsx`, `.xls`, `.xlsm`, `.xlsb`) — Standard and macro-enabled Excel workbooks.
 
-### Multi-Tab Excel Support
-If your Excel workbook contains multiple worksheet tabs, the engine automatically scores and selects the active takeoff tab (e.g. `Takeoff`, `Civil Estimate`, `Quantities`). You can also switch between worksheet tabs directly inside the column mapping view if you have multiple sheets to inspect.
+### Excel Workbooks and Multi-Tab Support
+Excel workbooks are imported with **Import with AI**: the workbook is converted to a CSV first, and when it has several worksheet tabs they are **stacked into one CSV** in workbook order — each worksheet opens with a `## Sheet: <name>` marker row — so the AI reads every tab at once (a cover page, notes or summary tab sits alongside the takeoff tab). **Import without AI** (the built-in deterministic parser) reads **CSV files only**: convert an Excel workbook to CSV first, or switch to **Import with AI**.
 
 Ready-to-use templates and vendor samples are available for download on the upload screen:
 - **CSV Template** (`takeoff_sample_template.csv`)

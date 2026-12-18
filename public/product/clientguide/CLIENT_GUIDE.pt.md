@@ -11,8 +11,8 @@ O Takeoff Engine aceita arquivos de todos os principais softwares de orçamento 
 - **CSV** (`.csv`) — Arquivos de texto simples separados por vírgula.
 - **Excel** (`.xlsx`, `.xls`, `.xlsm`, `.xlsb`) — Pastas de trabalho do Excel padrão e habilitadas para macro.
 
-### Suporte para Excel com Múltiplas Abas
-Se a sua pasta de trabalho do Excel contiver várias abas de planilha, o mecanismo avalia e seleciona automaticamente a aba ativa de levantamento (por exemplo, `Takeoff`, `Civil Estimate`, `Quantities`). Você também pode alternar entre as abas diretamente na visualização de mapeamento de colunas se tiver várias planilhas para inspecionar.
+### Pastas de trabalho do Excel e múltiplas abas
+As pastas de trabalho do Excel são importadas com **Importar com IA**: a pasta é primeiro convertida para CSV e, quando tem várias abas de planilha, elas são **empilhadas em um único CSV** na ordem da pasta — cada planilha começa com uma linha marcadora `## Sheet: <nome>` — para que a IA leia todas as abas de uma vez (uma capa, notas ou resumo ficam junto à aba de levantamento). **Importar sem IA** (o analisador integrado determinístico) lê **apenas arquivos CSV**: converta primeiro a pasta do Excel para CSV ou mude para **Importar com IA**.
 
 Modelos prontos para uso e amostras de fornecedores estão disponíveis para download na tela de upload:
 - **Modelo CSV** (`takeoff_sample_template.csv`)

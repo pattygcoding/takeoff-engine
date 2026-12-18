@@ -26,7 +26,18 @@ export type ColumnRole = 'description' | 'group' | 'quantity' | 'unit' | 'rate' 
  * - `sum`: each row's amount is the sum of several money columns.
  * - `none`: the sheet carries no prices (scope-only import).
  */
-export type LineAmountMode = 'column' | 'quantity_x_rate' | 'sum' | 'none';
+export type LineAmountMode = 'column' | 'quantity_x_rate' | 'sum' | 'build_up' | 'crew_daily' | 'none';
+
+/** The base a markup waterfall step applies to. */
+export type MarkupBase = 'direct' | 'material' | 'taxableMaterial' | 'subtotal';
+
+/** One ordered step in an estimate's markup waterfall. */
+export interface MarkupStep {
+  id: string;
+  label?: string;
+  pct: number;
+  base: MarkupBase;
+}
 
 /** The AI's calculation plan: which dynamic columns produce each row's amount and the totals. */
 export interface CalculationPlan {
@@ -39,6 +50,30 @@ export interface CalculationPlan {
   rateColumn?: string;
   /** Column keys summed into the row amount (`amountMode: 'sum'`). */
   columns?: string[];
+  /** Column key holding the unit material cost (`build_up`, `crew_daily`). */
+  materialUnitCostColumn?: string;
+  /** Column key holding a waste factor or waste percentage (`build_up`, `crew_daily`). */
+  wasteFactorColumn?: string;
+  /** Scale of `wasteFactorColumn`: fraction (`0.05`) or percent (`5` = 5%). */
+  wasteScale?: 'fraction' | 'percent';
+  /** Column key holding labor hours per unit (`build_up`). */
+  laborHoursPerUnitColumn?: string;
+  /** Column key holding a per-row hourly labor rate (`build_up`). */
+  laborRatePerHourColumn?: string;
+  /** Column key holding a labor role title/id looked up in the workspace laborRoles (`build_up`). */
+  laborRoleColumn?: string;
+  /** Column key holding a unit equipment cost (`build_up`). */
+  equipmentUnitCostColumn?: string;
+  /** Column key holding a unit subcontractor cost (`build_up`). */
+  subcontractorUnitCostColumn?: string;
+  /** Column key whose truthy value marks the row's material as taxable. */
+  taxableMaterialColumn?: string;
+  /** Column key holding units of production per day (`crew_daily`). */
+  productionUnitsPerDayColumn?: string;
+  /** Column key holding the crew's daily rate (`crew_daily`). */
+  crewDailyRateColumn?: string;
+  /** Column key holding a flat per-line subcontractor lump sum (`crew_daily`). */
+  subcontractorLumpSumColumn?: string;
   /** Column key holding the row's label (for results, exports and documents). */
   descriptionColumn?: string;
   /** Column key whose value groups subtotals (trade, division, area, ...). */
@@ -144,6 +179,8 @@ export interface Rates {
   crewComposition?: Array<{ roleId?: string; count?: number | string }>;
   /** The AI's calculation plan for the dynamic rows (persisted with the project's rates). */
   calculation?: CalculationPlan;
+  /** Ordered markup waterfall used in place of the legacy overhead/contingency/profit fields. */
+  markupSteps?: MarkupStep[];
   [key: string]: unknown;
 }
 
@@ -284,8 +321,38 @@ export interface AiProjectMeta {
  * calculation plan that produces the final total — plus the pricing/rate settings, scope boundaries,
  * column settings and project metadata from the sheet.
  */
+/** One selectable option in an AI clarification question. */
+export interface AiClarificationOption {
+  id: string;
+  label: string;
+  description?: string;
+}
+
+/** A question the AI asks the user before it can finish the parse. */
+export interface AiClarificationQuestion {
+  id: string;
+  topic?: string;
+  question: string;
+  options: AiClarificationOption[];
+  allowCustom: boolean;
+}
+
+/** One answer the user selected/typed for an AI clarification question. */
+export interface AiClarificationAnswer {
+  questionId: string;
+  question?: string;
+  topic?: string;
+  optionId?: string;
+  optionLabel?: string;
+  answer?: string;
+}
+
 export interface AiAssistResult extends TakeoffParseResult {
-  aiApplied: true;
+  aiApplied: boolean;
+  /** True when the body carries selectable questions instead of a parse result. */
+  needsClarification?: boolean;
+  /** Questions the user must answer before the parse can finish. */
+  questions?: AiClarificationQuestion[];
   headerRowIndex: number;
   headers: string[];
   rawRows: Array<Record<string, string>>;

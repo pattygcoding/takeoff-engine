@@ -3,12 +3,17 @@ import path from 'node:path';
 import { test, expect } from '@playwright/test';
 import { parseTakeoffDeterministically } from '../../../takeoff-engine-backend/src/product/services/csvParser.service.ts';
 import type { DeterministicParseResult } from '../../../takeoff-engine-backend/src/product/services/csvParser.service.ts';
+import { convertWorkbookToStackedCsv } from '../../../takeoff-engine-backend/src/product/services/sheetReader.service.ts';
 import type { ParsedTakeoffItem } from '../../../takeoff-engine-backend/src/product/types/ingestion.types.ts';
 
 /**
  * Parses the spreadsheet files shipped in `public/product/samples` with the real backend
  * deterministic (non-AI) parser — the exact function reached by `POST /api/takeoffs/parse` — and
- * asserts that every sample imports its line items and computes the right numbers.
+ * asserts that every CSV sample imports its line items and computes the right numbers.
+ *
+ * The deterministic parser accepts CSV files only: the shipped Excel workbook sample must be
+ * refused with `UNSUPPORTED_FILE_TYPE`, and the CSV the AI import converts it to (the same
+ * workbook → stacked CSV conversion) must parse with the right numbers.
  *
  * Run with: `npm run test:parsing`
  */
@@ -124,7 +129,8 @@ const CSV_SAMPLES: SampleSheet[] = [
 ];
 
 // The workbook ships the takeoff layout without price columns, so the rows import with zero
-// amounts and the plan reports `none`.
+// amounts and the plan reports `none`. It is an Excel upload: the deterministic parser refuses it
+// (CSV files only) and the CSV the AI import converts it to is what gets parsed.
 const EXCEL_SAMPLE: SampleSheet = {
   file: 'sample_takeoff.xlsx',
   sheet: 'Takeoff',
@@ -138,13 +144,13 @@ const EXCEL_SAMPLE: SampleSheet = {
   ],
 };
 
-async function parseSample(fileName: string, sheetName: string | null = null): Promise<DeterministicParseResult> {
+async function parseSample(fileName: string): Promise<DeterministicParseResult> {
   const fullPath = path.join(SAMPLES_DIR, fileName);
-  return parseTakeoffDeterministically(
-    EXCEL_EXTENSIONS.test(fileName)
-      ? { fileBuffer: fs.readFileSync(fullPath), fileName, sheetName }
-      : { fileContent: fs.readFileSync(fullPath, 'utf8'), fileName, sheetName: null },
-  );
+  return parseTakeoffDeterministically({
+    fileContent: fs.readFileSync(fullPath, 'utf8'),
+    fileName,
+    sheetName: null,
+  });
 }
 
 const normalize = (value: unknown): string => String(value ?? '').trim().toLowerCase();
@@ -198,6 +204,12 @@ function assertSheetParsed(parsed: DeterministicParseResult, sample: SampleSheet
   expect(parsed.calculation?.amountMode, `${summary}\nWrong calculation plan for this sheet.`).toBe(
     sample.expectedAmountMode,
   );
+  // The plan the client stores on the project's rates (same shape the AI parser returns) must be
+  // published too — without it the estimate falls back to a stale plan or the stored row amounts.
+  expect(
+    parsed.ratesOverrides?.calculation?.amountMode,
+    `${summary}\nThe parser must publish its calculation plan in ratesOverrides so the client stores it.`,
+  ).toBe(sample.expectedAmountMode);
 
   const missing = sample.expectedItems.filter((expected) => !items.some((item) => matches(parsed, item, expected)));
   expect(
@@ -239,16 +251,21 @@ test.describe('CSV takeoff samples (deterministic parser, no AI)', () => {
   }
 });
 
-test.describe('Excel takeoff sample (deterministic parser, no AI)', () => {
-  test('sample_takeoff.xlsx imports every worksheet', async () => {
-    const workbook = await parseSample(EXCEL_SAMPLE.file);
-    const sheetNames: string[] = workbook.sheetNames ?? [];
+test.describe('Excel takeoff sample (CSV-only deterministic parser)', () => {
+  test('the deterministic parser refuses the Excel workbook — CSV files only', async () => {
+    const fullPath = path.join(SAMPLES_DIR, EXCEL_SAMPLE.file);
+    await expect(
+      parseTakeoffDeterministically({ fileBuffer: fs.readFileSync(fullPath), fileName: EXCEL_SAMPLE.file }),
+    ).rejects.toMatchObject({ code: 'UNSUPPORTED_FILE_TYPE' });
+  });
+
+  test('the CSV converted from the workbook parses with the right numbers', async () => {
+    const fullPath = path.join(SAMPLES_DIR, EXCEL_SAMPLE.file);
+    const { csv, sheetNames } = convertWorkbookToStackedCsv(fs.readFileSync(fullPath));
     expect(sheetNames.length, 'Expected the workbook to expose at least one worksheet.').toBeGreaterThan(0);
 
-    for (const sheetName of sheetNames) {
-      const parsed = await parseSample(EXCEL_SAMPLE.file, sheetName);
-      assertSheetParsed(parsed, { ...EXCEL_SAMPLE, sheet: sheetName });
-    }
+    const parsed = await parseTakeoffDeterministically({ fileContent: csv, fileName: 'sample_takeoff.csv' });
+    assertSheetParsed(parsed, EXCEL_SAMPLE);
   });
 });
 

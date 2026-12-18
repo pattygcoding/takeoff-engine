@@ -11,7 +11,13 @@ import {
   getColumnCellValue,
   mergeColumns,
 } from '@/product/lib/takeoffColumns';
-import type { ColumnDefinition, DeterministicParseResult, TakeoffFileLike, TakeoffItem } from '@/types/models';
+import type {
+  AiClarificationAnswer,
+  ColumnDefinition,
+  DeterministicParseResult,
+  TakeoffFileLike,
+  TakeoffItem,
+} from '@/types/models';
 import {
   CSV_COLUMNS,
   EXCEL_EXTENSIONS,
@@ -94,10 +100,12 @@ async function readCsvContent(file: TakeoffFileLike | string | null): Promise<st
 }
 
 /**
- * AI spreadsheet parser entrypoint — the only way a spreadsheet enters the app.
+ * AI spreadsheet parser entrypoint.
  *
- * Sends the file bytes to the server, which reads the sheet mechanically and asks the model for the
- * complete parse result (dynamic columns, line rows, calculation plan, quote facts, settings).
+ * Sends the file bytes to the server. Excel workbooks are converted to one CSV there — every
+ * worksheet stacked behind a `## Sheet: <name>` marker row — before the model reads the sheet, then
+ * the model returns the complete parse result (dynamic columns, line rows, calculation plan, quote
+ * facts, settings).
  *
  * From Step 2 there is usually no `File` any more, so the caller can pass the `matrix` it already
  * holds (`mappingData.rawMatrix`) instead — the server validates it exactly the same way.
@@ -114,6 +122,8 @@ export async function requestAiMapping(
     explicitSheetSelection?: boolean;
     explicitTableSelection?: boolean;
     currentRates?: Record<string, unknown> | null;
+    /** Answers to a previous AI clarification-question round. */
+    clarifications?: AiClarificationAnswer[] | null;
   } | null = null,
 ) {
   if (typeof file !== 'string' && file?.size && file.size > MAX_FILE_SIZE_BYTES) {
@@ -137,8 +147,11 @@ export async function requestAiMapping(
 /**
  * Deterministic (non-AI) spreadsheet parser entrypoint.
  *
- * Sends the file bytes to `POST /api/takeoffs/parse`, which reads the sheet with the rule-based
- * pipeline and returns the same dynamic contract as the AI parser (columns, items, calculation).
+ * Sends CSV text to `POST /api/takeoffs/parse`, which reads the sheet with the rule-based pipeline
+ * and returns the same dynamic contract as the AI parser (columns, items, calculation).
+ *
+ * CSV files only: an Excel workbook is refused here and by the server (`UNSUPPORTED_FILE_TYPE`) —
+ * Excel uploads belong to the AI import, which converts the workbook to a stacked CSV first.
  * Sheet/table switches pass an explicit selection so the server parses exactly that target.
  */
 export async function requestStandardParse(
@@ -150,14 +163,15 @@ export async function requestStandardParse(
     throw new Error(getTranslation('product.uploadStep.fileTooLarge'));
   }
 
-  const isExcel = isExcelFile(typeof file === 'string' ? null : file);
-  const fileContent = isExcel ? null : await readCsvContent(file);
-  const fileBase64 = isExcel ? await readExcelAsBase64(file) : null;
+  if (typeof file !== 'string' && isExcelFile(file)) {
+    throw new Error(getTranslation('product.uploadStep.standardCsvOnly'));
+  }
+
+  const fileContent = await readCsvContent(file);
 
   return takeoffsApi.parseSpreadsheet({
     fileContent,
-    fileBase64,
-    fileName: (typeof file === 'string' ? null : file?.name) || (isExcel ? 'takeoff.xlsx' : 'takeoff.csv'),
+    fileName: (typeof file === 'string' ? null : file?.name) || 'takeoff.csv',
     sheetName,
     tableId,
   });

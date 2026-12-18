@@ -28,6 +28,7 @@ const TRANSLATIONS: Record<string, string> = {
   'product.uploadStep.modeManualHint': 'You will land on the item grid with one empty row.',
   'product.uploadStep.dropzoneAiHint': 'The AI reads it and shows you the review screen.',
   'product.uploadStep.dropzoneStandardHint': 'The built-in parser reads it and shows you the review screen.',
+  'product.uploadStep.standardCsvOnly': 'The built-in parser reads CSV files only. Convert this Excel file to CSV, or switch to Import with AI.',
   'product.uploadStep.dragDropMessage': 'Drag & drop your CSV or Excel file here, or',
   'product.uploadStep.browseLink': 'browse',
   'product.uploadStep.parsingMessage': 'The AI is reading your spreadsheet…',
@@ -65,6 +66,8 @@ vi.mock('@/product/lib/csv', () => ({
   createBlankItem: mocks.createBlankItem,
   downloadSampleCsv: vi.fn(),
   downloadSampleExcel: vi.fn(),
+  isExcelFile: (file: { name?: string } | null | undefined) =>
+    /\.(xlsx?|xlsm|xlsb)$/i.test(file?.name || ''),
 }));
 
 // The modal has its own suite; here it exposes the handlers UploadStep handed it.
@@ -236,6 +239,23 @@ describe('Step 1 import method chooser', () => {
     const modal = await screen.findByTestId('mapping-modal');
     expect(modal.getAttribute('data-parser-kind')).toBe('standard');
     expect(modal.getAttribute('data-autorun')).toBe('true');
+    expect(mocks.requestStandardParse).not.toHaveBeenCalled();
+  });
+
+  it('refuses an Excel workbook in Import without AI and points to the AI import', async () => {
+    renderUploadStep();
+
+    fireEvent.click(screen.getByRole('button', { name: /Import without AI/ }));
+    chooseFile(
+      fileInput(),
+      new File(['xlsx-bytes'], 'takeoff.xlsx', {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      }),
+    );
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('CSV files only');
+    expect(screen.queryByTestId('mapping-modal')).toBeNull();
     expect(mocks.requestStandardParse).not.toHaveBeenCalled();
   });
 

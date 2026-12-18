@@ -11,8 +11,8 @@ Takeoff Engine acepta archivos de los principales programas de estimación y có
 - **CSV** (`.csv`) — Archivos simples separados por comas.
 - **Excel** (`.xlsx`, `.xls`, `.xlsm`, `.xlsb`) — Libros de Excel estándar y habilitados para macros.
 
-### Soporte para Excel con Múltiples Pestañas
-Si su libro de Excel contiene varias pestañas de hojas de trabajo, el motor califica y selecciona automáticamente la pestaña activa de cómputo (por ejemplo, `Takeoff`, `Civil Estimate`, `Quantities`). También puede alternar entre las pestañas directamente dentro de la vista de mapeo de columnas si tiene varias hojas para inspeccionar.
+### Libros de Excel y soporte de múltiples pestañas
+Los libros de Excel se importan con **Importar con IA**: primero el libro se convierte a CSV y, si tiene varias pestañas de hojas de trabajo, se **apilan en un solo CSV** en el orden del libro — cada hoja comienza con una fila marcadora `## Sheet: <nombre>` — para que la IA lea todas las pestañas a la vez (una portada, notas o resumen quedan junto a la pestaña de cómputo). **Importar sin IA** (el analizador integrado determinista) lee **solo archivos CSV**: convierta primero el libro de Excel a CSV o cambie a **Importar con IA**.
 
 Plantillas listas para usar y ejemplos de proveedores están disponibles para descargar en la pantalla de carga:
 - **Plantilla CSV** (`takeoff_sample_template.csv`)
