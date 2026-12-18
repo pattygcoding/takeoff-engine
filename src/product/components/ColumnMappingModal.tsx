@@ -8,6 +8,8 @@ import type {
   AiAssistResult,
   AiAssistUsage,
   AiCalculationSummary,
+  AiClarificationAnswer,
+  AiClarificationQuestion,
   AiProjectMeta,
   ColumnDefinition,
   QuoteMetadata,
@@ -104,7 +106,7 @@ export default function ColumnMappingModal({
   /** A parse result the caller already fetched, shown immediately for review. */
   initialAiResult?: SpreadsheetParseResult | null;
   /** Runs the active parser for the current file/matrix. Omit to hide the retry action. */
-  onAiAssist?: () => Promise<SpreadsheetParseResult | null>;
+  onAiAssist?: (clarifications?: AiClarificationAnswer[]) => Promise<SpreadsheetParseResult | null>;
   /** Re-runs the parse on a different worksheet tab; resolves with the new result. */
   onSheetChange?: (sheetName: string) => Promise<SpreadsheetParseResult | null>;
   /** Re-runs the parse on a different table area; resolves with the new result. */
@@ -139,11 +141,15 @@ export default function ColumnMappingModal({
   const [activeTable, setActiveTable] = useState<string | null>(seeded?.activeTableId ?? activeTableId);
   const [aiUsageState, setAiUsageState] = useState<AiAssistUsage | null>(aiUsage ?? null);
   const usage = aiUsageState ?? aiUsage;
+  const [clarificationAnswers, setClarificationAnswers] = useState<
+    Record<string, { optionId?: string; answer?: string }>
+  >({});
 
   /** Applies one parse result to the review state. */
   const applyResult = useCallback((result: SpreadsheetParseResult | null) => {
     if (!result) return;
     setAiResult(result);
+    setClarificationAnswers({});
     setAiError('');
     if (result.sheetNames?.length) setSheets(result.sheetNames);
     if (typeof result.activeSheetName === 'string' && result.activeSheetName) setActiveSheet(result.activeSheetName);
@@ -188,6 +194,54 @@ export default function ColumnMappingModal({
       setAiRunning(false);
     }
   }, [onFixWithAi, aiRunning, applyResult, t]);
+
+  const clarificationQuestions: AiClarificationQuestion[] =
+    aiResult && aiResult.needsClarification && Array.isArray(aiResult.questions)
+      ? (aiResult.questions as AiClarificationQuestion[])
+      : [];
+  const needsClarification = clarificationQuestions.length > 0;
+
+  const handleClarificationChange = (questionId: string, patch: { optionId?: string; answer?: string }) => {
+    setClarificationAnswers((previous) => ({
+      ...previous,
+      [questionId]: { ...previous[questionId], ...patch },
+    }));
+  };
+
+  const canSubmitClarifications =
+    clarificationQuestions.length > 0 &&
+    clarificationQuestions.every((question) => {
+      const current = clarificationAnswers[question.id];
+      return Boolean(current?.optionId || current?.answer?.trim());
+    });
+
+  const submitClarifications = async () => {
+    if (!onAiAssist || !canSubmitClarifications || aiRunning) return;
+    setAiError('');
+    setAiRunning(true);
+    try {
+      const answers: AiClarificationAnswer[] = clarificationQuestions.map((question) => {
+        const current = clarificationAnswers[question.id] ?? {};
+        const option = current.optionId
+          ? question.options.find((candidate) => candidate.id === current.optionId)
+          : undefined;
+        return {
+          questionId: question.id,
+          question: question.question,
+          ...(question.topic ? { topic: question.topic } : {}),
+          ...(option ? { optionId: option.id, optionLabel: option.label } : {}),
+          ...(current.answer?.trim() ? { answer: current.answer.trim() } : {}),
+        };
+      });
+      applyResult(await onAiAssist(answers));
+    } catch (err) {
+      setAiError(
+        (err as Error)?.message || t('product.aiAssist.failedFallback', 'The AI could not parse this sheet.'),
+      );
+    } finally {
+      setAiRunning(false);
+    }
+  };
 
   // Opening the modal can itself be the parse request. The ref guard keeps React 19's development
   // double-invoke from spending two assists.
@@ -247,13 +301,15 @@ export default function ColumnMappingModal({
 
   const hasMultipleSheets = sheets.length > 1 && Boolean(onSheetChange);
   /** True while the screen shows the deterministic parser's result (or is running it). */
-  const deterministic = aiResult ? aiResult.aiApplied === false : parserKind === 'standard';
+  const deterministic = aiResult
+    ? !needsClarification && aiResult.aiApplied === false
+    : parserKind === 'standard';
   const hasSubTables = tables.length > 1 && Boolean(onTableChange);
   const previewColumns = (aiResult?.columns ?? []).slice(0, PREVIEW_COLUMN_LIMIT);
   const previewItems = (aiResult?.items ?? []).slice(0, PREVIEW_ROW_LIMIT);
   const calculation = aiResult?.calculation;
   const settingsApplied = Array.isArray(aiResult?.settingsApplied) ? aiResult.settingsApplied : [];
-  const canConfirm = Boolean(aiResult) && !aiRunning && (aiResult?.items?.length ?? 0) > 0;
+  const canConfirm = Boolean(aiResult) && !aiRunning && !needsClarification && (aiResult?.items?.length ?? 0) > 0;
   const aiLockedByPlan = Boolean(usage) && !usage?.unlimited && (usage?.max ?? 0) <= 0;
   const aiExhausted = Boolean(usage) && !usage?.unlimited && (usage?.remaining ?? 0) <= 0;
   const lockedReason = !aiAvailable
@@ -375,9 +431,11 @@ export default function ColumnMappingModal({
                     ? t('product.standardParser.runningTitle', 'Parsing the sheet')
                     : t('product.aiAssist.runningTitle')
                   : aiResult
-                    ? deterministic
-                      ? t('product.standardParser.appliedTitle', 'Standard parse ready')
-                      : t('product.aiAssist.appliedTitle')
+                    ? needsClarification
+                      ? t('product.columnMappingModal.clarificationTitle', 'A few questions before the estimate is finalized')
+                      : deterministic
+                        ? t('product.standardParser.appliedTitle', 'Standard parse ready')
+                        : t('product.aiAssist.appliedTitle')
                     : deterministic
                       ? t('product.standardParser.failedTitle', 'The sheet could not be parsed')
                       : t('product.aiAssist.failedTitle')}
@@ -391,9 +449,14 @@ export default function ColumnMappingModal({
                       )
                     : t('product.aiAssist.runningBody')
                   : aiResult
-                    ? t('product.aiAssist.appliedBody', {
-                        count: aiResult.itemCount ?? aiResult.items?.length ?? 0,
-                      })
+                    ? needsClarification
+                      ? t(
+                          'product.columnMappingModal.clarificationHint',
+                          'Pick the intended answer for each question, then continue. Your answers are applied to the calculation and pricing settings.',
+                        )
+                      : t('product.aiAssist.appliedBody', {
+                          count: aiResult.itemCount ?? aiResult.items?.length ?? 0,
+                        })
                     : aiError}
               </p>
               {aiRunning && (
@@ -437,7 +500,9 @@ export default function ColumnMappingModal({
                   ))}
                 </div>
               )}
-              {aiResult && <p className="font-medium">{t('product.aiAssist.reviewHint')}</p>}
+              {aiResult && !needsClarification && (
+                <p className="font-medium">{t('product.aiAssist.reviewHint')}</p>
+              )}
             </div>
           </div>
         )}
@@ -447,8 +512,106 @@ export default function ColumnMappingModal({
             <p className="text-xs text-slate-500 dark:text-slate-400">{lockedReason}</p>
           )}
 
+          {/* Selectable clarification questions the AI needs answered before it can finalize */}
+          {needsClarification && (
+            <div className="space-y-4" data-testid="ai-clarification-panel">
+              <div>
+                <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                  {t(
+                    'product.columnMappingModal.clarificationTitle',
+                    'A few questions before the estimate is finalized',
+                  )}
+                </h3>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  {t(
+                    'product.columnMappingModal.clarificationHint',
+                    'Pick the intended answer for each question, then continue. Your answers are applied to the calculation and pricing settings.',
+                  )}
+                </p>
+              </div>
+              {clarificationQuestions.map((question) => {
+                const current = clarificationAnswers[question.id] ?? {};
+                const questionLabelId = `clarification-question-${question.id}`;
+                return (
+                  <fieldset
+                    key={question.id}
+                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 p-3 space-y-2"
+                  >
+                    <legend
+                      id={questionLabelId}
+                      className="px-1 text-xs font-semibold text-slate-800 dark:text-slate-100"
+                    >
+                      {question.question}
+                    </legend>
+                    {question.options.length > 0 && (
+                      <div className="space-y-1.5" role="radiogroup" aria-labelledby={questionLabelId}>
+                        {question.options.map((option) => (
+                          <label
+                            key={option.id}
+                            className="flex cursor-pointer items-start gap-2 text-xs text-slate-700 dark:text-slate-200"
+                          >
+                            <input
+                              type="radio"
+                              name={`clarification-${question.id}`}
+                              checked={current.optionId === option.id}
+                              onChange={() =>
+                                handleClarificationChange(question.id, { optionId: option.id })
+                              }
+                              disabled={aiRunning}
+                              className="mt-0.5 h-3.5 w-3.5 accent-blue-600"
+                            />
+                            <span>
+                              <span className="font-medium">{option.label}</span>
+                              {option.description && (
+                                <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                                  {option.description}
+                                </span>
+                              )}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                    {question.allowCustom && (
+                      <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                        {t(
+                          'product.columnMappingModal.clarificationCustomLabel',
+                          'Additional details (required when no option states the intended values)',
+                        )}
+                        <textarea
+                          value={current.answer ?? ''}
+                          onChange={(event) =>
+                            handleClarificationChange(question.id, { answer: event.target.value })
+                          }
+                          rows={2}
+                          disabled={aiRunning}
+                          placeholder={t(
+                            'product.columnMappingModal.clarificationCustomPlaceholder',
+                            'e.g. rates, percentages, column names or calculation notes',
+                          )}
+                          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        />
+                      </label>
+                    )}
+                  </fieldset>
+                );
+              })}
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => void submitClarifications()}
+                  disabled={!canSubmitClarifications || aiRunning}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {aiRunning && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                  {t('product.columnMappingModal.clarificationSubmit', 'Continue with answers')}
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* How the final total was calculated from the sheet's own columns */}
-          {calculation && (
+          {!needsClarification && calculation && (
             <div>
               <h3 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
                 {t('product.columnMappingModal.calculationTitle', 'Calculation')}

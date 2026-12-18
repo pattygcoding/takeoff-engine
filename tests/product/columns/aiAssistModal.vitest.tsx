@@ -10,6 +10,11 @@ const TRANSLATIONS: Record<string, string> = {
   'product.columnMappingModal.title': 'Match Spreadsheet Columns',
   'product.columnMappingModal.confirmImportTakeoff': 'Confirm & Import Takeoff',
   'product.columnMappingModal.livePreviewHeader': 'Live Data Preview (first 5 rows)',
+  'product.columnMappingModal.clarificationTitle': 'A few questions before the estimate is finalized',
+  'product.columnMappingModal.clarificationHint': 'Pick the intended answer for each question, then continue.',
+  'product.columnMappingModal.clarificationCustomLabel': 'Additional details',
+  'product.columnMappingModal.clarificationCustomPlaceholder': 'e.g. rates, percentages, column names or calculation notes',
+  'product.columnMappingModal.clarificationSubmit': 'Continue with answers',
   'product.columnMappingModal.tableHeaderSystem': 'System',
   'product.columnMappingModal.tableHeaderDescription': 'Description',
   'product.columnMappingModal.tableHeaderSizeSpec': 'Size/Spec',
@@ -385,6 +390,64 @@ describe('AI parse review modal', () => {
       projectMeta: { projectName: 'Glenmore Plumbing', clientName: 'Glenmore Homes' },
       settingsApplied: ['Base labor -> $85/hr', 'Overhead -> 0%', 'Mobilization -> $0'],
     });
+  });
+
+  it('asks selectable clarification questions and re-runs the AI with the chosen answers', async () => {
+    const clarification = aiResult({
+      aiApplied: false,
+      needsClarification: true,
+      columns: [],
+      items: [],
+      itemCount: 0,
+      questions: [
+        {
+          id: 'markup_structure',
+          topic: 'markup_structure',
+          question: 'Which markup structure applies?',
+          options: [
+            { id: 'custom_rates', label: 'I will supply the rates' },
+            { id: 'workspace_defaults', label: 'Use workspace defaults' },
+          ],
+          allowCustom: true,
+        },
+      ],
+    });
+    const onAiAssist = vi
+      .fn()
+      .mockResolvedValueOnce(clarification)
+      .mockResolvedValueOnce(aiResult({ notes: 'Applied the supplied markup rates.' }));
+    renderModal({ aiAutoRun: true, onAiAssist });
+
+    await waitFor(() => expect(screen.getByText('Which markup structure applies?')).toBeTruthy());
+    expect(screen.getByTestId('ai-clarification-panel')).toBeTruthy();
+    expect(screen.queryByText('AI configuration ready')).toBeNull();
+    expect((screen.getByRole('button', { name: 'Confirm & Import Takeoff' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+
+    const submit = screen.getByRole('button', { name: 'Continue with answers' }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+
+    fireEvent.click(screen.getByLabelText(/I will supply the rates/));
+    fireEvent.change(screen.getByPlaceholderText('e.g. rates, percentages, column names or calculation notes'), {
+      target: { value: 'Use 7% sales tax and 6% overhead' },
+    });
+    expect(submit.disabled).toBe(false);
+
+    fireEvent.click(submit);
+
+    await waitFor(() => expect(onAiAssist).toHaveBeenCalledTimes(2));
+    expect(onAiAssist.mock.calls[1][0]).toEqual([
+      {
+        questionId: 'markup_structure',
+        question: 'Which markup structure applies?',
+        topic: 'markup_structure',
+        optionId: 'custom_rates',
+        optionLabel: 'I will supply the rates',
+        answer: 'Use 7% sales tax and 6% overhead',
+      },
+    ]);
+    await waitFor(() => expect(screen.getByText('AI configuration ready')).toBeTruthy());
   });
 });
 

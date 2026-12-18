@@ -11,6 +11,11 @@ describe('mergeAiRatesOverrides', () => {
       rateColumn: 'col_unit_cost',
       descriptionColumn: 'col_description',
     };
+    const markupSteps = [
+      { id: 'materialSalesTax', label: 'Material Sales Tax', pct: 7, base: 'taxableMaterial' as const },
+      { id: 'overhead', label: 'Overhead', pct: 8, base: 'subtotal' as const },
+      { id: 'profit', label: 'Profit Margin', pct: 5, base: 'subtotal' as const },
+    ];
     const merged = mergeAiRatesOverrides(DEFAULT_RATES as unknown as Rates, {
       ratesOverrides: {
         laborMode: 'cost',
@@ -29,6 +34,7 @@ describe('mergeAiRatesOverrides', () => {
           { id: 'misc_permit', title: 'Permit & Office Logistics Fee', amount: 1500 },
           { id: 'misc_bond', title: 'Performance Bond', amount: 450 },
         ],
+        markupSteps,
         calculation,
       },
       scopeItems: [
@@ -49,6 +55,7 @@ describe('mergeAiRatesOverrides', () => {
     expect(merged.miscCost).toBe(1950);
     expect(merged.miscItems).toHaveLength(2);
     expect(merged.calculation).toEqual(calculation);
+    expect(merged.markupSteps).toEqual(markupSteps);
 
     // Existing roles preserved while Foreman updated and Master Plumber added
     expect(merged.laborRoles?.find((r) => r.id === 'foreman')?.hourlyRate).toBe(110);

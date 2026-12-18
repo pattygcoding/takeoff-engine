@@ -18,6 +18,7 @@ import type { LiveEstimate } from '@/product/lib/useLiveEstimate';
 import type { ProjectAutosave } from '@/product/lib/useProjectAutosave';
 import type {
   AiAssistResult,
+  AiClarificationAnswer,
   AiProjectMeta,
   ColumnDefinition,
   ImportContext,
@@ -160,11 +161,13 @@ export default function EditStep({
     tableId = null,
     explicitSheet = false,
     explicitTable = false,
+    clarifications = null,
   }: {
     sheetName?: string | null;
     tableId?: string | null;
     explicitSheet?: boolean;
     explicitTable?: boolean;
+    clarifications?: AiClarificationAnswer[] | null;
   } = {}): Promise<AiAssistResult | null> => {
     const file = importContext?.file ?? null;
     if (!file && (!remapMatrix || remapMatrix.length === 0)) return null;
@@ -172,6 +175,7 @@ export default function EditStep({
     const selectionFlags = {
       ...(explicitSheet ? { explicitSheetSelection: true } : {}),
       ...(explicitTable ? { explicitTableSelection: true } : {}),
+      ...(clarifications ? { clarifications } : {}),
     };
     const matrixContext =
       !file && remapMatrix && remapMatrix.length > 0
@@ -535,7 +539,7 @@ export default function EditStep({
           aiAvailable={ai.enabled}
           aiUsage={ai.usage}
           aiAutoRun={aiAutoRun}
-          onAiAssist={() => handleAiAssist()}
+          onAiAssist={(clarifications) => handleAiAssist({ clarifications })}
           onSheetChange={handleSheetChange}
           onTableChange={handleTableChange}
           onConfirm={handleMappingConfirm}
