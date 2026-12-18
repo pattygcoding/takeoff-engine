@@ -1699,6 +1699,14 @@
       "modeManualCta": "Comenzar con una cuadrícula vacía",
       "modeManualHint": "Llegará a la cuadrícula de partidas con una fila vacía. Añada tantas como necesite.",
       "dropzoneAiHint": "La IA lo asigna, configura los ajustes de su estimación y le muestra la pantalla de revisión.",
+      "samplePreview": {
+        "title": "Vista previa de la hoja de cálculo de muestra",
+        "description": "Una hoja de takeoff real por secciones, codificada por colores tal como se ve en una hoja de cálculo: ajustes, funciones de mano de obra, partidas, costos varios y límites de la oferta.",
+        "stats": "{{rows}} filas · {{sections}} secciones",
+        "gridLabel": "Vista previa de la hoja de cálculo de takeoff de muestra ({{file}})",
+        "rowColumn": "Fila",
+        "ready": "Listo"
+      },
       "modeStandardTitle": "Importar sin IA",
       "modeStandardDesc": "El analizador integrado lee los encabezados, las columnas, las partidas y los totales de la hoja. No se usa cuota de IA.",
       "dropzoneStandardHint": "Solo archivos CSV — el analizador integrado lo lee y le muestra la pantalla de revisión.",

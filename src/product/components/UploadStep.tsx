@@ -12,6 +12,7 @@ import {
 import { useTranslation } from '@/core/components/context/I18nContext';
 import ColumnMappingModal from './ColumnMappingModal';
 import ImportMethodChooser from './ImportMethodChooser';
+import SampleSpreadsheetPreview from './SampleSpreadsheetPreview';
 import { useAiAssist } from '@/product/lib/useAiAssist';
 import { useSingleFlight } from '@/core/lib/shared/useSingleFlight';
 import type { ImportMode } from './ImportMethodChooser';
@@ -342,6 +343,7 @@ export default function UploadStep({
         aiReason={aiReason}
         aiAllowanceLabel={aiAllowanceLabel}
         dropzone={mode === 'ai' ? dropzone : undefined}
+        aiPreview={<SampleSpreadsheetPreview />}
         standardDropzone={mode === 'standard' ? dropzone : undefined}
       />
 

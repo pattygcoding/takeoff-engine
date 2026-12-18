@@ -1699,6 +1699,14 @@
       "modeManualCta": "Começar com uma grade em branco",
       "modeManualHint": "Você chegará à grade de itens com uma linha vazia. Adicione quantas precisar.",
       "dropzoneAiHint": "A IA mapeia, configura as definições da sua estimativa e mostra a tela de revisão.",
+      "samplePreview": {
+        "title": "Prévia da planilha de exemplo",
+        "description": "Uma planilha de takeoff real em seções, codificada por cores como ela aparece em uma planilha: configurações, funções de mão de obra, itens, custos diversos e limites da proposta.",
+        "stats": "{{rows}} linhas · {{sections}} seções",
+        "gridLabel": "Prévia da planilha de takeoff de exemplo ({{file}})",
+        "rowColumn": "Linha",
+        "ready": "Pronto"
+      },
       "modeStandardTitle": "Importar sem IA",
       "modeStandardDesc": "O analisador integrado lê os cabeçalhos, as colunas, os itens e os totais da planilha. Nenhuma cota de IA é usada.",
       "dropzoneStandardHint": "Somente arquivos CSV — o analisador integrado lê o arquivo e mostra a tela de revisão.",

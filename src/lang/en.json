@@ -1699,6 +1699,14 @@
       "modeManualCta": "Start with a blank grid",
       "modeManualHint": "You'll land on the item grid with one empty row. Add as many as you need.",
       "dropzoneAiHint": "The AI reads it, extracts every line item, configures your estimate settings, and shows you the review screen.",
+      "samplePreview": {
+        "title": "Sample spreadsheet preview",
+        "description": "A real sectioned takeoff sheet, color-coded the way it sits in a spreadsheet: settings, labor roles, line items, misc costs and bid boundaries.",
+        "stats": "{{rows}} rows · {{sections}} sections",
+        "gridLabel": "Sample takeoff spreadsheet preview ({{file}})",
+        "rowColumn": "Row",
+        "ready": "Ready"
+      },
       "modeStandardTitle": "Import without AI",
       "modeStandardDesc": "The built-in parser reads the sheet's headers, columns, line items and totals. No AI allowance is used.",
       "dropzoneStandardHint": "CSV files only — the built-in parser reads it and shows you the review screen.",

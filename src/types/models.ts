@@ -62,6 +62,11 @@ export interface CalculationPlan {
   laborRatePerHourColumn?: string;
   /** Column key holding a labor role title/id looked up in the workspace laborRoles (`build_up`). */
   laborRoleColumn?: string;
+  /**
+   * Column key holding the line's total crew days when the sheet bills labor by day (`build_up`):
+   * labor = days x the labor role's daily rate and hours = days x the role's workday hours.
+   */
+  laborDaysColumn?: string;
   /** Column key holding a unit equipment cost (`build_up`). */
   equipmentUnitCostColumn?: string;
   /** Column key holding a unit subcontractor cost (`build_up`). */

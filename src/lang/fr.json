@@ -1699,6 +1699,14 @@
       "modeManualCta": "Démarrer avec une grille vide",
       "modeManualHint": "Vous arriverez sur la grille des lignes avec une ligne vide. Ajoutez-en autant que nécessaire.",
       "dropzoneAiHint": "L'IA le mappe, configure les paramètres de votre estimation et vous montre l'écran de vérification.",
+      "samplePreview": {
+        "title": "Aperçu de la feuille de calcul d'exemple",
+        "description": "Une vraie feuille de métré par sections, codée par couleurs comme dans un tableur : paramètres, rôles de main-d'œuvre, lignes de poste, coûts divers et limites de l'offre.",
+        "stats": "{{rows}} lignes · {{sections}} sections",
+        "gridLabel": "Aperçu de la feuille de calcul de métré d'exemple ({{file}})",
+        "rowColumn": "Ligne",
+        "ready": "Prêt"
+      },
       "modeStandardTitle": "Importer sans IA",
       "modeStandardDesc": "L'analyseur intégré lit les en-têtes, les colonnes, les lignes de poste et les totaux de la feuille. Aucune utilisation de l'IA n'est décomptée.",
       "dropzoneStandardHint": "Fichiers CSV uniquement — l'analyseur intégré le lit et vous montre l'écran de vérification.",

@@ -32,6 +32,7 @@ export default function ImportMethodChooser({
   aiReason,
   aiAllowanceLabel,
   dropzone,
+  aiPreview,
   standardDropzone,
 }: Readonly<{
   mode: ImportMode;
@@ -44,6 +45,8 @@ export default function ImportMethodChooser({
   aiAllowanceLabel: string | null;
   /** The upload target; rendered inside the AI panel. */
   dropzone?: ReactNode;
+  /** Extra content rendered inside the AI panel below the dropzone (e.g. the sample sheet preview). */
+  aiPreview?: ReactNode;
   /** The upload target; rendered inside the standard-parser panel. */
   standardDropzone?: ReactNode;
 }>) {
@@ -151,6 +154,7 @@ export default function ImportMethodChooser({
           )}
 
           {aiSelected && aiAvailable && dropzone ? <div className="relative mt-3.5">{dropzone}</div> : null}
+          {aiSelected && aiAvailable && aiPreview ? <div className="relative mt-3">{aiPreview}</div> : null}
         </div>
       </div>
 

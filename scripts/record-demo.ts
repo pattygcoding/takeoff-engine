@@ -23,12 +23,15 @@ import path from 'node:path';
 const BASE_URL = process.env.DEMO_BASE_URL ?? 'http://localhost:5173';
 const API_BASE_URL = process.env.DEMO_API_URL ?? 'http://localhost:5000/api';
 const DEMO_EMAIL = 'enterprise_user@test.local';
-const DEMO_PROJECT_NAME = 'Riverside Utility Relocation - Phase 2';
-const DEMO_CLIENT_NAME = 'Riverside Utilities Demo Client';
+// The sheet's own Project_Name is "Apex Medical Clinic - Plumbing & Med-Gas Upfit"; the demo
+// renames it on camera, which proves the rename reached both the UI and the server.
+const DEMO_PROJECT_NAME = 'Apex Medical Clinic - Phase 2 Upfit';
+const DEMO_CLIENT_NAME = 'Apex Medical Clinic Demo Client';
 // Reserved documentation domain: no real customer receives the recorded proposal.
 const DEMO_CLIENT_EMAIL = 'demo.client@example.com';
-// Resolved from takeoff-engine/ (the required working directory).
-const SAMPLE_FILE = path.resolve('public/product/samples/sample_takeoff.csv');
+// Demo spreadsheet: the Apex Medical Clinic plumbing & med-gas takeoff (a sectioned CSV), the very
+// file Step 1's color-coded sample preview renders. Resolved from takeoff-engine/.
+const SAMPLE_FILE = path.resolve('src/product/samples/apex_plumbing_clinic_takeoff.csv');
 const RAW_DIR = path.resolve('test-results/demo-raw');
 
 /**
@@ -162,6 +165,33 @@ async function waitForAny(
   throw new Error(`Timed out waiting for: ${targets.map((target) => target.label).join(' or ')}`);
 }
 
+/** First candidate whose element is currently visible (used for label-based input lookups). */
+async function firstVisible(candidates: Locator[]): Promise<Locator> {
+  for (const candidate of candidates) {
+    const target = candidate.first();
+    if (await target.isVisible().catch(() => false)) return target;
+  }
+  throw new Error('None of the expected grid inputs is visible for the price edit step.');
+}
+
+/**
+ * The mouse wheel only scrolls vertically, so horizontal spreadsheet scrolling is applied to the
+ * grid's own scroll container in small steps instead of one jump.
+ */
+async function scrollSpreadsheetHorizontally(
+  page: Page,
+  scroller: Locator,
+  deltaX: number,
+  steps = 8,
+): Promise<void> {
+  for (let step = 0; step < steps; step += 1) {
+    await scroller.evaluate((element, dx) => {
+      element.scrollLeft += dx;
+    }, deltaX / steps);
+    await pause(page, 70);
+  }
+}
+
 /** Belt-and-braces cleanup for chrome the injected CSS cannot catch. */
 async function cleanUi(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -239,6 +269,57 @@ async function scrollThroughExportPreview(page: Page): Promise<void> {
   await pause(page, 1200);
 }
 
+/**
+ * Shows off Step 1's color-coded spreadsheet preview of the apex takeoff sample: centers the
+ * Excel-style grid, glides to the highlighted P-08 unit-cost cell, sweeps across the tinted
+ * columns and scrolls down through the colored section bands (settings, labor roles, line items,
+ * misc costs, included/excluded bid boundaries) before the file is uploaded to the AI.
+ */
+async function showSampleSpreadsheetPreview(page: Page): Promise<void> {
+  const preview = page.getByTestId('sample-spreadsheet-preview');
+  await preview.getByRole('heading', { name: 'Sample spreadsheet preview', exact: true }).waitFor({
+    timeout: 20000,
+  });
+  // Center the preview so the whole grid and its spreadsheet chrome sit in the frame.
+  await preview.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  await pause(page, 700);
+
+  const scroller = preview.getByTestId('sample-spreadsheet-scroller');
+  const grid = scroller.locator('table');
+  // Park the cursor over the grid's visible area so wheel events scroll the sheet, not the page.
+  await glide(page, scroller);
+  await pause(page, 500);
+
+  const selectedCell = grid.locator('[data-selected-cell]');
+  if ((await selectedCell.count()) > 0) {
+    // Gliding to the ringed cell pans the sheet to it and reveals the name box / formula bar.
+    await glide(page, selectedCell.first());
+    await pause(page, 1100);
+  }
+
+  // Down through the tinted takeoff rows, then across to the cost, role and hours columns.
+  await humanWheel(page, 240, 6);
+  await pause(page, 900);
+  await humanWheel(page, 240, 6);
+  await pause(page, 900);
+  await scrollSpreadsheetHorizontally(page, scroller, 520, 8);
+  await pause(page, 1100);
+
+  // Back to column A and on to the Included / Excluded bid-boundary chips.
+  await scrollSpreadsheetHorizontally(page, scroller, -520, 6);
+  for (let step = 0; step < 4; step += 1) {
+    await humanWheel(page, 320, 4);
+    await pause(page, 320);
+  }
+  await pause(page, 1200);
+  // Return the grid to the top so the review modal opens over a settled sheet.
+  for (let step = 0; step < 6; step += 1) {
+    await humanWheel(page, -320, 4);
+    await pause(page, 220);
+  }
+  await pause(page, 500);
+}
+
 async function recordDemo(): Promise<{ videoPath: string; marks: Record<string, number> }> {
   // Resolve the Infisical-managed credential before launching anything.
   const demoPassword = requireDemoPassword();
@@ -284,7 +365,8 @@ async function recordDemo(): Promise<{ videoPath: string; marks: Record<string, 
 
     await humanClick(page, page.getByRole('button', { name: 'New Takeoff', exact: true }));
 
-    // 2. Start with the AI import option, never the deterministic parser route.
+    // 2. Start with the AI import option, never the deterministic parser route, then show off the
+    //    color-coded spreadsheet preview of the apex takeoff sample before uploading the file.
     await page.getByRole('heading', { name: 'Import Your Takeoff', exact: true }).waitFor({ timeout: 30000 });
     mark('upload-ready');
     await pause(page, 1000);
@@ -296,6 +378,9 @@ async function recordDemo(): Promise<{ videoPath: string; marks: Record<string, 
     }
     await humanClick(page, aiOption);
     mark('ai-selected');
+
+    await showSampleSpreadsheetPreview(page);
+    mark('sample-previewed');
 
     await glide(page, page.getByText('Drag & drop your CSV or Excel file here', { exact: false }));
     await pause(page, 500);
@@ -342,7 +427,19 @@ async function recordDemo(): Promise<{ videoPath: string; marks: Record<string, 
     await glide(page, page.locator('table').first());
     await humanWheel(page, 320, 4);
     await pause(page, 700);
-    const priceInput = page.getByLabel(/^Material \$\/Unit:/).first();
+    // The apex sheet drives the grid's columns, so the cost column is matched by its header label
+    // ("Unit_Mat_Cost" / "Unit Mat Cost") with a generic cost/rate/price fallback. Numeric grid
+    // cells are `input[type=number]` (role spinbutton) and each header also carries a "Column
+    // options" button whose label repeats the column name, so target editable cells by role only.
+    const gridTable = page.getByRole('table', { name: /Takeoff line items/i });
+    const priceInput = await firstVisible([
+      gridTable.getByRole('spinbutton', { name: /unit[_ ]?mat(?:erial)?[_ ]?cost/i }),
+      gridTable.getByRole('textbox', { name: /unit[_ ]?mat(?:erial)?[_ ]?cost/i }),
+      gridTable.getByRole('spinbutton', { name: /material/i }),
+      gridTable.getByRole('textbox', { name: /material/i }),
+      gridTable.getByRole('spinbutton', { name: /cost|rate|price/i }),
+      gridTable.getByRole('textbox', { name: /cost|rate|price/i }),
+    ]);
     await humanType(page, priceInput, '27.50');
     await priceInput.press('Enter');
     await pause(page, 1300);

@@ -1,0 +1,51 @@
+# SECTION: PROJECT_SETTINGS
+Setting_Key,Value,Unit_Or_Type,Notes
+Project_Name,Apex Medical Clinic - Plumbing & Med-Gas Upfit,Text,Commercial TI
+Workday_Hours,10,hrs/day,Standard 4x10 schedule for all roles
+Trench_Width_FT,2.5,ft,Override default 2.0 ft width
+Overhead,10,%,Applied to Direct + Misc + Mobilization
+Contingency_Risk,5,%,Applied to Direct + Misc + Mobilization
+Profit_Margin,8,%,Applied to (Direct + Misc + Mob + OH + Cont)
+Mobilization_Equipment,3500.0,$,Flat lump sum
+
+# SECTION: LABOR_ROLES
+Role_Name,Hourly_Rate,Daily_Rate_10hr,Role_Type
+Foreman / Supervisor,95.00,950.00,Standard
+Journeyman / Plumber,75.00,750.00,Standard
+Apprentice / Helper,45.00,450.00,Standard
+Equipment Operator,70.00,700.00,Standard
+General Laborer,35.00,350.00,Standard
+Med-Gas Specialist,115.00,1150.00,Custom
+
+# SECTION: TAKEOFF_ITEMS
+Line_No,System,Description,UOM,Qty,Avg_Depth_FT,Unit_Mat_Cost,Labor_Role,Hrs_Per_Unit,Notes
+P-01,UG Sanitary,4-in Schedule 40 PVC DWV Underground Main,LF,240,4.5,9.5,Journeyman / Plumber,0.25,Excavated & bedded per spec
+P-02,UG Sanitary,3-in Schedule 40 PVC Branch Drains,LF,180,3.0,6.75,Journeyman / Plumber,0.2,Under slab rough-in
+P-03,UG Grease,4-in Cast Iron No-Hub Grease Waste Line,LF,110,5.0,28.0,Journeyman / Plumber,0.35,Heavy-duty trenching to interceptor
+P-04,UG Site,1500-Gal Concrete Grease Interceptor (Excavation & Set),EA,1,7.0,8400.0,Equipment Operator,12.0,EA item - excluded from LF trench volume
+P-05,UG Site,"Trench Backfill, Compaction & Spoils Haul-Off",LF,530,0.0,4.25,General Laborer,0.15,Depth 0 - backfill pass only
+P-06,Domestic Water,2-in Type L Copper Main w/ ProPress Fittings,LF,160,0.0,24.5,Journeyman / Plumber,0.3,Overhead corridor main
+P-07,Domestic Water,3/4-in Type L Copper Branch Piping,LF,340,0.0,7.8,Apprentice / Helper,0.18,Exam room drops
+P-08,Med-Gas,1/2-in Type K Cleaned & Capped Medical Oxygen Copper,LF,220,0.0,14.5,Med-Gas Specialist,0.4,NFPA 99 brazed joints - Custom Role
+P-09,Fixtures,Wall-Hung ADA Water Closet w/ Sensor Flushometer,EA,6,0.0,920.0,Journeyman / Plumber,3.5,Contractor furnished & installed
+P-10,Fixtures,ADA Exam Room Stainless Sink & Gooseneck Faucet (OFCI),EA,10,0.0,0.0,Journeyman / Plumber,2.5,"Owner Furnished, Contractor Installed"
+P-11,Fixtures,Mop Basin w/ Wall-Mounted Service Faucet,EA,1,0.0,680.0,Apprentice / Helper,4.0,Janitor closet
+P-12,Equipment,199k BTU Commercial Condensing Tankless Water Heater,EA,2,0.0,3850.0,Journeyman / Plumber,8.0,Includes PVC venting & manifold
+P-13,Supervision,"Field Supervision, Layout & QA/QC Walkthroughs",HR,24,0.0,0.0,Foreman / Supervisor,1.0,Direct project oversight
+
+# SECTION: MISC_COSTS
+Misc_ID,Description,Cost_USD
+M-01,City Plumbing & Backflow Permit Fees,1450.0
+M-02,Slab Core Drilling Allowance (4-in & 6-in penetrations),1200.0
+M-03,NFPA 99 Third-Party Med-Gas Verification & Certification,2150.0
+
+# SECTION: BID_BOUNDARIES
+Status,Category,Item_Title,Description_Spec_Notes
+Included,"Fixtures (Toilets, Sinks, Faucets)",ADA Water Closets & Mop Basin,Contractor furnishes and installs 6 ADA wall-hung closets and 1 mop basin per P-101.
+Included,"Fixtures (Toilets, Sinks, Faucets)",Exam Room Sinks (OFCI Labor Only),Installation and trim-out of 10 owner-furnished stainless exam sinks and faucets.
+Excluded,"Fixtures (Toilets, Sinks, Faucets)",Exam Room Sink Material Procurement,"Owner furnishes all 10 exam room sinks, carriers, and faucets on site prior to trim."
+Included,Site & Trench Earthwork,Interior & Exterior Utility Trenching,"Trench excavation (2.5 ft width), bedding, and backfill for sanitary and grease lines."
+Excluded,Site & Trench Earthwork,Rock Removal & Trench Dewatering,"Unforeseen rock excavation, wellpoint dewatering, and contaminated soil disposal excluded."
+Included,Permits & Testing,Plumbing Permits & NFPA 99 Med-Gas Cert,Includes municipal plumbing permit fees and 3rd-party medical gas verification.
+Excluded,Permits & Testing,Utility Impact & Tap Fees,Municipal water/sewer impact fees and meter fees by Owner.
+Excluded,Miscellaneous & Other,Concrete Slab Pour-Back & Painting,"Slab patch-back, drywall repair, and exposed pipe painting by General Contractor."
