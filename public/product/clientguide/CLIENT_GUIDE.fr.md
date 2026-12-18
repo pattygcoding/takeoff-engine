@@ -17,7 +17,6 @@ Si votre classeur Excel contient plusieurs onglets, le moteur évalue et sélect
 Des modèles prêts à l'emploi et des exemples de fournisseurs peuvent être téléchargés sur l'écran d'importation :
 - **Modèle CSV** (`takeoff_sample_template.csv`)
 - **Modèle Excel** (`takeoff_sample_template.xlsx`)
-- **Méga Échantillon de Cas Limites** (`sample_edge_cases_takeoff.csv`)
 - **Exemple d'export Bluebeam Revu**
 - **Exemple d'export PlanSwift**
 - **Exemple d'export Trimble / Agtek**

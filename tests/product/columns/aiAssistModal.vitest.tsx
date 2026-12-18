@@ -8,7 +8,6 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
  */
 const TRANSLATIONS: Record<string, string> = {
   'product.columnMappingModal.title': 'Match Spreadsheet Columns',
-  'product.columnMappingModal.confidenceLabel': 'Auto-detection confidence:',
   'product.columnMappingModal.confirmImportTakeoff': 'Confirm & Import Takeoff',
   'product.columnMappingModal.livePreviewHeader': 'Live Data Preview (first 5 rows)',
   'product.columnMappingModal.tableHeaderSystem': 'System',
@@ -25,8 +24,11 @@ const TRANSLATIONS: Record<string, string> = {
   'product.aiAssist.runningTitle': 'Asking the AI to parse this takeoff',
   'product.aiAssist.runningBody': 'Analyzing the sheet…',
   'product.aiAssist.runningChip': 'AI is configuring…',
+  'product.aiAssist.stepRead': 'Read the sheet',
+  'product.aiAssist.stepAnalyze': 'Ask the AI for columns, rows and the calculation',
+  'product.aiAssist.stepVerify': 'Verify the totals',
   'product.aiAssist.appliedTitle': 'AI configuration ready',
-  'product.aiAssist.appliedBody': '{{count}} line items ready · {{confidence}}% confidence',
+  'product.aiAssist.appliedBody': '{{count}} line items ready',
   'product.aiAssist.reviewHint': 'Check the parsed items and applied settings above, then confirm the import.',
   'product.aiAssist.failedTitle': 'The AI could not parse this sheet',
   'product.aiAssist.failedFallback': 'The AI could not parse this sheet.',
@@ -35,8 +37,12 @@ const TRANSLATIONS: Record<string, string> = {
   'product.aiAssist.disabledOnDeployment': 'AI parsing is not enabled on this deployment.',
   'product.aiAssist.upgradeHint': 'AI parsing is available on the Starter, Pro and Enterprise plans.',
   'product.aiAssist.quotaHint': 'You have used all {{max}} AI parses for this month.',
+  'product.standardParser.runningChip': 'Parsing…',
   'product.standardParser.runningTitle': 'Parsing the sheet',
   'product.standardParser.runningBody': 'Reading the sheet with the built-in parser…',
+  'product.standardParser.stepRead': 'Read the sheet',
+  'product.standardParser.stepDetect': 'Detect columns and line items',
+  'product.standardParser.stepTotals': 'Add up the totals',
   'product.standardParser.appliedTitle': 'Standard parse ready',
   'product.standardParser.failedTitle': 'The sheet could not be parsed',
   'product.standardParser.failedFallback': 'The sheet could not be parsed.',
@@ -154,8 +160,54 @@ describe('AI parse review modal', () => {
 
     await waitFor(() => expect(onAiAssist).toHaveBeenCalledTimes(1));
     expect(screen.getByText('AI configuration ready')).toBeTruthy();
-    expect(screen.getByText('12 line items ready · 94% confidence')).toBeTruthy();
+    expect(screen.getByText('12 line items ready')).toBeTruthy();
     expect(screen.getByText('Headers are on the second row.')).toBeTruthy();
+  });
+
+  it('shows a progress indicator while the AI parser is running', async () => {
+    let resolveParse: ((value: AiAssistResult) => void) | undefined;
+    const onAiAssist = vi.fn(
+      () =>
+        new Promise<AiAssistResult>((resolve) => {
+          resolveParse = resolve;
+        }),
+    );
+    renderModal({ aiAutoRun: true, onAiAssist });
+
+    await waitFor(() => expect(onAiAssist).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole('progressbar')).toBeTruthy();
+    expect(screen.getByText('Ask the AI for columns, rows and the calculation')).toBeTruthy();
+
+    resolveParse?.(aiResult());
+    await waitFor(() => expect(screen.getByText('AI configuration ready')).toBeTruthy());
+    expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
+  it('shows the standard-parser progress indicator while it is running', async () => {
+    let resolveParse: ((value: DeterministicParseResult) => void) | undefined;
+    const onAiAssist = vi.fn(
+      () =>
+        new Promise<DeterministicParseResult>((resolve) => {
+          resolveParse = resolve;
+        }),
+    );
+    renderModal({ parserKind: 'standard', aiAutoRun: true, onAiAssist });
+
+    await waitFor(() => expect(onAiAssist).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole('progressbar').getAttribute('aria-label')).toBe('Parsing the sheet');
+    expect(screen.getByText('Detect columns and line items')).toBeTruthy();
+    expect(screen.getByText('Add up the totals')).toBeTruthy();
+
+    resolveParse?.(deterministicResult());
+    await waitFor(() => expect(screen.getByText('Standard parse ready')).toBeTruthy());
+    expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
+  it('never shows a confidence percentage', async () => {
+    renderModal({ initialAiResult: aiResult() });
+
+    expect(screen.queryByText(/confidence/i)).toBeNull();
+    expect(screen.queryByText(/%/)).toBeNull();
   });
 
   it('never auto-runs on a deployment without AI configured', async () => {
@@ -254,7 +306,7 @@ describe('AI parse review modal', () => {
     fireEvent.change(select, { target: { value: 'Takeoff' } });
 
     await waitFor(() => expect(onSheetChange).toHaveBeenCalledWith('Takeoff'));
-    await waitFor(() => expect(screen.getByText('5 line items ready · 94% confidence')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('5 line items ready')).toBeTruthy());
     expect(screen.getByText('Duct run')).toBeTruthy();
   });
 

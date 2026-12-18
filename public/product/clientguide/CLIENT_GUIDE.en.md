@@ -17,7 +17,6 @@ If your Excel workbook contains multiple worksheet tabs, the engine automaticall
 Ready-to-use templates and vendor samples are available for download on the upload screen:
 - **CSV Template** (`takeoff_sample_template.csv`)
 - **Excel Template** (`takeoff_sample_template.xlsx`)
-- **Edge Cases Mega Sample** (`sample_edge_cases_takeoff.csv`)
 - **Bluebeam Revu Export Sample**
 - **PlanSwift Export Sample**
 - **Trimble / Agtek Export Sample**

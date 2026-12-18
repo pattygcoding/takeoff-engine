@@ -32,6 +32,20 @@ const PREVIEW_COLUMN_LIMIT = 12;
 /** How many parsed rows the preview table shows. */
 const PREVIEW_ROW_LIMIT = 8;
 
+/** Stages listed by the progress indicator while the AI parser runs. */
+const AI_PROGRESS_STEPS: ReadonlyArray<readonly [key: string, fallback: string]> = [
+  ['product.aiAssist.stepRead', 'Read the sheet'],
+  ['product.aiAssist.stepAnalyze', 'Ask the AI for columns, rows and the calculation'],
+  ['product.aiAssist.stepVerify', 'Verify the totals'],
+];
+
+/** Stages listed by the progress indicator while the deterministic parser runs. */
+const STANDARD_PROGRESS_STEPS: ReadonlyArray<readonly [key: string, fallback: string]> = [
+  ['product.standardParser.stepRead', 'Read the sheet'],
+  ['product.standardParser.stepDetect', 'Detect columns and line items'],
+  ['product.standardParser.stepTotals', 'Add up the totals'],
+];
+
 /** Human-readable description of the calculation plan (which columns produced each row's amount). */
 function calculationModeLabel(
   calculation: AiCalculationSummary | undefined,
@@ -240,7 +254,6 @@ export default function ColumnMappingModal({
   const calculation = aiResult?.calculation;
   const settingsApplied = Array.isArray(aiResult?.settingsApplied) ? aiResult.settingsApplied : [];
   const canConfirm = Boolean(aiResult) && !aiRunning && (aiResult?.items?.length ?? 0) > 0;
-  const confidencePct = Math.round((aiResult?.confidence ?? 0) * 100);
   const aiLockedByPlan = Boolean(usage) && !usage?.unlimited && (usage?.max ?? 0) <= 0;
   const aiExhausted = Boolean(usage) && !usage?.unlimited && (usage?.remaining ?? 0) <= 0;
   const lockedReason = !aiAvailable
@@ -272,10 +285,6 @@ export default function ColumnMappingModal({
                 <h2 id="column-mapping-title" className="text-lg font-bold text-slate-900 dark:text-white leading-snug">
                   {t('product.columnMappingModal.title')}
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  {t('product.columnMappingModal.confidenceLabel')}{' '}
-                  <strong className="text-blue-600 dark:text-blue-400 font-semibold">{confidencePct}%</strong>.
-                </p>
               </div>
             </div>
             <button
@@ -384,10 +393,37 @@ export default function ColumnMappingModal({
                   : aiResult
                     ? t('product.aiAssist.appliedBody', {
                         count: aiResult.itemCount ?? aiResult.items?.length ?? 0,
-                        confidence: confidencePct,
                       })
                     : aiError}
               </p>
+              {aiRunning && (
+                <div className="pt-2 space-y-2" data-testid="parse-progress">
+                  <div
+                    role="progressbar"
+                    aria-busy="true"
+                    aria-label={
+                      deterministic
+                        ? t('product.standardParser.runningTitle', 'Parsing the sheet')
+                        : t('product.aiAssist.runningTitle')
+                    }
+                    className="relative h-1.5 w-full overflow-hidden rounded-full bg-current/15"
+                  >
+                    <span className="absolute inset-y-0 left-0 w-1/3 rounded-full bg-current opacity-70 motion-safe:animate-progress-sweep" />
+                  </div>
+                  <ol className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {(deterministic ? STANDARD_PROGRESS_STEPS : AI_PROGRESS_STEPS).map(([key, fallback], index) => (
+                      <li
+                        key={key}
+                        className="inline-flex items-center gap-1 text-[11px] font-medium opacity-90 motion-safe:animate-pulse"
+                        style={{ animationDelay: `${index * 200}ms` }}
+                      >
+                        <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
+                        {t(key, fallback)}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
               {aiResult?.notes && <p className="italic opacity-80">{aiResult.notes}</p>}
               {settingsApplied.length > 0 && (
                 <div className="pt-1 flex flex-wrap gap-1">
@@ -551,7 +587,9 @@ export default function ColumnMappingModal({
             {aiRunning && (
               <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-violet-700 dark:text-violet-300">
                 <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                {t('product.aiAssist.runningChip')}
+                {deterministic
+                  ? t('product.standardParser.runningChip', 'Parsing\u2026')
+                  : t('product.aiAssist.runningChip')}
               </span>
             )}
           </div>

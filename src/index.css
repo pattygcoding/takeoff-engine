@@ -210,6 +210,24 @@
   }
 }
 
+/* Indeterminate progress sweep for the parse progress indicator (ColumnMappingModal): a highlight
+   travels across the track while either spreadsheet parser is running.
+   `motion-safe:animate-progress-sweep` keeps the track static for visitors who prefer reduced
+   motion. */
+@theme {
+  --animate-progress-sweep: progress-sweep 1.3s ease-in-out infinite;
+
+  @keyframes progress-sweep {
+    0% {
+      transform: translateX(-110%);
+    }
+
+    100% {
+      transform: translateX(330%);
+    }
+  }
+}
+
 /* Typography tokens — the `--app-*` stacks in `:root` (below) are the single source
    of truth, so Tailwind's `font-sans` / `font-heading` / `font-mono` utilities, the
    `body` rule and the heading rules always agree. */

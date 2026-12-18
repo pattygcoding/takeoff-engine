@@ -22,7 +22,7 @@ const TRANSLATIONS: Record<string, string> = {
   'product.aiAssist.runningTitle': 'Asking the AI to map this sheet',
   'product.aiAssist.runningBody': 'Only the first rows are sent.',
   'product.aiAssist.appliedTitle': 'AI mapping applied',
-  'product.aiAssist.appliedBody': '{{count}} line items ready · {{confidence}}% confidence',
+  'product.aiAssist.appliedBody': '{{count}} line items ready',
   'product.aiAssist.reviewHint': 'Check the headers and preview below.',
   'product.aiAssist.failedTitle': 'The AI could not map this sheet',
   'product.aiAssist.failedFallback': 'The AI could not map this sheet.',
@@ -242,7 +242,7 @@ describe('Step 2 "Remap Using AI"', () => {
 
     await waitFor(() => expect(requestAiMapping).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.getByText('AI mapping applied')).toBeTruthy());
-    expect(screen.getByText('1 line items ready · 90% confidence')).toBeTruthy();
+    expect(screen.getByText('1 line items ready')).toBeTruthy();
   });
 
   it('remaps from the matrix already in memory when the file is gone', async () => {

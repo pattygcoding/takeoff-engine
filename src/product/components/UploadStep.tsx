@@ -399,13 +399,6 @@ export default function UploadStep({
               >
                 {t('product.uploadStep.trimbleSample')}
               </a>
-              <a
-                href={`${import.meta.env.BASE_URL}product/samples/sample_edge_cases_takeoff.csv`}
-                download="sample_edge_cases_takeoff.csv"
-                className="text-[11px] text-slate-500 underline-offset-2 transition hover:text-blue-600 hover:underline dark:text-slate-400 dark:hover:text-blue-400"
-              >
-                {t('product.uploadStep.edgeCasesSample', 'Edge Cases Mega Sample')}
-              </a>
             </div>
           </div>
         </div>

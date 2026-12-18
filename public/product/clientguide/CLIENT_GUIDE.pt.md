@@ -17,7 +17,6 @@ Se a sua pasta de trabalho do Excel contiver várias abas de planilha, o mecanis
 Modelos prontos para uso e amostras de fornecedores estão disponíveis para download na tela de upload:
 - **Modelo CSV** (`takeoff_sample_template.csv`)
 - **Modelo Excel** (`takeoff_sample_template.xlsx`)
-- **Mega Amostra de Casos Extremos** (`sample_edge_cases_takeoff.csv`)
 - **Amostra de exportação do Bluebeam Revu**
 - **Amostra de exportação do PlanSwift**
 - **Amostra de exportação do Trimble / Agtek**
@@ -65,35 +64,35 @@ Você pode alternar entre **Horas/Unidade** e **$/Unidade** a qualquer momento d
 
 O pipeline de ingestão lida com exportações brutas sem necessidade de limpeza manual:
 
-✅ **Detecção de Cabeçalho 2D, Ignorar Banners Mesclados e Seleção de Cabeçalho:**
+**Detecção de Cabeçalho 2D, Ignorar Banners Mesclados e Seleção de Cabeçalho:**
 - Se a sua planilha tiver títulos da empresa, nomes de projetos, notas ou linhas vazias no topo (linhas 1 a 30), o mecanismo localiza automaticamente a linha real de cabeçalho das colunas após os banners mesclados.
 - Você também pode selecionar manualmente qual linha contém os cabeçalhos usando o seletor interativo de Linha de Cabeçalho.
 - Suporta cabeçalhos empilhados de 2 linhas (ex.: Superior: `Trench Dimensions`, Inferior: `Depth (FT)` $\rightarrow$ `Trench Dimensions - Depth (FT)`).
 
-✅ **Mapeamento de Disciplinas com Códigos CSI MasterFormat:**
+**Mapeamento de Disciplinas com Códigos CSI MasterFormat:**
 - Reconhece códigos de divisão CSI e números de seção MasterFormat (ex.: `02-31-00`, `03 21 00`, `09 22 00`, `26 24 16`, `Division 31`) e os mapeia automaticamente para sistemas de disciplinas padronizados (`02 - Existing Conditions`, `03 - Concrete`, `09 - Finishes`, `26 - Electrical`, `31 - Earthwork`, etc.).
 
-✅ **Ingestão de Custo Unitário de Material e Formatação de Moedas:**
+**Ingestão de Custo Unitário de Material e Formatação de Moedas:**
 - Suporta campos opcionais de custo unitário de material (`Material $/Unit`, `Mat $/Unit`, `Material Cost`, `Unit Price`).
 - Remove automaticamente símbolos de moeda (`$`, `€`, `£`, `¥`), vírgulas de formatação e espaços para que os preços unitários (ex.: `$1,350.00`, `$42.50`, `$19.0857`) alimentem diretamente os cálculos de custos.
 
-✅ **Ordens de Alteração Dedutivas e Quantidades Negativas Contábeis:**
+**Ordens de Alteração Dedutivas e Quantidades Negativas Contábeis:**
 - Mantém quantidades e valores negativos no formato contábil, como `(350.00)` e `-$6,680.00`, sem descartar itens negativos, permitindo ordens de alteração dedutivas precisas.
 
-✅ **Marcadores de Posição e Identificação de Escopos Pendentes:**
+**Marcadores de Posição e Identificação de Escopos Pendentes:**
 - Células contendo marcadores de posição (ex.: `TBD`, `N/A`, `HOLD`, `PENDING`, `BY OTHERS`) são processadas com segurança com quantidade `0` e destacadas com um selo interativo **⚠️ Escopo Pendente / TBD** na grade de orçamento para verificação em campo.
 
-✅ **Desmesclagem de Células e Preenchimento Automático (Forward-Fill):**
+**Desmesclagem de Células e Preenchimento Automático (Forward-Fill):**
 - Quando uma planilha do Excel usa células mescladas em categorias ou cabeçalhos de seção, o rótulo do sistema/fase principal é propagado para todos os itens secundários abaixo.
 
-✅ **Filtragem de Subtotais e Faixas de Seção:**
+**Filtragem de Subtotais e Faixas de Seção:**
 - Fórmulas (`=SUM(...)`, `SUBTOTAL`), linhas de resumo (`Sub-Total`, `Grand Total`), metadados e faixas divisórias decorativas de fase (`--- PHASE 1 ---`) são identificados e filtrados para não duplicar suas quantidades.
 - Checksums são calculados para verificar se os itens processados correspondem ao subtotal de resumo original da sua planilha.
 
-✅ **Higienização de Unidades e Quantidades Compostas:**
+**Higienização de Unidades e Quantidades Compostas:**
 - Valores com formatação como `$1,250.00`, números negativos contábeis `(150.00)` ou strings com unidades embutidas como `"275 LF"` ou `"12 EA"` são separados em seu valor numérico limpo e unidade.
 
-✅ **Normalização Abrangente de Unidades e Preservação de Unidades Personalizadas:**
+**Normalização Abrangente de Unidades e Preservação de Unidades Personalizadas:**
 - Variações de unidades são normalizadas para os padrões do setor:
   - `lin ft`, `linear feet`, `l.f.`, `ft`, `m`, `meter` $\rightarrow$ `LF`
   - `each`, `pcs`, `e.a.`, `item`, `pza`, `count` $\rightarrow$ `EA`
@@ -105,20 +104,20 @@ O pipeline de ingestão lida com exportações brutas sem necessidade de limpeza
   - `hr`, `hrs`, `hour`, `man hours` $\rightarrow$ `HR`
 - Unidades personalizadas não reconhecidas (ex.: `ROLLS`, `BUNDLE`, `PALLET`, `TRIP`) são mantidas em maiúsculas sem serem convertidas forçadamente em pés lineares.
 
-✅ **Desconstrução de Dimensões Compostas:**
+**Desconstrução de Dimensões Compostas:**
 - Se um software de levantamento combinar descrição e dimensão (ex.: `"8\" PVC SDR-35 Mainline"` na coluna de descrição), o mecanismo separa o diâmetro/tamanho do nome do item.
 
-✅ **Detecção de Tabelas Lado a Lado (Multi-Tabelas):**
+**Detecção de Tabelas Lado a Lado (Multi-Tabelas):**
 - Quando os orçamentistas organizam diferentes disciplinas horizontalmente lado a lado na mesma aba, separadas por colunas vazias (ex.: Água Potável nas colunas A–F e Esgoto Sanitário nas colunas H–M), o mecanismo detecta as subtabelas e permite que você selecione qual área de tabela importar no modal de mapeamento.
 
-✅ **Quebras de Linha Manuais e Textos Multilinha (Alt + Enter):**
+**Quebras de Linha Manuais e Textos Multilinha (Alt + Enter):**
 - Células com retornos de carro embutidos (`\r\n` ou `\n`) resultantes de quebras de linha manuais ou notas são higienizadas em strings limpas de linha única sem quebrar as linhas do CSV.
 
-✅ **Filtragem de Linhas Ocultas e Divisores de Seção:**
+**Filtragem de Linhas Ocultas e Divisores de Seção:**
 - Linhas ocultas no Excel (`row.hidden === true` ou altura = 0), bem como linhas divisórias visuais vazias, são filtradas automaticamente.
 - *Nota sobre Supressão de Escopo:* O estilo de fonte tachado não é compatível para eliminação de escopo em XLSX/CSV. Para excluir itens cancelados por aditivos, exclua ou oculte a linha no Excel, ou preencha a quantidade com um marcador como `HOLD`, `TBD` ou `N/A`.
 
-✅ **Extração de Valores Calculados em Cache e Tratamento de Fórmulas Corrompidas:**
+**Extração de Valores Calculados em Cache e Tratamento de Fórmulas Corrompidas:**
 - Avalia os valores calculados armazenados em cache do Excel (`.v` / `.w`) em vez de fórmulas não resolvidas. Erros de fórmulas corrompidas (`#REF!`, `#VALUE!`, `#N/A`) são convertidos de forma limpa para `null`/`NaN` com avisos claros na linha correspondente.
 
 ---

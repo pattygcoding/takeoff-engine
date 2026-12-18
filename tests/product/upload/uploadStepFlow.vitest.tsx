@@ -36,7 +36,7 @@ const TRANSLATIONS: Record<string, string> = {
   'product.aiAssist.disabledOnDeployment': 'AI parsing is not enabled on this deployment.',
   'product.aiAssist.upgradeHint': 'AI parsing is available on the Starter, Pro and Enterprise plans.',
   'product.aiAssist.quotaHint': 'You have used all {{max}} AI parses for this month.',
-  'product.aiAssist.appliedBody': '{{count}} line items ready · {{confidence}}% confidence',
+  'product.aiAssist.appliedBody': '{{count}} line items ready',
   'product.aiAssist.failedFallback': 'The AI could not parse this sheet.',
 };
 
