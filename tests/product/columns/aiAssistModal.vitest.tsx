@@ -61,14 +61,28 @@ const STARTER_USAGE: AiAssistUsage = {
 
 const FREE_USAGE: AiAssistUsage = { ...STARTER_USAGE, used: 0, max: 0, remaining: 0 };
 
+const PREVIEW_COLUMNS = [
+  { key: 'col_description', label: 'Description', type: 'text' as const, field: null, source: 'imported' as const },
+  { key: 'col_amount', label: 'Amount', type: 'currency' as const, field: null, source: 'imported' as const },
+];
+
+const PREVIEW_CALCULATION = {
+  amountMode: 'column' as const,
+  amountColumn: 'col_amount',
+  descriptionColumn: 'col_description',
+  listedTotal: 1450,
+  computedTotal: 1450,
+  matches: true,
+  lineCount: 1,
+};
+
 const RESCUED_ITEMS = [
   {
     id: 'rescued-1',
     system: '22 - Plumbing',
     description: 'Sanitary sewer tap',
-    quantity: 1,
-    unit: 'EA',
-    materialCostPerUnit: 1450,
+    lineAmount: 1450,
+    customFields: { col_description: 'Sanitary sewer tap', col_amount: 1450 },
   },
 ];
 
@@ -78,8 +92,8 @@ function aiResult(overrides: Partial<AiAssistResult> = {}): AiAssistResult {
     headerRowIndex: 1,
     headers: ['Trade', 'Description', 'Qty', 'UOM'],
     rawRows: [{ Trade: 'Water', Description: 'PVC', Qty: '275', UOM: 'LF' }],
-    mapping: { system: 'Trade', item_description: 'Description', quantity: 'Qty', unit: 'UOM' },
-    matchConfidences: { system: 1, item_description: 1, quantity: 1, unit: 1 },
+    columns: PREVIEW_COLUMNS,
+    calculation: PREVIEW_CALCULATION,
     confidence: 0.94,
     notes: 'Headers are on the second row.',
     itemCount: 12,
@@ -175,7 +189,15 @@ describe('AI parse review modal', () => {
       aiResult({
         activeSheetName: sheetName,
         itemCount: 5,
-        items: [{ id: 'it-5', system: 'HVAC', description: 'Duct run', quantity: 3, unit: 'EA', materialCostPerUnit: 20 }],
+        items: [
+          {
+            id: 'it-5',
+            system: 'HVAC',
+            description: 'Duct run',
+            lineAmount: 60,
+            customFields: { col_description: 'Duct run', col_amount: 60 },
+          },
+        ],
       }),
     );
     renderModal({
@@ -193,7 +215,18 @@ describe('AI parse review modal', () => {
 
   it('switches to another side-by-side table area and applies the new parse result', async () => {
     const onTableChange = vi.fn(async () =>
-      aiResult({ itemCount: 3, items: [{ id: 't-3', system: 'HVAC', description: 'RTU-1 rigging', quantity: 1, unit: 'EA', materialCostPerUnit: 4250 }] }),
+      aiResult({
+        itemCount: 3,
+        items: [
+          {
+            id: 't-3',
+            system: 'HVAC',
+            description: 'RTU-1 rigging',
+            lineAmount: 4250,
+            customFields: { col_description: 'RTU-1 rigging', col_amount: 4250 },
+          },
+        ],
+      }),
     );
     renderModal({
       initialAiResult: aiResult({
@@ -213,18 +246,26 @@ describe('AI parse review modal', () => {
     await waitFor(() => expect(screen.getByText('RTU-1 rigging')).toBeTruthy());
   });
 
-  it('passes rescued AI items, columns, and metadata directly on confirm without clobbering them', async () => {
+  it('passes rescued AI items, columns, calculation and metadata directly on confirm without clobbering them', async () => {
     const rescuedColumns = [
-      { key: 'system', label: 'System', type: 'text' as const, field: 'system', source: 'canonical' as const },
+      { key: 'col_description', label: 'Description', type: 'text' as const, field: null, source: 'imported' as const },
     ];
+    const rescuedCalculation = {
+      amountMode: 'column' as const,
+      amountColumn: 'col_amount',
+      descriptionColumn: 'col_description',
+      listedTotal: 1450,
+      computedTotal: 1450,
+      matches: true,
+      lineCount: 2,
+    };
     const onConfirm = vi.fn();
     renderModal({
       initialAiResult: aiResult({
         items: RESCUED_ITEMS,
         columns: rescuedColumns,
+        calculation: rescuedCalculation,
         quoteMeta: { documentTitle: 'PLUMBING QUOTE', builder: 'Glenmore Homes' },
-        listedQuoteTotal: 1450,
-        pricedColumnBasis: 'line_total',
         ratesOverrides: { overheadPct: 0, equipmentLumpSum: 0, laborHourlyRate: 85 },
         projectMeta: { projectName: 'Glenmore Plumbing', clientName: 'Glenmore Homes' },
         settingsApplied: ['Base labor -> $85/hr', 'Overhead -> 0%', 'Mobilization -> $0'],
@@ -241,9 +282,8 @@ describe('AI parse review modal', () => {
     expect(onConfirm.mock.calls[0][0]).toMatchObject({
       items: RESCUED_ITEMS,
       columns: rescuedColumns,
+      calculation: rescuedCalculation,
       quoteMeta: { documentTitle: 'PLUMBING QUOTE', builder: 'Glenmore Homes' },
-      listedQuoteTotal: 1450,
-      pricedColumnBasis: 'line_total',
       ratesOverrides: { overheadPct: 0, equipmentLumpSum: 0, laborHourlyRate: 85 },
       projectMeta: { projectName: 'Glenmore Plumbing', clientName: 'Glenmore Homes' },
       settingsApplied: ['Base labor -> $85/hr', 'Overhead -> 0%', 'Mobilization -> $0'],

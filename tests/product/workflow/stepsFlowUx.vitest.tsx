@@ -159,223 +159,108 @@ describe('Steps 1–3 workflow UX improvements', () => {
     });
   });
 
-  describe('TakeoffGrid system filtering & safe inline editing', () => {
-    it('filters visible rows by system while preserving unfiltered items on edit and addRow', () => {
-      const onChange = vi.fn();
+  describe('TakeoffGrid dynamic columns & safe inline editing', () => {
+    const GRID_COLUMNS: ColumnDefinition[] = [
+      { key: 'col_description', label: 'Description', type: 'text', field: null, source: 'imported' },
+      { key: 'col_po_number', label: 'PO Number', type: 'text', field: null, source: 'imported' },
+    ];
+
+    const GRID_ITEMS: TakeoffItem[] = [
+      { id: '1', system: 'Sanitary', description: 'PVC Sewer Pipe', customFields: { col_description: 'PVC Sewer Pipe', col_po_number: 'PO-1' } },
+      { id: '2', system: 'Storm', description: 'RCP Storm Drain', customFields: { col_description: 'RCP Storm Drain', col_po_number: 'PO-2' } },
+      { id: '3', system: 'Sanitary', description: 'Precast Manhole', customFields: { col_description: 'Precast Manhole', col_po_number: 'PO-3' } },
+      { id: '4', system: 'Domestic Water', description: 'Gate Valve', customFields: { col_description: 'Gate Valve', col_po_number: 'PO-4' } },
+    ];
+
+    it('renders one grid with the dynamic columns in schema order', () => {
       render(
         <TakeoffGrid
-          items={MULTI_SYSTEM_ITEMS}
-          onChange={onChange}
-          rates={DEFAULT_RATES as unknown as Rates}
-        />,
-      );
-
-      fireEvent.click(screen.getByRole('button', { name: 'Storm (1)' }));
-      expect(screen.getByDisplayValue('RCP Storm Drain')).toBeTruthy();
-      expect(screen.queryByDisplayValue('PVC Sewer Pipe')).toBeNull();
-
-      fireEvent.change(screen.getByDisplayValue('RCP Storm Drain'), {
-        target: { value: 'Updated Storm Drain' },
-      });
-      const afterEdit = onChange.mock.calls[0][0] as TakeoffItem[];
-      expect(afterEdit).toHaveLength(4);
-      expect(afterEdit.find((i) => i.id === '2')?.description).toBe('Updated Storm Drain');
-
-      fireEvent.click(screen.getByRole('button', { name: /product\.takeoffGrid\.addRow/ }));
-      const afterAdd = onChange.mock.calls[1][0] as TakeoffItem[];
-      expect(afterAdd).toHaveLength(5);
-      expect(afterAdd[4].system).toBe('Storm');
-    });
-
-    it('offers the full system catalog and turns typed text into a new category', () => {
-      const onChange = vi.fn();
-      render(
-        <TakeoffGrid
-          items={MULTI_SYSTEM_ITEMS}
-          onChange={onChange}
-          rates={DEFAULT_RATES as unknown as Rates}
-        />,
-      );
-
-      // Rows 1 and 3 both start as Sanitary; the first one is the editor under test.
-      const systemInput = screen.getAllByDisplayValue('Sanitary')[0];
-      fireEvent.click(systemInput);
-
-      // The picker is no longer limited to the four historical defaults.
-      expect(screen.getByRole('option', { name: 'Earthwork' })).toBeTruthy();
-      expect(screen.getByRole('option', { name: 'Fire Protection' })).toBeTruthy();
-      expect(screen.getByRole('option', { name: 'Irrigation' })).toBeTruthy();
-      // Systems already on the takeoff stay selectable.
-      expect(screen.getByRole('option', { name: 'Storm' })).toBeTruthy();
-
-      fireEvent.change(systemInput, { target: { value: 'Marine Works' } });
-      expect(
-        screen.getByRole('option', { name: /product\.takeoffGrid\.systemCreateOption:Marine Works/ }),
-      ).toBeTruthy();
-      fireEvent.keyDown(systemInput, { key: 'Enter' });
-
-      const updated = onChange.mock.calls.at(-1)?.[0] as TakeoffItem[];
-      expect(updated.find((item) => item.id === '1')?.system).toBe('Marine Works');
-    });
-
-    it('lists AI-assigned systems that are not in the common catalog', () => {
-      render(
-        <TakeoffGrid
-          items={[{ id: 'ai-1', system: 'Site Electrical', description: 'Temp power', quantity: 1, unit: 'EA' }]}
+          items={GRID_ITEMS}
           onChange={vi.fn()}
           rates={DEFAULT_RATES as unknown as Rates}
-        />,
-      );
-
-      fireEvent.click(screen.getByDisplayValue('Site Electrical'));
-
-      expect(screen.getByRole('option', { name: 'Site Electrical' })).toBeTruthy();
-    });
-
-    it('renders equipment rentals in their own grid below the takeoff rows', () => {
-      const equipmentItem = {
-        id: 'eq-1',
-        system: 'Equipment & Mobilization',
-        description: 'Mini-Excavator Rental',
-        quantity: 1,
-        unit: 'WK',
-        isEquipment: true,
-      } as TakeoffItem;
-
-      render(
-        <TakeoffGrid
-          items={[...MULTI_SYSTEM_ITEMS, equipmentItem]}
-          onChange={vi.fn()}
-          rates={DEFAULT_RATES as unknown as Rates}
-        />,
-      );
-
-      const tables = document.querySelectorAll('table');
-      expect(tables).toHaveLength(2);
-      // The takeoff grid keeps only the takeoff rows; the rental lives in the second grid.
-      expect(tables[0].textContent).not.toContain('Mini-Excavator Rental');
-      expect(screen.getByDisplayValue('Mini-Excavator Rental').closest('table')).toBe(tables[1]);
-      expect(screen.getByText('product.takeoffGrid.equipmentGridTitle')).toBeTruthy();
-    });
-
-    it('keeps the equipment grid visible with an empty state when no rentals exist', () => {
-      render(
-        <TakeoffGrid
-          items={MULTI_SYSTEM_ITEMS}
-          onChange={vi.fn()}
-          rates={DEFAULT_RATES as unknown as Rates}
-        />,
-      );
-
-      expect(document.querySelectorAll('table')).toHaveLength(2);
-      expect(screen.getByText('product.takeoffGrid.equipmentGridEmpty')).toBeTruthy();
-    });
-
-    it('keeps rental-only columns out of the takeoff grid (including parser col_-prefixed keys)', () => {
-      const equipmentItem = {
-        id: 'eq-1',
-        system: 'Equipment & Mobilization',
-        description: 'Mini-Excavator Rental',
-        quantity: 1,
-        unit: 'WK',
-        isEquipment: true,
-      } as TakeoffItem;
-      // Covers every rental-only column using the `col_<slug>` keys produced by the backend parser
-      // for sample_edge_cases_takeoff.csv (plus a bare key and a collision-suffixed key).
-      const rentalColumns = [
-        { key: 'col_associated_scope', label: 'associated_scope', type: 'text', source: 'imported' },
-        { key: 'col_equipment_ownership', label: 'equipment_ownership', type: 'text', source: 'imported' },
-        { key: 'col_equipment_operator_included', label: 'equipment_operator_included', type: 'boolean', source: 'imported' },
-        { key: 'col_equipment_damage_waiver_pct', label: 'equipment_damage_waiver_pct', type: 'number', source: 'imported' },
-        { key: 'col_equipment_minimum_rental_days', label: 'equipment_minimum_rental_days', type: 'number', source: 'imported' },
-        { key: 'col_equipment_standby_days', label: 'equipment_standby_days', type: 'number', source: 'imported' },
-        { key: 'col_equipment_standby_rate_pct', label: 'equipment_standby_rate_pct', type: 'number', source: 'imported' },
-        { key: 'col_equipment_production_rate_qty_day', label: 'equipment_production_rate_qty_day', type: 'number', source: 'imported' },
-        { key: 'col_equipment_contingency_days_2', label: 'equipment_contingency_days', type: 'number', source: 'imported' },
-        { key: 'equipment_ownership', label: 'Equipment Ownership', type: 'text', source: 'imported' },
-        { key: 'col_po_number', label: 'PO Number', type: 'text', source: 'imported' },
-      ] as ColumnDefinition[];
-
-      render(
-        <TakeoffGrid
-          items={[...MULTI_SYSTEM_ITEMS, equipmentItem]}
-          onChange={vi.fn()}
-          rates={DEFAULT_RATES as unknown as Rates}
-          columns={rentalColumns}
+          columns={GRID_COLUMNS}
           onColumnsChange={vi.fn()}
         />,
       );
 
-      const [takeoffTable, equipmentTable] = document.querySelectorAll('table');
-      const rentalLabels = [
-        'associated_scope',
-        'equipment_ownership',
-        'equipment_operator_included',
-        'equipment_damage_waiver_pct',
-        'equipment_minimum_rental_days',
-        'equipment_standby_days',
-        'equipment_standby_rate_pct',
-        'equipment_production_rate_qty_day',
-        'equipment_contingency_days',
-        'Equipment Ownership',
-      ];
-      for (const label of rentalLabels) {
-        expect(takeoffTable.textContent).not.toContain(label);
-        expect(equipmentTable.textContent).toContain(label);
-      }
-      // Non-rental passthrough columns still show up in the takeoff grid.
-      expect(takeoffTable.textContent).toContain('PO Number');
-      expect(equipmentTable.textContent).toContain('PO Number');
+      const tables = document.querySelectorAll('table');
+      expect(tables).toHaveLength(1);
+      const headers = Array.from(tables[0].querySelectorAll('thead th')).map((th) => th.textContent ?? '');
+      expect(headers.some((text) => text.includes('Description'))).toBe(true);
+      expect(headers.some((text) => text.includes('PO Number'))).toBe(true);
+      expect(headers.findIndex((text) => text.includes('Description'))).toBeLessThan(
+        headers.findIndex((text) => text.includes('PO Number')),
+      );
     });
 
-    it('moves an imported rental into the equipment grid even without the explicit flag', () => {
-      // The edge-case import never sets `isEquipment`; the system bucket + weekly unit identify it.
-      const importedRental = {
-        id: 'imp-1',
-        system: 'Equipment & Mobilization',
-        description: 'Mini-Excavator Rental',
-        sizeSpec: '3-5 Ton',
-        quantity: 1,
-        unit: 'WK',
-        materialCostPerUnit: 0,
-      } as TakeoffItem;
-
+    it('filters visible rows with the search box while preserving the full list on edit and addRow', () => {
+      const onChange = vi.fn();
       render(
         <TakeoffGrid
-          items={[...MULTI_SYSTEM_ITEMS, importedRental]}
-          onChange={vi.fn()}
+          items={GRID_ITEMS}
+          onChange={onChange}
           rates={DEFAULT_RATES as unknown as Rates}
+          columns={GRID_COLUMNS}
+          onColumnsChange={vi.fn()}
         />,
       );
 
-      const [takeoffTable, equipmentTable] = document.querySelectorAll('table');
-      expect(screen.getByDisplayValue('Mini-Excavator Rental').closest('table')).toBe(equipmentTable);
-      expect(takeoffTable.textContent).not.toContain('Mini-Excavator Rental');
+      fireEvent.change(screen.getByLabelText('product.takeoffGrid.searchLabel'), {
+        target: { value: 'Storm' },
+      });
+      expect(screen.getByLabelText('Description: RCP Storm Drain')).toBeTruthy();
+      expect(screen.queryByLabelText('Description: PVC Sewer Pipe')).toBeNull();
+
+      fireEvent.change(screen.getByLabelText('Description: RCP Storm Drain'), {
+        target: { value: 'Updated Storm Drain' },
+      });
+      const afterEdit = onChange.mock.calls[0][0] as TakeoffItem[];
+      expect(afterEdit).toHaveLength(4);
+      expect(afterEdit.find((i) => i.id === '2')?.customFields?.col_description).toBe('Updated Storm Drain');
+
+      fireEvent.click(screen.getByRole('button', { name: /product\.takeoffGrid\.addRow/ }));
+      const afterAdd = onChange.mock.calls[1][0] as TakeoffItem[];
+      expect(afterAdd).toHaveLength(5);
+      expect(afterAdd[4].customFields).toEqual({});
     });
 
-    it('keeps a priced fee filed under the equipment bucket in the takeoff grid', () => {
-      const mobilizationFee = {
-        id: 'fee-1',
-        system: 'Equipment & Mobilization',
-        description: 'Mobilization Fee',
-        quantity: 1,
-        unit: 'EA',
-        materialCostPerUnit: 5000,
-      } as TakeoffItem;
-
+    it('writes a dynamic cell edit without touching the legacy item fields', () => {
+      const onChange = vi.fn();
       render(
         <TakeoffGrid
-          items={[...MULTI_SYSTEM_ITEMS, mobilizationFee]}
-          onChange={vi.fn()}
+          items={GRID_ITEMS}
+          onChange={onChange}
           rates={DEFAULT_RATES as unknown as Rates}
+          columns={GRID_COLUMNS}
+          onColumnsChange={vi.fn()}
         />,
       );
 
-      const [takeoffTable, equipmentTable] = document.querySelectorAll('table');
-      expect(screen.getByDisplayValue('Mobilization Fee').closest('table')).toBe(takeoffTable);
-      expect(equipmentTable.textContent).not.toContain('Mobilization Fee');
+      fireEvent.change(screen.getByLabelText('PO Number: PVC Sewer Pipe'), {
+        target: { value: 'PO-77' },
+      });
+
+      const updated = onChange.mock.calls[0][0] as TakeoffItem[];
+      expect(updated[0].customFields?.col_po_number).toBe('PO-77');
+      expect(updated[0].system).toBe('Sanitary');
+      expect(updated[0].customFields?.col_description).toBe('PVC Sewer Pipe');
+    });
+
+    it('shows an empty-state hint when the grid has no columns yet', () => {
+      render(
+        <TakeoffGrid
+          items={[{ id: 'blank', description: '', customFields: {} }]}
+          onChange={vi.fn()}
+          rates={DEFAULT_RATES as unknown as Rates}
+          columns={[]}
+          onColumnsChange={vi.fn()}
+        />,
+      );
+
+      expect(screen.getByText('product.takeoffGrid.noColumns')).toBeTruthy();
     });
   });
+
 
   describe('Scope boundaries start empty', () => {
     function renderEdit(rates: Rates) {

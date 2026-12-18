@@ -207,26 +207,20 @@ export default function EditStep({
 
   const handleMappingConfirm = ({
     items: newItems,
-    detectedLaborMode,
     columns: newColumns,
     quoteMeta,
     quoteSections,
     scopeItems,
-    listedQuoteTotal,
-    pricedColumnBasis,
     ratesOverrides,
     projectMeta,
     settingsApplied,
     aiMappingData,
   }: {
     items?: TakeoffItem[];
-    detectedLaborMode?: string;
     columns?: ColumnDefinition[];
     quoteMeta?: QuoteMetadata;
     quoteSections?: QuoteSections;
     scopeItems?: ScopeItem[];
-    listedQuoteTotal?: number;
-    pricedColumnBasis?: 'unit' | 'line_total';
     ratesOverrides?: Partial<Rates>;
     projectMeta?: AiProjectMeta;
     settingsApplied?: string[];
@@ -244,7 +238,6 @@ export default function EditStep({
       const resolvedProjectMeta = projectMeta ?? aiMappingData?.projectMeta ?? importContext?.projectMeta;
       const resolvedSettingsApplied = settingsApplied ?? aiMappingData?.settingsApplied;
       const hasRateChanges = Boolean(
-        detectedLaborMode ||
         (scopeItems && scopeItems.length > 0) ||
         (resolvedRatesOverrides && Object.keys(resolvedRatesOverrides).length > 0),
       );
@@ -252,7 +245,6 @@ export default function EditStep({
         onRatesChange(
           mergeAiRatesOverrides(rates, {
             ratesOverrides: resolvedRatesOverrides,
-            detectedLaborMode,
             scopeItems,
           }),
         );
@@ -276,10 +268,6 @@ export default function EditStep({
               ? {
                   headers: aiMappingData.headers,
                   rawRows: aiMappingData.rawRows,
-                  mapping: aiMappingData.mapping,
-                  currentMapping: aiMappingData.mapping,
-                  matchConfidences: aiMappingData.matchConfidences,
-                  overallConfidence: aiMappingData.confidence,
                   headerRowIndex: aiMappingData.headerRowIndex,
                   ...(aiMappingData.rawMatrix ? { rawMatrix: aiMappingData.rawMatrix } : {}),
                   ...(aiMappingData.sampleMatrix ? { sampleMatrix: aiMappingData.sampleMatrix } : {}),
@@ -292,8 +280,6 @@ export default function EditStep({
             ...(resolvedQuoteMeta ? { quoteMeta: resolvedQuoteMeta } : {}),
             ...(resolvedQuoteSections ? { quoteSections: resolvedQuoteSections } : {}),
             ...(resolvedScopeItems ? { scopeItems: resolvedScopeItems } : {}),
-            ...(listedQuoteTotal !== undefined ? { listedQuoteTotal } : {}),
-            ...(pricedColumnBasis ? { pricedColumnBasis } : {}),
           },
         });
       }

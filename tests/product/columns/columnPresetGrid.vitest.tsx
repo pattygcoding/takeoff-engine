@@ -23,10 +23,8 @@ vi.mock('@/product/lib/columnPresets', async (importOriginal) => {
 
 import TakeoffGrid from '@/product/components/TakeoffGrid';
 import { DEFAULT_RATES } from '@/product/constants/calculations.constants';
-import { canonicalColumnDefinitions, mergeColumns } from '@/product/lib/takeoffColumns';
+import { mergeColumns } from '@/product/lib/takeoffColumns';
 import type { ColumnDefinition, ColumnPreset, Rates, TakeoffItem } from '@/types/models';
-
-const resolveLabel = (labelKey: string) => labelKey;
 
 const PO_COLUMN: ColumnDefinition = {
   key: 'col_po_number',
@@ -36,15 +34,23 @@ const PO_COLUMN: ColumnDefinition = {
   source: 'imported',
 };
 
+const DESCRIPTION_COLUMN: ColumnDefinition = {
+  key: 'col_description',
+  label: 'Description',
+  type: 'text',
+  field: null,
+  source: 'imported',
+};
+
 const columnsWithPoNumber = (): ColumnDefinition[] =>
-  mergeColumns([...canonicalColumnDefinitions(resolveLabel), PO_COLUMN], resolveLabel);
+  mergeColumns([DESCRIPTION_COLUMN, PO_COLUMN]);
 
 const PRESET: ColumnPreset = {
   id: 'preset-1',
   name: 'House layout',
   columns_json: [
     { key: 'col_vendor', label: 'Vendor', type: 'text', field: null, source: 'user' },
-    { key: 'quantity', label: 'Qty', type: 'number', field: 'quantity', source: 'canonical', width: 120 },
+    { key: 'quantity', label: 'Qty', type: 'number', field: 'quantity', source: 'imported', width: 120 },
   ],
 };
 
@@ -141,7 +147,7 @@ describe('TakeoffGrid column presets', () => {
     const payload = mocks.create.mock.calls[0][0] as { name: string; columns: ColumnDefinition[] };
     expect(payload.name).toBe('House layout');
     expect(payload.columns.some((column) => column.key === 'col_po_number')).toBe(true);
-    expect(payload.columns.some((column) => column.key === 'quantity')).toBe(true);
+    expect(payload.columns.some((column) => column.key === 'col_description')).toBe(true);
   });
 
   it('deletes a preset only on the second click', async () => {

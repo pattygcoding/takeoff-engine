@@ -1,15 +1,14 @@
 /**
  * CSV / Takeoff Client Adapter
- * Thin adapter calling server-side /api/takeoffs parser endpoints.
+ * Thin adapter calling the server-side AI parser endpoint plus the sample-file helpers.
  */
 import Papa from 'papaparse';
 import { getTranslation } from '@/core/lib/shared/i18n';
 import { takeoffsApi } from '@/product/lib/takeoffs';
 import {
-  canonicalColumnDefinitions,
-  customColumnsOf,
-  getCustomFieldValue,
-  inferTypeFromValues,
+  defaultColumnsForItems,
+  getColumnCellValue,
+  mergeColumns,
 } from '@/product/lib/takeoffColumns';
 import type { ColumnDefinition, TakeoffFileLike, TakeoffItem } from '@/types/models';
 import {
@@ -30,27 +29,12 @@ type ExcelUploadSource = TakeoffFileLike | string | null;
 export type { TakeoffFileLike } from '@/types/models';
 
 export { CSV_COLUMNS, EXCEL_EXTENSIONS, PRESETS_STORAGE_KEY, MAX_FILE_SIZE_BYTES };
-export { TARGET_FIELDS, MAX_FILE_SIZE_LABEL } from '@/product/constants/csv.constants';
+export { MAX_FILE_SIZE_LABEL } from '@/product/constants/csv.constants';
 
 let idCounter = 0;
 export function nextId() {
   idCounter += 1;
   return `item-${Date.now()}-${idCounter}`;
-}
-
-export function getTargetFields(customT: TranslateFn | null = null) {
-  const t = customT || getTranslation;
-  return [
-    { key: 'system', label: t('product.csvParser.targetFields.systemLabel'), required: true, description: t('product.csvParser.targetFields.systemDesc') },
-    { key: 'item_description', label: t('product.csvParser.targetFields.itemDescriptionLabel'), required: true, description: t('product.csvParser.targetFields.itemDescriptionDesc') },
-    { key: 'size_spec', label: t('product.csvParser.targetFields.sizeSpecLabel'), required: false, description: t('product.csvParser.targetFields.sizeSpecDesc') },
-    { key: 'quantity', label: t('product.csvParser.targetFields.quantityLabel'), required: true, description: t('product.csvParser.targetFields.quantityDesc') },
-    { key: 'unit', label: t('product.csvParser.targetFields.unitLabel'), required: true, description: t('product.csvParser.targetFields.unitDesc') },
-    { key: 'avg_depth_ft', label: t('product.csvParser.targetFields.avgDepthFtLabel'), required: false, description: t('product.csvParser.targetFields.avgDepthFtDesc') },
-    { key: 'material_cost_per_unit', label: t('product.csvParser.targetFields.materialCostPerUnitLabel'), required: false, description: t('product.csvParser.targetFields.materialCostPerUnitDesc') },
-    { key: 'labor_hours_per_unit', label: t('product.csvParser.targetFields.laborHoursPerUnitLabel'), required: false, description: t('product.csvParser.targetFields.laborHoursPerUnitDesc') },
-    { key: 'labor_unit_cost', label: t('product.csvParser.targetFields.laborUnitCostLabel'), required: false, description: t('product.csvParser.targetFields.laborUnitCostDesc') },
-  ];
 }
 
 export function isExcelFile(file: TakeoffFileLike | null | undefined): boolean {
@@ -112,7 +96,7 @@ async function readCsvContent(file: TakeoffFileLike | string | null): Promise<st
  * AI spreadsheet parser entrypoint — the only way a spreadsheet enters the app.
  *
  * Sends the file bytes to the server, which reads the sheet mechanically and asks the model for the
- * complete parse result (items, columns, quote facts, settings).
+ * complete parse result (dynamic columns, line rows, calculation plan, quote facts, settings).
  *
  * From Step 2 there is usually no `File` any more, so the caller can pass the `matrix` it already
  * holds (`mappingData.rawMatrix`) instead — the server validates it exactly the same way.
@@ -149,26 +133,18 @@ export async function requestAiMapping(
   });
 }
 
-/**
- * Current AI mapping allowance for the signed-in user (per seat, UTC calendar month).
- */
+/** Current AI parsing allowance for the signed-in user (per seat, UTC calendar month). */
 export async function getAiAssistUsage() {
   return takeoffsApi.getAiAssistUsage();
 }
 
-export function getSampleCsvRows(customT: TranslateFn | null = null) {
-  const t = customT || getTranslation;
+/** Sample takeoff rows for the downloadable CSV/Excel template (headers in {@link CSV_COLUMNS}). */
+export function getSampleCsvRows(_customT: TranslateFn | null = null) {
   return [
-    { system: t('product.csvParser.sampleRows.sanitary'), item_description: t('product.csvParser.sampleRows.pipe'), size_spec: '6" PVC SDR-35', quantity: 275, unit: 'LF', avg_depth_ft: 4, material_cost_per_unit: 18.50, labor_hours_per_unit: 0.15, associated_scope: 'Sanitary', equipment_ownership: 'rented', equipment_operator_included: 'No', equipment_damage_waiver_pct: 10, equipment_minimum_rental_days: 7, equipment_standby_days: 0, equipment_standby_rate_pct: 50, equipment_production_rate_qty_day: 150, equipment_contingency_days: 1 },
-    { system: t('product.csvParser.sampleRows.sanitary'), item_description: t('product.csvParser.sampleRows.pipe'), size_spec: '8" PVC SDR-35', quantity: 140, unit: 'LF', avg_depth_ft: 6, material_cost_per_unit: 24.00, labor_hours_per_unit: 0.22, associated_scope: 'Sanitary', equipment_ownership: 'rented', equipment_operator_included: 'No', equipment_damage_waiver_pct: 10, equipment_minimum_rental_days: 7, equipment_standby_days: 0, equipment_standby_rate_pct: 50, equipment_production_rate_qty_day: 150, equipment_contingency_days: 1 },
-    { system: t('product.csvParser.sampleRows.sanitary'), item_description: t('product.csvParser.sampleRows.elbow'), size_spec: '6" PVC', quantity: 6, unit: 'EA', avg_depth_ft: '', material_cost_per_unit: 45.00, labor_hours_per_unit: 0.75, associated_scope: 'Sanitary', equipment_ownership: 'rented', equipment_operator_included: 'No', equipment_damage_waiver_pct: 10, equipment_minimum_rental_days: 7, equipment_standby_days: 0, equipment_standby_rate_pct: 50, equipment_production_rate_qty_day: 150, equipment_contingency_days: 1 },
-    { system: t('product.csvParser.sampleRows.sanitary'), item_description: t('product.csvParser.sampleRows.cleanout'), size_spec: '6" PVC', quantity: 4, unit: 'EA', avg_depth_ft: '', material_cost_per_unit: 120.00, labor_hours_per_unit: 1.20, associated_scope: 'Sanitary', equipment_ownership: 'rented', equipment_operator_included: 'No', equipment_damage_waiver_pct: 10, equipment_minimum_rental_days: 7, equipment_standby_days: 0, equipment_standby_rate_pct: 50, equipment_production_rate_qty_day: 150, equipment_contingency_days: 1 },
-    { system: t('product.csvParser.sampleRows.sanitary'), item_description: t('product.csvParser.sampleRows.manhole'), size_spec: '48" Precast', quantity: 3, unit: 'EA', avg_depth_ft: '', material_cost_per_unit: 1850.00, labor_hours_per_unit: 6.50, associated_scope: 'Sanitary', equipment_ownership: 'rented', equipment_operator_included: 'No', equipment_damage_waiver_pct: 10, equipment_minimum_rental_days: 7, equipment_standby_days: 0, equipment_standby_rate_pct: 50, equipment_production_rate_qty_day: 150, equipment_contingency_days: 1 },
-    { system: t('product.csvParser.sampleRows.storm'), item_description: t('product.csvParser.sampleRows.pipe'), size_spec: '12" HDPE', quantity: 320, unit: 'LF', avg_depth_ft: 3, material_cost_per_unit: 28.00, labor_hours_per_unit: 0.18, associated_scope: 'Storm', equipment_ownership: 'rented', equipment_operator_included: 'No', equipment_damage_waiver_pct: 10, equipment_minimum_rental_days: 7, equipment_standby_days: 0, equipment_standby_rate_pct: 50, equipment_production_rate_qty_day: 180, equipment_contingency_days: 1 },
-    { system: t('product.csvParser.sampleRows.storm'), item_description: t('product.csvParser.sampleRows.pipe'), size_spec: '18" RCP', quantity: 95, unit: 'LF', avg_depth_ft: 5, material_cost_per_unit: 52.00, labor_hours_per_unit: 0.35, associated_scope: 'Storm', equipment_ownership: 'rented', equipment_operator_included: 'No', equipment_damage_waiver_pct: 10, equipment_minimum_rental_days: 7, equipment_standby_days: 0, equipment_standby_rate_pct: 50, equipment_production_rate_qty_day: 180, equipment_contingency_days: 1 },
-    { system: t('product.csvParser.sampleRows.storm'), item_description: t('product.csvParser.sampleRows.catchBasin'), size_spec: '24" x 24"', quantity: 5, unit: 'EA', avg_depth_ft: '', material_cost_per_unit: 850.00, labor_hours_per_unit: 3.00, associated_scope: 'Storm', equipment_ownership: 'rented', equipment_operator_included: 'No', equipment_damage_waiver_pct: 10, equipment_minimum_rental_days: 7, equipment_standby_days: 0, equipment_standby_rate_pct: 50, equipment_production_rate_qty_day: 180, equipment_contingency_days: 1 },
-    { system: t('product.csvParser.sampleRows.storm'), item_description: t('product.csvParser.sampleRows.flaredEndSection'), size_spec: '18" RCP', quantity: 2, unit: 'EA', avg_depth_ft: '', material_cost_per_unit: 420.00, labor_hours_per_unit: 1.50, associated_scope: 'Storm', equipment_ownership: 'rented', equipment_operator_included: 'No', equipment_damage_waiver_pct: 10, equipment_minimum_rental_days: 7, equipment_standby_days: 0, equipment_standby_rate_pct: 50, equipment_production_rate_qty_day: 180, equipment_contingency_days: 1 },
-    { system: t('product.csvParser.sampleRows.domesticWater'), item_description: t('product.csvParser.sampleRows.pipe'), size_spec: '6" C900', quantity: 410, unit: 'LF', avg_depth_ft: 3.5, material_cost_per_unit: 32.00, labor_hours_per_unit: 0.20, associated_scope: 'Domestic Water', equipment_ownership: 'rented', equipment_operator_included: 'No', equipment_damage_waiver_pct: 10, equipment_minimum_rental_days: 7, equipment_standby_days: 0, equipment_standby_rate_pct: 50, equipment_production_rate_qty_day: 180, equipment_contingency_days: 1 },
+    { Trade: 'Sanitary', Item: '1', Description: '6" PVC SDR-35 pipe', Quantity: 275, Unit: 'LF', 'Unit Price': 18.5, Amount: 5087.5 },
+    { Trade: 'Sanitary', Item: '2', Description: '6" PVC elbows', Quantity: 6, Unit: 'EA', 'Unit Price': 45, Amount: 270 },
+    { Trade: 'Storm', Item: '3', Description: '12" HDPE storm pipe', Quantity: 320, Unit: 'LF', 'Unit Price': 28, Amount: 8960 },
+    { Trade: 'Domestic Water', Item: '4', Description: '6" C900 water main', Quantity: 410, Unit: 'LF', 'Unit Price': 32, Amount: 13120 },
   ];
 }
 
@@ -210,86 +186,48 @@ export function triggerDownload(content: BlobPart, filename: string, mimeType: s
   URL.revokeObjectURL(url);
 }
 
-export function createBlankItem(customT: TranslateFn | null = null) {
-  const t = customT || getTranslation;
+/** A blank row for manually built takeoffs (the grid's columns are added by the user). */
+export function createBlankItem(): TakeoffItem {
   return {
     id: nextId(),
-    system: t('product.csvParser.sampleRows.sanitary') || 'Sanitary',
     description: '',
-    sizeSpec: '',
-    quantity: 0,
-    unit: 'LF',
-    avgDepthFt: 0,
-    materialCostPerUnit: 0,
-    laborHoursPerUnit: 0,
+    lineAmount: 0,
+    customFields: {},
   };
 }
 
 /**
- * Builds ColumnMappingModal data directly from existing takeoff items in state.
+ * Builds review-modal data directly from the takeoff items in state.
  *
- * Passthrough columns are reconstructed from the items' `customFields` (or taken from an explicit
- * `columns` schema) so re-opening the modal never drops imported extra data.
+ * The schema comes from the explicit `columns` when the caller has one, otherwise from the items'
+ * dynamic values (legacy fields included), so re-opening the modal never drops imported data.
  */
 export function buildMappingModalDataFromItems(
   items: TakeoffItem[] = [],
   customT: TranslateFn | null = null,
   columns: ColumnDefinition[] | null = null,
 ) {
-  const t = customT || getTranslation;
-  const targetFields = getTargetFields(t);
-  const headers = targetFields.map((f) => f.label);
+  void customT;
+  const schema =
+    Array.isArray(columns) && columns.length > 0 ? mergeColumns(columns) : defaultColumnsForItems(items);
+  const headers = schema.map((column) => column.label);
 
-  const keyToHeader: Record<string, string> = {};
-  const currentMapping: Record<string, string> = {};
-  const matchConfidences: Record<string, number> = {};
-
-  targetFields.forEach((f) => {
-    keyToHeader[f.key] = f.label;
-    currentMapping[f.key] = f.label;
-    matchConfidences[f.key] = 1.0;
-  });
-
-  const customColumns = resolveCustomColumnsForModal(items, columns);
-  const headerForCustomKey: Record<string, string> = {};
-  customColumns.forEach((column) => {
-    const header = column.label;
-    headerForCustomKey[column.key] = header;
-    headers.push(header);
-  });
-
-  const rawRows = (items || []).map((it) => {
+  const rawRows = (items || []).map((item) => {
     const row: Record<string, string> = {};
-    row[keyToHeader['system']] = it.system || '';
-    row[keyToHeader['item_description']] = it.description || '';
-    row[keyToHeader['size_spec']] = it.sizeSpec || '';
-    row[keyToHeader['quantity']] = it.quantity !== undefined && it.quantity !== null ? String(it.quantity) : '';
-    row[keyToHeader['unit']] = it.unit || 'LF';
-    row[keyToHeader['avg_depth_ft']] = it.avgDepthFt !== undefined && it.avgDepthFt !== null ? String(it.avgDepthFt) : '';
-    row[keyToHeader['material_cost_per_unit']] = it.materialCostPerUnit !== undefined && it.materialCostPerUnit !== null ? String(it.materialCostPerUnit) : '';
-    row[keyToHeader['labor_hours_per_unit']] = it.laborHoursPerUnit !== undefined && it.laborHoursPerUnit !== null ? String(it.laborHoursPerUnit) : '';
-    row[keyToHeader['labor_unit_cost']] = it.laborUnitCost !== undefined && it.laborUnitCost !== null ? String(it.laborUnitCost) : '';
-    customColumns.forEach((column) => {
-      const value = getCustomFieldValue(it, column.key);
-      row[headerForCustomKey[column.key]] = value === null ? '' : String(value);
+    schema.forEach((column, index) => {
+      const value = getColumnCellValue(item, column);
+      row[headers[index]] = value === null || value === undefined ? '' : String(value);
     });
     return row;
   });
 
-  const sampleMatrix = [
-    headers,
-    ...rawRows.map((r) => headers.map((h) => r[h])),
-  ];
+  const sampleMatrix = [headers, ...rawRows.map((r) => headers.map((h) => r[h]))];
 
   return {
     requiresMappingModal: true,
     headers,
     rawRows,
-    columns: [...canonicalColumnDefinitions((key, fallback) => t(key) || fallback), ...customColumns],
-    mapping: currentMapping,
-    currentMapping,
-    matchConfidences,
-    overallConfidence: 1.0,
+    columns: schema,
     sampleMatrix,
     headerRowIndex: 0,
     sheetNames: [],
@@ -297,38 +235,4 @@ export function buildMappingModalDataFromItems(
     subTables: [],
     activeTableId: null,
   };
-}
-
-/** Prettifies a generated `col_*` key into a readable header label. */
-function prettifyColumnKey(key: string): string {
-  const stripped = key.replace(/^col_/, '').replace(/_\d+$/, '').replace(/[_-]+/g, ' ').trim();
-  if (!stripped) return key;
-  return stripped.replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
-}
-
-/**
- * The passthrough columns to carry into the mapping modal: an explicit schema when the caller has
- * one, otherwise the keys actually present in the items' `customFields`.
- */
-function resolveCustomColumnsForModal(
-  items: TakeoffItem[],
-  columns: ColumnDefinition[] | null,
-): ColumnDefinition[] {
-  if (Array.isArray(columns) && columns.length > 0) {
-    return customColumnsOf(columns);
-  }
-
-  const keys = new Set<string>();
-  for (const item of items || []) {
-    for (const key of Object.keys(item.customFields ?? {})) keys.add(key);
-  }
-
-  return [...keys].map((key) => ({
-    key,
-    label: prettifyColumnKey(key),
-    type: inferTypeFromValues((items || []).map((item) => getCustomFieldValue(item, key))),
-    field: null,
-    source: 'user' as const,
-    includeInDocuments: false,
-  }));
 }

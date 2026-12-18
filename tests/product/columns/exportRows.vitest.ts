@@ -8,7 +8,7 @@ import type { ColumnDefinition, Estimate } from '@/types/models';
  */
 describe('buildTakeoffExportRows', () => {
   const columns: ColumnDefinition[] = [
-    { key: 'quantity', label: 'Quantity', type: 'number', field: 'quantity', source: 'canonical' },
+    { key: 'quantity', label: 'Quantity', type: 'number', field: 'quantity', source: 'imported' },
     { key: 'col_po_number', label: 'PO Number', type: 'text', field: null, source: 'imported' },
     { key: 'col_area', label: 'Total Area', type: 'number', field: null, source: 'imported' },
   ];
@@ -34,18 +34,20 @@ describe('buildTakeoffExportRows', () => {
     },
   ];
 
-  it('keeps the canonical columns and appends the passthrough ones in schema order', () => {
+  it('exports the dynamic columns in schema order after the row label', () => {
     const [row] = buildTakeoffExportRows(bySystem, false, columns);
 
     expect(row.System).toBe('Sanitary');
-    expect(row.Quantity).toBe(10);
+    expect(row.Description).toBe('Pipe');
+    expect(row.Quantity).toBe('10');
     expect(row['PO Number']).toBe('PO-1');
     expect(row['Total Area']).toBe('12');
 
     const keys = Object.keys(row);
-    expect(keys.indexOf('PO Number')).toBeGreaterThan(keys.indexOf('Unit'));
-    expect(keys.indexOf('PO Number')).toBeLessThan(keys.indexOf('Total Area'));
-    expect(keys.indexOf('Total Area')).toBeLessThan(keys.indexOf('Material Cost'));
+    expect(keys.indexOf('Quantity')).toBeGreaterThan(keys.indexOf('Description'));
+    expect(keys.indexOf('PO Number')).toBeGreaterThan(keys.indexOf('Quantity'));
+    expect(keys.indexOf('Total Area')).toBeGreaterThan(keys.indexOf('PO Number'));
+    expect(keys.indexOf('Material Cost')).toBeGreaterThan(keys.indexOf('Total Area'));
   });
 
   it('includes the internal cost breakdown in the internal mode', () => {
@@ -63,7 +65,7 @@ describe('buildTakeoffExportRows', () => {
 
     expect(row['Line Total']).toBe('100.00');
     expect(row['Material Cost']).toBeUndefined();
-    // Passthrough data is still exported for the client-facing summary.
+    // Dynamic sheet data is still exported for the client-facing summary.
     expect(row['PO Number']).toBe('PO-1');
   });
 
@@ -73,7 +75,7 @@ describe('buildTakeoffExportRows', () => {
     expect(row['PO Number']).toBeUndefined();
     expect(row['Total Area']).toBeUndefined();
     expect(Object.keys(row)).toEqual([
-      'System', 'Description', 'Size/Spec', 'Quantity', 'Unit',
+      'System', 'Description',
       'Material Cost', 'Labor Hours', 'Labor Cost', 'Direct Cost',
     ]);
   });

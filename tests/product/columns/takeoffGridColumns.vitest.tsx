@@ -8,31 +8,33 @@ vi.mock('@/core/components/context/I18nContext', () => ({
 
 import TakeoffGrid from '@/product/components/TakeoffGrid';
 import { DEFAULT_RATES } from '@/product/constants/calculations.constants';
-import { canonicalColumnDefinitions, mergeColumns } from '@/product/lib/takeoffColumns';
+import { mergeColumns } from '@/product/lib/takeoffColumns';
 import type { ColumnDefinition, Rates, TakeoffItem } from '@/types/models';
 
-const resolveLabel = (labelKey: string) => labelKey;
-
 /** The accessible name of a column's options button, which is scoped to the column's own label. */
-const columnMenu = (label: string) => `product.takeoffGrid.columns.menuTitle: ${label}`;
-/** Canonical labels are the dictionary keys in this harness, so they are referenced by key. */
-const CANONICAL_LABELS = {
-  quantity: 'product.takeoffGrid.quantity',
-  sizeSpec: 'product.takeoffGrid.sizeSpec',
+const columnMenu = (label: string) => `${label}: product.takeoffGrid.columns.options`;
+
+const DESCRIPTION_COLUMN: ColumnDefinition = {
+  key: 'col_description',
+  label: 'Description',
+  type: 'text',
+  field: null,
+  source: 'imported',
 };
 
-/** The imported passthrough column every grid test works with. */
-const PO_COLUMN: ColumnDefinition = { key: 'col_po_number', label: 'PO Number', type: 'text', field: null, source: 'imported' };
+/** The imported column every grid test works with. */
+const PO_COLUMN: ColumnDefinition = {
+  key: 'col_po_number',
+  label: 'PO Number',
+  type: 'text',
+  field: null,
+  source: 'imported',
+};
 
-/**
- * A schema with the canonical columns plus one imported passthrough column, in the order a saved
- * project stores it: the engine-bound columns first, then the imported extras.
- */
-const columnsWithPoNumber = (): ColumnDefinition[] =>
-  mergeColumns([...canonicalColumnDefinitions(resolveLabel), PO_COLUMN], resolveLabel);
+const columnsWithPoNumber = (): ColumnDefinition[] => mergeColumns([DESCRIPTION_COLUMN, PO_COLUMN]);
 
 const ITEMS: TakeoffItem[] = [
-  { id: 'row-1', system: 'Sanitary', description: 'Pipe', sizeSpec: '6" PVC', quantity: 10, unit: 'LF', customFields: { col_po_number: 'PO-1' } },
+  { id: 'row-1', system: 'Sanitary', description: 'Pipe', quantity: 10, customFields: { col_description: 'Pipe', col_po_number: 'PO-1' } },
 ];
 
 describe('TakeoffGrid dynamic columns', () => {
@@ -57,22 +59,21 @@ describe('TakeoffGrid dynamic columns', () => {
     return { onChange, onColumnsChange };
   };
 
-  it('renders a passthrough column header and its stored value', () => {
+  it('renders a dynamic column header and its stored value', () => {
     renderGrid();
-    // The equipment grid repeats the same column labels, so scope the assertion to the takeoff grid.
     const takeoffTable = document.querySelectorAll('table')[0];
     expect(within(takeoffTable as HTMLElement).getByText('PO Number')).toBeTruthy();
-    expect((screen.getByLabelText('PO Number') as HTMLInputElement).value).toBe('PO-1');
+    expect((screen.getByLabelText('PO Number: Pipe') as HTMLInputElement).value).toBe('PO-1');
   });
 
-  it('writes an edited passthrough cell into the row customFields', () => {
+  it('writes an edited cell into the row customFields', () => {
     const { onChange } = renderGrid();
-    fireEvent.change(screen.getByLabelText('PO Number'), { target: { value: 'PO-99' } });
+    fireEvent.change(screen.getByLabelText('PO Number: Pipe'), { target: { value: 'PO-99' } });
 
     expect(onChange).toHaveBeenCalledTimes(1);
     const updated = onChange.mock.calls[0][0] as TakeoffItem[];
-    expect(updated[0].customFields).toEqual({ col_po_number: 'PO-99' });
-    // Canonical fields are untouched by a passthrough edit.
+    expect(updated[0].customFields).toEqual({ col_description: 'Pipe', col_po_number: 'PO-99' });
+    // Legacy item fields are untouched by a dynamic edit.
     expect(updated[0].quantity).toBe(10);
   });
 
@@ -92,13 +93,13 @@ describe('TakeoffGrid dynamic columns', () => {
     expect(added[0].key).toBe('col_vendor_ref');
   });
 
-  it('renames a passthrough column from its header menu', () => {
+  it('renames a column from its header menu', () => {
     const { onColumnsChange } = renderGrid();
 
     fireEvent.click(screen.getByLabelText(columnMenu('PO Number')));
-    fireEvent.click(screen.getByRole('button', { name: 'product.takeoffGrid.columns.rename' }));
+    fireEvent.click(screen.getByRole('button', { name: 'product.takeoffGrid.columns.renameTitle' }));
 
-    const input = screen.getByLabelText('product.takeoffGrid.columns.renameTitle', { selector: 'input' }) as HTMLInputElement;
+    const input = screen.getByLabelText('product.takeoffGrid.columns.renameTitle') as HTMLInputElement;
     fireEvent.change(input, { target: { value: 'Purchase Order' } });
     fireEvent.click(screen.getByRole('button', { name: 'product.takeoffGrid.columns.renameConfirm' }));
 
@@ -107,7 +108,17 @@ describe('TakeoffGrid dynamic columns', () => {
     expect(renamed?.label).toBe('Purchase Order');
   });
 
-  it('deletes a passthrough column only after an explicit confirmation', () => {
+  it('switches a column value kind from its header menu', () => {
+    const { onColumnsChange } = renderGrid();
+
+    fireEvent.click(screen.getByLabelText(columnMenu('PO Number')));
+    fireEvent.click(screen.getByRole('button', { name: 'currency' }));
+
+    const next = onColumnsChange.mock.calls[0][0] as ColumnDefinition[];
+    expect(next.find((column) => column.key === 'col_po_number')?.type).toBe('currency');
+  });
+
+  it('deletes a column only after an explicit confirmation and strips its values', () => {
     const { onChange, onColumnsChange } = renderGrid();
 
     fireEvent.click(screen.getByLabelText(columnMenu('PO Number')));
@@ -121,7 +132,7 @@ describe('TakeoffGrid dynamic columns', () => {
     expect(nextColumns.some((column) => column.key === 'col_po_number')).toBe(false);
     // The column's stored values are stripped from every row at the same time.
     const nextItems = onChange.mock.calls[0][0] as TakeoffItem[];
-    expect(nextItems[0].customFields).toEqual({});
+    expect(nextItems[0].customFields).toEqual({ col_description: 'Pipe' });
   });
 
   it('hides column authoring when the grid is read-only', () => {
@@ -162,25 +173,17 @@ describe('TakeoffGrid dynamic columns', () => {
     expect(menu.style.maxHeight).not.toBe('');
   });
 
-  it('closes the column menu on Escape', () => {
+  it('closes the column menu on Escape and when the grid scrolls under it', () => {
     renderGrid();
 
     fireEvent.click(screen.getByLabelText(columnMenu('PO Number')));
     expect(document.querySelector('div[data-column-menu]')).toBeTruthy();
-
     fireEvent.keyDown(document, { key: 'Escape' });
-
     expect(document.querySelector('div[data-column-menu]')).toBeNull();
-  });
-
-  it('closes the column menu when the grid scrolls under it', () => {
-    renderGrid();
 
     fireEvent.click(screen.getByLabelText(columnMenu('PO Number')));
     expect(document.querySelector('div[data-column-menu]')).toBeTruthy();
-
     fireEvent.scroll(window);
-
     expect(document.querySelector('div[data-column-menu]')).toBeNull();
   });
 
@@ -188,89 +191,39 @@ describe('TakeoffGrid dynamic columns', () => {
     const { onColumnsChange } = renderGrid();
 
     fireEvent.click(screen.getByLabelText(columnMenu('PO Number')));
-    fireEvent.click(screen.getByLabelText('product.takeoffGrid.columns.moveLeft: PO Number'));
+    fireEvent.click(screen.getByLabelText('product.takeoffGrid.columns.moveLeft'));
 
     const next = onColumnsChange.mock.calls[0][0] as ColumnDefinition[];
-    const keys = next.map((column) => column.key);
-    // The passthrough column started last; it now sits before the labor column.
-    expect(keys.slice(-3)).toEqual(['material_cost_per_unit', 'col_po_number', 'labor']);
+    expect(next.map((column) => column.key)).toEqual(['col_po_number', 'col_description']);
   });
 
-  it('moves a canonical column one step right, in schema order', () => {
-    const { onColumnsChange } = renderGrid();
-
-    fireEvent.click(screen.getByLabelText(columnMenu(CANONICAL_LABELS.quantity)));
-    fireEvent.click(screen.getByLabelText(`product.takeoffGrid.columns.moveRight: ${CANONICAL_LABELS.quantity}`));
-
-    const keys = (onColumnsChange.mock.calls[0][0] as ColumnDefinition[]).map((column) => column.key);
-    expect(keys.slice(3, 6)).toEqual(['unit', 'quantity', 'avg_depth_ft']);
-  });
-
-  it('sizes a column from the width presets', () => {
+  it('sizes a column from the width presets and hands it back to content sizing', () => {
     const { onColumnsChange } = renderGrid();
 
     fireEvent.click(screen.getByLabelText(columnMenu('PO Number')));
-    fireEvent.click(screen.getByLabelText('product.takeoffGrid.columns.widthLarge'));
+    fireEvent.click(screen.getByRole('button', { name: 'product.takeoffGrid.columns.widthLarge' }));
 
     const next = onColumnsChange.mock.calls[0][0] as ColumnDefinition[];
     expect(next.find((column) => column.key === 'col_po_number')?.width).toBe(320);
     // The menu stays open so the sizes can be compared.
-    expect(screen.getByLabelText('product.takeoffGrid.columns.widthSmall')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'product.takeoffGrid.columns.widthSmall' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'product.takeoffGrid.columns.widthAuto' }));
+    const cleared = onColumnsChange.mock.calls[1][0] as ColumnDefinition[];
+    expect(cleared.find((column) => column.key === 'col_po_number')?.width).toBeNull();
   });
 
-  it('hands the width back to content sizing with the auto preset', () => {
+  it('brings a hidden column back from the grid toolbar', () => {
     const { onColumnsChange } = renderGrid({
-      columns: mergeColumns(
-        [{ key: 'col_po_number', label: 'PO Number', type: 'text', field: null, source: 'imported', width: 320 }],
-        resolveLabel,
-      ),
+      columns: mergeColumns([
+        DESCRIPTION_COLUMN,
+        { ...PO_COLUMN, hidden: true },
+      ]),
     });
 
-    fireEvent.click(screen.getByLabelText(columnMenu('PO Number')));
-    fireEvent.click(screen.getByLabelText('product.takeoffGrid.columns.widthAuto'));
+    fireEvent.click(screen.getByLabelText('product.takeoffGrid.columns.showColumn: PO Number'));
 
     const next = onColumnsChange.mock.calls[0][0] as ColumnDefinition[];
-    expect(next.find((column) => column.key === 'col_po_number')?.width).toBeNull();
-  });
-
-  it('refuses to delete a column the calculation engine reads', () => {
-    const { onColumnsChange } = renderGrid();
-
-    fireEvent.click(screen.getByLabelText(columnMenu(CANONICAL_LABELS.quantity)));
-
-    // No delete affordance at all, only the reason the column is locked.
-    expect(screen.queryByRole('button', { name: 'product.takeoffGrid.columns.delete' })).toBeNull();
-    expect(screen.getByText('product.takeoffGrid.columns.deleteMandatoryHint')).toBeTruthy();
-    expect(onColumnsChange).not.toHaveBeenCalled();
-  });
-
-  it('hides an optional canonical column instead of dropping it', () => {
-    const { onChange, onColumnsChange } = renderGrid();
-
-    fireEvent.click(screen.getByLabelText(columnMenu(CANONICAL_LABELS.sizeSpec)));
-    fireEvent.click(screen.getByRole('button', { name: 'product.takeoffGrid.columns.delete' }));
-    fireEvent.click(screen.getByRole('button', { name: 'product.takeoffGrid.columns.deleteConfirm' }));
-
-    const next = onColumnsChange.mock.calls[0][0] as ColumnDefinition[];
-    // The column stays in the schema (so it survives a reload) but leaves the view.
-    expect(next.find((column) => column.key === 'size_spec')?.hidden).toBe(true);
-    // Hiding is a view change, so no row data is stripped.
-    expect(onChange).not.toHaveBeenCalled();
-  });
-
-  it('brings a hidden column back from the grid footer', () => {
-    const { onColumnsChange } = renderGrid({
-      columns: mergeColumns(
-        [{ key: 'size_spec', label: 'Size', type: 'text', field: 'sizeSpec', source: 'canonical', hidden: true }],
-        resolveLabel,
-      ),
-    });
-
-    fireEvent.click(
-      screen.getByLabelText(`product.takeoffGrid.columns.showColumn: ${CANONICAL_LABELS.sizeSpec}`),
-    );
-
-    const next = onColumnsChange.mock.calls[0][0] as ColumnDefinition[];
-    expect(next.find((column) => column.key === 'size_spec')?.hidden).toBe(false);
+    expect(next.find((column) => column.key === 'col_po_number')?.hidden).toBe(false);
   });
 });

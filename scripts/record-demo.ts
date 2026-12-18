@@ -303,10 +303,10 @@ async function recordDemo(): Promise<{ videoPath: string; marks: Record<string, 
     mark('file-selected');
 
     // The AI runs on opening the mapping review. Never fall back to the regular parser.
-    await page.getByRole('heading', { name: 'Match Spreadsheet Columns', exact: true }).waitFor({ timeout: 30000 });
+    await page.getByRole('heading', { name: 'Review AI Parsed Takeoff', exact: true }).waitFor({ timeout: 30000 });
     const aiResult = await waitForAny(page, [
       { label: 'ready', locator: page.getByText('AI configuration ready', { exact: true }) },
-      { label: 'failed', locator: page.getByText('The AI could not map this sheet', { exact: true }) },
+      { label: 'failed', locator: page.getByText('The AI could not parse this sheet', { exact: true }) },
     ], 120000);
     if (aiResult !== 'ready') throw new Error('The AI mapping service could not configure the demo takeoff.');
     mark('ai-ready');

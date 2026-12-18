@@ -9,7 +9,6 @@
 import { getTranslation } from '@/core/lib/shared/i18n';
 import { ApiError } from '@/types/api';
 import {
-  customColumnsOf,
   mergeColumns,
   normalizeCustomColumn,
 } from '@/product/lib/takeoffColumns';
@@ -33,28 +32,25 @@ export function presetColumns(preset: ColumnPreset | null | undefined): ColumnDe
 /**
  * Applies a saved preset to the current schema.
  *
- * The preset owns the column order and each column's view state (width, visibility) plus the
- * passthrough columns it defines. Passthrough columns the project already has are appended after the
- * preset's own columns, so importing a new sheet and then loading a preset never orphans the values
- * already typed into those columns. Canonical columns are always rebuilt locally, so their labels
- * follow the active language and their types stay engine-bound.
+ * The preset owns the column order and each column's view state (width, visibility) plus the columns
+ * it defines. Columns the project already has that the preset does not mention are appended after
+ * the preset's own columns, so importing a new sheet and then loading a preset never orphans the
+ * values already typed into those columns.
  */
 export function applyColumnPreset(
   currentColumns: ColumnDefinition[],
   preset: ColumnDefinition[],
-  resolveLabel: ColumnLabelResolver,
+  _resolveLabel?: ColumnLabelResolver,
 ): ColumnDefinition[] {
-  const presetPassthroughKeys = new Set(
-    customColumnsOf(preset)
+  const presetKeys = new Set(
+    preset
       .map((column) => normalizeCustomColumn(column)?.key)
       .filter((key): key is string => Boolean(key)),
   );
 
-  const extraCurrentColumns = customColumnsOf(currentColumns).filter(
-    (column) => !presetPassthroughKeys.has(column.key),
-  );
+  const extraCurrentColumns = currentColumns.filter((column) => !presetKeys.has(column.key));
 
-  return mergeColumns([...preset, ...extraCurrentColumns], resolveLabel);
+  return mergeColumns([...preset, ...extraCurrentColumns]);
 }
 
 export const columnPresetsApi = {

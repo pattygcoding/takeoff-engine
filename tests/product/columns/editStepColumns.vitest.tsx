@@ -46,13 +46,8 @@ describe('EditStep column schema wiring', () => {
     vi.unstubAllGlobals();
   });
 
-  const resolveLabel = (labelKey: string) => labelKey;
-
   const columns = (): ColumnDefinition[] =>
-    mergeColumns(
-      [{ key: 'col_po_number', label: 'PO Number', type: 'text', field: null, source: 'imported' }],
-      resolveLabel,
-    );
+    mergeColumns([{ key: 'col_po_number', label: 'PO Number', type: 'text', field: null, source: 'imported' }]);
 
   const items: TakeoffItem[] = [
     {
@@ -85,19 +80,18 @@ describe('EditStep column schema wiring', () => {
     return { onItemsChange, onColumnsChange };
   }
 
-  it('renders the passthrough column and its value in the takeoff grid', () => {
+  it('renders the dynamic column and its value in the takeoff grid', () => {
     renderStep();
 
-    // The equipment grid repeats the column labels; assert against the takeoff grid only.
     const takeoffTable = document.querySelectorAll('table')[0];
     expect(within(takeoffTable as HTMLElement).getByText('PO Number')).toBeTruthy();
-    expect((screen.getByLabelText('PO Number') as HTMLInputElement).value).toBe('PO-1');
+    expect((screen.getByLabelText('PO Number: Pipe') as HTMLInputElement).value).toBe('PO-1');
   });
 
-  it('propagates a passthrough cell edit up to the parent', () => {
+  it('propagates a dynamic cell edit up to the parent', () => {
     const { onItemsChange } = renderStep();
 
-    fireEvent.change(screen.getByLabelText('PO Number'), { target: { value: 'PO-77' } });
+    fireEvent.change(screen.getByLabelText('PO Number: Pipe'), { target: { value: 'PO-77' } });
 
     const updated = onItemsChange.mock.calls[0][0] as TakeoffItem[];
     expect(updated[0].customFields).toEqual({ col_po_number: 'PO-77' });

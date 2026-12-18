@@ -4,7 +4,13 @@ import { mergeAiRatesOverrides } from '@/product/lib/aiSettingsMerge';
 import type { Rates } from '@/types/models';
 
 describe('mergeAiRatesOverrides', () => {
-  it('applies full-authority markups, mobilization zeroing, misc items, labor rate sync, roles, catalog, and scope', () => {
+  it('applies full-authority markups, mobilization zeroing, misc items, labor rate sync, roles, the calculation plan and scope', () => {
+    const calculation = {
+      amountMode: 'quantity_x_rate' as const,
+      quantityColumn: 'col_qty',
+      rateColumn: 'col_unit_cost',
+      descriptionColumn: 'col_description',
+    };
     const merged = mergeAiRatesOverrides(DEFAULT_RATES as unknown as Rates, {
       ratesOverrides: {
         laborMode: 'cost',
@@ -19,13 +25,11 @@ describe('mergeAiRatesOverrides', () => {
           { id: 'foreman', title: 'Foreman / Supervisor', hourlyRate: 110 },
           { id: 'master_plumber', title: 'Master Plumber', hourlyRate: 95 },
         ],
-        equipmentCatalog: [
-          { id: 'mini-excavator', title: 'Mini-Excavator (3–5 Ton)', weeklyRate: 2850, deliveryFee: 250 },
-        ],
         miscItems: [
           { id: 'misc_permit', title: 'Permit & Office Logistics Fee', amount: 1500 },
           { id: 'misc_bond', title: 'Performance Bond', amount: 450 },
         ],
+        calculation,
       },
       scopeItems: [
         { id: 'sc_1', title: 'Tankless Upgrade', status: 'optional_addon', category: 'fixtures', costImpact: 3200 },
@@ -44,16 +48,13 @@ describe('mergeAiRatesOverrides', () => {
     expect(merged.trenchWidthFt).toBe(3);
     expect(merged.miscCost).toBe(1950);
     expect(merged.miscItems).toHaveLength(2);
+    expect(merged.calculation).toEqual(calculation);
 
     // Existing roles preserved while Foreman updated and Master Plumber added
     expect(merged.laborRoles?.find((r) => r.id === 'foreman')?.hourlyRate).toBe(110);
     expect(merged.laborRoles?.find((r) => r.id === 'foreman')?.dailyRate).toBe(1100);
     expect(merged.laborRoles?.find((r) => r.id === 'master_plumber')?.hourlyRate).toBe(95);
     expect(merged.laborRoles?.find((r) => r.id === 'apprentice')?.hourlyRate).toBe(45);
-
-    // Equipment catalog entry updated without dropping other machines
-    expect(merged.equipmentCatalog?.find((e) => e.id === 'mini-excavator')?.weeklyRate).toBe(2850);
-    expect(merged.equipmentCatalog?.find((e) => e.id === 'backhoe')?.weeklyRate).toBe(1550);
 
     expect(merged.scopeItems).toHaveLength(1);
     expect(merged.scopeItems?.[0]?.costImpact).toBe(3200);

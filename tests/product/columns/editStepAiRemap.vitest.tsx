@@ -267,7 +267,7 @@ describe('Step 2 "Remap Using AI"', () => {
       aiResult({
         items: rescuedItems,
         itemCount: 1,
-        columns: [{ key: 'system', label: 'System', type: 'text', field: 'system', source: 'canonical' }],
+        columns: [{ key: 'col_description', label: 'Description', type: 'text', field: null, source: 'imported' }],
         quoteMeta: { documentTitle: 'PLUMBING QUOTE', builder: 'Hillcrest' },
         scopeItems: rescuedScope,
         ratesOverrides: { overheadPct: 8, profitPct: 12, equipmentLumpSum: 0, laborHourlyRate: 90 },

@@ -9,39 +9,76 @@
 /** The value kind of a grid column, which picks its cell editor and export format. */
 export type ColumnType = 'text' | 'number' | 'currency' | 'percent' | 'date' | 'boolean';
 
-/** Where a column came from: a canonical field, the imported sheet, or a manual user action. */
-export type ColumnSource = 'canonical' | 'imported' | 'user';
+/** Where a column came from: the imported sheet, or a manual user action. */
+export type ColumnSource = 'imported' | 'user';
 
 /**
- * One column of the takeoff grid.
+ * Semantic hint the AI assigns when a column drives the calculation. Roles never force a column to
+ * exist — a sheet without a quantity column simply has no `quantity` role.
+ */
+export type ColumnRole = 'description' | 'group' | 'quantity' | 'unit' | 'rate' | 'amount';
+
+/**
+ * How the final calculation is made from the dynamic columns.
  *
- * The canonical fields drive calculations and documents. Any spreadsheet column that does not map to
- * one of them is carried through as a passthrough column, so no imported data is dropped, and the
- * user may add, rename, retype or delete columns in the grid.
+ * - `column`: one sheet column already holds each row's extended amount.
+ * - `quantity_x_rate`: each row's amount is quantity column x unit-price column.
+ * - `sum`: each row's amount is the sum of several money columns.
+ * - `none`: the sheet carries no prices (scope-only import).
+ */
+export type LineAmountMode = 'column' | 'quantity_x_rate' | 'sum' | 'none';
+
+/** The AI's calculation plan: which dynamic columns produce each row's amount and the totals. */
+export interface CalculationPlan {
+  amountMode: LineAmountMode;
+  /** Column key holding the extended line amount (`amountMode: 'column'`). */
+  amountColumn?: string;
+  /** Column key holding the quantity (`amountMode: 'quantity_x_rate'`). */
+  quantityColumn?: string;
+  /** Column key holding the unit price (`amountMode: 'quantity_x_rate'`). */
+  rateColumn?: string;
+  /** Column keys summed into the row amount (`amountMode: 'sum'`). */
+  columns?: string[];
+  /** Column key holding the row's label (for results, exports and documents). */
+  descriptionColumn?: string;
+  /** Column key whose value groups subtotals (trade, division, area, ...). */
+  groupColumn?: string;
+  /** Grand total printed on the sheet, when there is one. */
+  listedTotal?: number;
+}
+
+/** The AI's calculation plan plus the totals the backend computed from it at import time. */
+export interface AiCalculationSummary extends CalculationPlan {
+  computedTotal: number;
+  listedTotal: number;
+  matches: boolean;
+  lineCount: number;
+}
+
+/**
+ * One column of the takeoff grid. Every column is dynamic: it comes from a sheet column the AI read
+ * (or a column the user added). `field` is only set on legacy columns migrated from saved projects.
  */
 export interface ColumnDefinition {
-  /** Stable identifier: the canonical key, or a generated `col_<slug>`. */
+  /** Stable identifier: a generated `col_<slug>` (or the legacy key of a migrated project). */
   key: string;
   /** Display header. Defaults to the source column name. */
   label: string;
   type: ColumnType;
-  /** Canonical field this column is bound to, or null for a passthrough column. */
+  /** Legacy item field this column is bound to, or null for a regular dynamic column. */
   field?: string | null;
   source: ColumnSource;
+  /** Semantic hint when the column drives the calculation. */
+  role?: ColumnRole;
   /** When true, the column also renders in client-facing PDF/Word documents. */
   includeInDocuments?: boolean;
   /** Rendered width in px, or null/absent to let the column size itself to its content. */
   width?: number | null;
-  /**
-   * True when the user removed the column from the grid view.
-   *
-   * Only canonical columns use this: the engine-bound set has to stay complete across reloads, so an
-   * optional canonical column is hidden rather than dropped. A passthrough column is deleted outright.
-   */
+  /** True when the user removed the column from the grid view. */
   hidden?: boolean;
 }
 
-/** Passthrough column values carried by one takeoff row, keyed by {@link ColumnDefinition.key}. */
+/** Dynamic column values carried by one takeoff row, keyed by {@link ColumnDefinition.key}. */
 export type CustomFieldValues = Record<string, string | number | boolean | null>;
 
 /** A single takeoff line item (spreadsheet row → estimate line). */
@@ -53,6 +90,7 @@ export interface TakeoffItem {
   category?: string;
   trade?: string;
   status?: string;
+  /** Legacy display fields, kept for saved projects created before the dynamic grid. */
   quantity?: number | string;
   unit?: string;
   amount?: number | string;
@@ -67,25 +105,22 @@ export interface TakeoffItem {
   laborHoursPerUnit?: number | string;
   laborUnitCost?: number | string;
   laborRoleId?: string | null;
-  isEquipment?: boolean;
-  equipmentCost?: number | string;
-  hasMissingScope?: boolean;
-  missingScopeReason?: string;
+  /** Row amount computed by the calculation plan (the row's direct cost). */
+  lineAmount?: number | string;
   baseAmount?: number | string;
   calculatedBaseAmount?: number | string;
   originalCostImpactType?: string;
   isStandard?: boolean;
-  /** Values of passthrough (imported/user) columns, keyed by {@link ColumnDefinition.key}. */
+  /** Values of the dynamic (imported/user) columns, keyed by {@link ColumnDefinition.key}. */
   customFields?: CustomFieldValues;
   [key: string]: unknown;
 }
 
-/** Rates / pricing configuration blob (labor roles, equipment, markups, etc.). */
+/** Rates / pricing configuration blob (labor roles, markups, calculation plan, etc.). */
 export interface Rates {
   laborRoles?: LaborRole[];
   crew?: CrewMember[];
   scopeItems?: ScopeItem[];
-  equipmentCatalog?: EquipmentCatalogItem[];
   miscItems?: MiscItem[];
   contingencyPct?: number;
   contingencyPercent?: number;
@@ -107,6 +142,8 @@ export interface Rates {
   workdayHours?: number | string;
   workdayHoursMode?: string;
   crewComposition?: Array<{ roleId?: string; count?: number | string }>;
+  /** The AI's calculation plan for the dynamic rows (persisted with the project's rates). */
+  calculation?: CalculationPlan;
   [key: string]: unknown;
 }
 
@@ -194,21 +231,17 @@ export interface TakeoffParseResult {
   items?: TakeoffItem[];
   errors?: string[];
   checksum?: Record<string, unknown>;
-  detectedLaborMode?: string;
+  /** The AI's calculation plan plus the totals the backend computed from it. */
+  calculation?: AiCalculationSummary;
   headers?: string[];
-  mapping?: Record<string, string | number>;
-  currentMapping?: Record<string, string | number>;
-  /** Column schema (canonical + imported passthrough columns) produced by the parser. */
+  /** Dynamic column schema (sheet columns the AI defined) for the grid. */
   columns?: ColumnDefinition[];
-  unmappedRequired?: string[];
-  matchConfidences?: Record<string, number>;
-  overallConfidence?: number;
   confidence?: number;
   sheetNames?: string[];
   activeSheetName?: string;
   activeTableId?: string | null;
   headerRowIndex?: number;
-  /** Row preview for the mapping modal (cell values are surfaced as text). */
+  /** Row preview for the review modal (cell values are surfaced as text). */
   rawRows?: Array<Record<string, string>>;
   rawMatrix?: string[][];
   sampleMatrix?: string[][];
@@ -221,14 +254,6 @@ export interface TakeoffParseResult {
   quoteSections?: QuoteSections;
   /** Inclusions & exclusions read from the sheet itself (replaces the generic defaults). */
   scopeItems?: ScopeItem[];
-  /** Total printed on the quote sheet, when it could be read from the priced column. */
-  listedQuoteTotal?: number;
-  /**
-   * Whether the priced column was read as per-unit prices or as extended line amounts (a quote
-   * `Cost` column often holds the amount for the whole row, which the parser converts to a unit
-   * price so `quantity x materialCostPerUnit` reproduces the printed total).
-   */
-  pricedColumnBasis?: 'unit' | 'line_total';
   [key: string]: unknown;
 }
 
@@ -255,23 +280,25 @@ export interface AiProjectMeta {
 /**
  * Result of `POST /api/takeoffs/ai-assist`.
  *
- * The AI has full authority to choose the layout, rescue rows, and configure pricing/rate settings,
- * scope boundaries, equipment rental parameters, column settings, and project metadata from the sheet.
+ * The AI reads the sheet, defines the dynamic grid columns, picks the line-item rows and chooses the
+ * calculation plan that produces the final total — plus the pricing/rate settings, scope boundaries,
+ * column settings and project metadata from the sheet.
  */
 export interface AiAssistResult extends TakeoffParseResult {
   aiApplied: true;
   headerRowIndex: number;
   headers: string[];
   rawRows: Array<Record<string, string>>;
-  mapping: Record<string, string>;
-  matchConfidences: Record<string, number>;
+  columns: ColumnDefinition[];
+  items: TakeoffItem[];
+  /** The AI's calculation plan plus the totals the backend computed from it. */
+  calculation: AiCalculationSummary;
   /** The model's own confidence in its layout and settings decision (0-1). */
   confidence: number;
   notes: string;
   itemCount: number;
   model: string;
   usage: AiAssistUsage;
-  defaultSystem?: string;
   rawMatrix?: string[][];
   sampleMatrix?: string[][];
   sheetNames?: string[];
@@ -510,7 +537,6 @@ export interface LaborRole {
 export interface EstimateLineItem {
   id?: string | number;
   system?: string;
-  isEquipment?: boolean;
   description?: string;
   sizeSpec?: string;
   quantity?: number;
@@ -540,6 +566,8 @@ export interface EstimateTotals {
   totalMaterialCost?: number;
   totalLaborCost?: number;
   totalLaborHours?: number;
+  /** Sum of every dynamic row's computed amount (the parsed line items). */
+  totalLineItemAmount?: number;
   equipmentLumpSum?: number;
   miscCost?: number;
   totalDirectCost?: number;
@@ -641,24 +669,6 @@ export interface LaborByRoleEntry {
   laborHours: number;
   laborCost?: number;
   hourlyRate?: number;
-  [key: string]: unknown;
-}
-
-/** A row in the equipment rental catalog. */
-export interface EquipmentCatalogItem {
-  id: string;
-  title?: string;
-  dailyRate?: number | string;
-  weeklyRate?: number | string;
-  monthlyRate?: number | string;
-  deliveryFee?: number | string;
-  fuelSurchargePct?: number | string;
-  damageWaiverPct?: number | string;
-  minimumRentalDays?: number | string;
-  standbyRatePct?: number | string;
-  ownedDailyRate?: number | string;
-  defaultOperatorIncluded?: boolean;
-  equipmentOwnership?: string;
   [key: string]: unknown;
 }
 

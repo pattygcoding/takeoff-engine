@@ -2,24 +2,22 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  CALCULATION_COLUMNS,
-  CANONICAL_COLUMNS,
   MAX_COLUMN_WIDTH,
   MAX_CUSTOM_COLUMNS,
   MIN_COLUMN_WIDTH,
   addColumn,
-  canonicalColumnDefinitions,
+  clearColumnValues,
   clearCustomColumnValues,
   coerceCustomFieldValue,
   columnKeyFromLabel,
   customColumnsOf,
+  defaultColumnsForItems,
   documentColumns,
   formatColumnValue,
+  getColumnCellValue,
   getCustomFieldValue,
   hiddenColumns,
   inferTypeFromValues,
-  isCalculationColumn,
-  isCanonicalColumn,
   isNumericColumnType,
   mergeColumns,
   moveColumn,
@@ -28,60 +26,52 @@ import {
   removeColumn,
   renameColumn,
   restoreColumn,
+  setColumnCellValue,
   setColumnIncludeInDocuments,
   setColumnType,
   setColumnWidth,
   setCustomFieldValue,
   visibleColumns,
 } from '../../../src/product/lib/takeoffColumns.ts';
+import type { ColumnDefinition, TakeoffItem } from '../../../src/types/models.ts';
 
-/** Mirrors the `t` fallback contract: the dictionary string, else the English fallback. */
-const resolveLabel = (labelKey: string, fallback: string) => `${labelKey}|${fallback}`;
+const PO_COLUMN: ColumnDefinition = {
+  key: 'col_po_number',
+  label: 'PO Number',
+  type: 'text',
+  field: null,
+  source: 'imported',
+};
 
 describe('Dynamic takeoff column helpers', () => {
   describe('mergeColumns', () => {
-    it('always keeps every canonical column, in canonical order', () => {
-      const merged = mergeColumns(null, resolveLabel);
-      const canonical = merged.filter((column) => column.source === 'canonical');
+    it('normalises an incoming schema and keeps its order', () => {
+      const merged = mergeColumns([
+        PO_COLUMN,
+        { key: 'col_area', label: 'Area', type: 'number', field: null, source: 'imported', width: 300 },
+      ]);
 
-      assert.equal(merged.length, CANONICAL_COLUMNS.length);
-      assert.deepEqual(
-        canonical.map((column) => column.key),
-        CANONICAL_COLUMNS.map((column) => column.key),
-      );
+      assert.deepEqual(merged.map((column) => column.key), ['col_po_number', 'col_area']);
+      assert.equal(merged[1].width, 300);
     });
 
-    it('appends passthrough columns and ignores canonical entries from the incoming schema', () => {
-      const merged = mergeColumns(
-        [
-          { key: 'quantity', label: 'Quantity', type: 'number', field: 'quantity', source: 'canonical' },
-          { key: 'col_po_number', label: 'PO Number', type: 'text', field: null, source: 'imported' },
-          { key: 'col_total_area', label: 'Total Area', type: 'number', field: null, source: 'imported' },
-        ],
-        resolveLabel,
-      );
-
-      const custom = customColumnsOf(merged);
-      assert.deepEqual(custom.map((column) => column.key), ['col_po_number', 'col_total_area']);
-      // The duplicate canonical entry must not be added a second time.
-      assert.equal(merged.filter((column) => column.key === 'quantity').length, 1);
+    it('returns an empty schema when nothing is stored', () => {
+      assert.deepEqual(mergeColumns(null), []);
+      assert.deepEqual(mergeColumns(undefined), []);
     });
 
-    it('drops duplicate and malformed passthrough entries', () => {
-      const merged = mergeColumns(
-        [
-          { key: 'col_po', label: 'PO', type: 'text', source: 'imported' },
-          { key: 'col_po', label: 'PO (duplicate)', type: 'text', source: 'imported' },
-          { key: '', label: 'No key', type: 'text', source: 'imported' },
-        ] as never,
-        resolveLabel,
-      );
+    it('drops duplicate and malformed entries', () => {
+      const merged = mergeColumns([
+        PO_COLUMN,
+        { ...PO_COLUMN, label: 'PO (duplicate)' },
+        { key: '', label: 'No key', type: 'text', source: 'imported' },
+      ] as ColumnDefinition[]);
 
-      assert.equal(customColumnsOf(merged).length, 1);
-      assert.equal(customColumnsOf(merged)[0].label, 'PO');
+      assert.equal(merged.length, 1);
+      assert.equal(merged[0].label, 'PO Number');
     });
 
-    it('caps the number of passthrough columns', () => {
+    it('caps the number of columns', () => {
       const many = Array.from({ length: MAX_CUSTOM_COLUMNS + 5 }, (_, index) => ({
         key: `col_extra_${index}`,
         label: `Extra ${index}`,
@@ -90,13 +80,34 @@ describe('Dynamic takeoff column helpers', () => {
         source: 'imported' as const,
       }));
 
-      assert.equal(customColumnsOf(mergeColumns(many, resolveLabel)).length, MAX_CUSTOM_COLUMNS);
+      assert.equal(customColumnsOf(mergeColumns(many)).length, MAX_CUSTOM_COLUMNS);
+    });
+
+    it('migrates legacy canonical columns onto their legacy item fields', () => {
+      const merged = mergeColumns([
+        { key: 'quantity', label: 'Qty', type: 'number', source: 'imported' },
+        { key: 'size_spec', label: 'Size', type: 'text', source: 'imported' },
+      ]);
+
+      assert.equal(merged[0].field, 'quantity');
+      assert.equal(merged[1].field, 'sizeSpec');
+      assert.equal(merged[0].source, 'imported');
+      assert.equal(merged[1].label, 'Size');
+    });
+
+    it('keeps a valid calculation role and drops an unknown one', () => {
+      const merged = mergeColumns([
+        { key: 'col_amount', label: 'Amount', type: 'currency', source: 'imported', role: 'amount' },
+        { key: 'col_notes', label: 'Notes', type: 'text', source: 'imported', role: 'nonsense' as never },
+      ]);
+
+      assert.equal(merged[0].role, 'amount');
+      assert.equal(merged[1].role, undefined);
     });
   });
 
   describe('normalizeCustomColumn', () => {
-    it('rejects canonical keys and unknown value kinds', () => {
-      assert.equal(normalizeCustomColumn({ key: 'quantity', label: 'Qty', type: 'number', source: 'imported' }), null);
+    it('rejects a blank key and defaults an unknown value kind to text', () => {
       assert.equal(normalizeCustomColumn({ key: '', label: 'x', type: 'text', source: 'imported' }), null);
       const column = normalizeCustomColumn({ key: 'col_x', label: 'X', type: 'nope' as never, source: 'imported' });
       assert.equal(column?.type, 'text');
@@ -104,23 +115,47 @@ describe('Dynamic takeoff column helpers', () => {
     });
   });
 
-  describe('canonicalColumnDefinitions', () => {
-    it('resolves canonical labels through the label resolver', () => {
-      const [first] = canonicalColumnDefinitions(resolveLabel);
-      assert.equal(first.label, `${CANONICAL_COLUMNS[0].labelKey}|${CANONICAL_COLUMNS[0].fallback}`);
-      assert.equal(first.source, 'canonical');
-      assert.equal(first.includeInDocuments, false);
+  describe('defaultColumnsForItems', () => {
+    it('derives a column per legacy field and per dynamic key present on the rows', () => {
+      const items: TakeoffItem[] = [
+        {
+          id: 'a',
+          system: 'Sanitary',
+          description: 'Pipe',
+          quantity: 10,
+          unit: 'LF',
+          customFields: { col_po_number: 'PO-1', col_area: 12 },
+        },
+        { id: 'b', description: 'Basin' },
+      ];
+
+      const columns = defaultColumnsForItems(items);
+
+      assert.deepEqual(
+        columns.map((column) => [column.key, column.label]),
+        [
+          ['system', 'System'],
+          ['item_description', 'Description'],
+          ['quantity', 'Qty'],
+          ['unit', 'Unit'],
+          ['col_po_number', 'Po Number'],
+          ['col_area', 'Area'],
+        ],
+      );
+      assert.equal(columns.find((column) => column.key === 'quantity')?.type, 'number');
+      assert.equal(columns.find((column) => column.key === 'col_area')?.source, 'imported');
+    });
+
+    it('returns no columns for items with no values', () => {
+      assert.deepEqual(defaultColumnsForItems([{ id: 'a' }]), []);
     });
   });
 
   describe('add / rename / retype / delete', () => {
-    const base = mergeColumns(
-      [{ key: 'col_po_number', label: 'PO Number', type: 'text', field: null, source: 'imported' }],
-      resolveLabel,
-    );
+    const base = mergeColumns([PO_COLUMN]);
 
     it('adds a user column with a stable, collision-proof key', () => {
-      const last = customColumnsOf(addColumn(base, { label: 'Vendor Ref' })).at(-1);
+      const last = addColumn(base, { label: 'Vendor Ref' }).at(-1);
       assert.equal(last?.key, 'col_vendor_ref');
       assert.equal(last?.label, 'Vendor Ref');
       assert.equal(last?.source, 'user');
@@ -128,27 +163,19 @@ describe('Dynamic takeoff column helpers', () => {
     });
 
     it('suffixes a new column whose slug collides', () => {
-      assert.equal(customColumnsOf(addColumn(base, { label: 'PO Number' })).at(-1)?.key, 'col_po_number_2');
+      assert.equal(addColumn(base, { label: 'PO Number' }).at(-1)?.key, 'col_po_number_2');
     });
 
-    it('never removes or renames a canonical column', () => {
-      assert.equal(removeColumn(base, 'quantity').length, base.length);
-      assert.deepEqual(renameColumn(base, 'quantity', 'Qty!'), base);
-      assert.ok(isCanonicalColumn('quantity'));
-    });
-
-    it('removes, renames and retypes a passthrough column', () => {
-      assert.equal(customColumnsOf(removeColumn(base, 'col_po_number')).length, 0);
-      assert.equal(customColumnsOf(renameColumn(base, 'col_po_number', 'Purchase Order'))[0].label, 'Purchase Order');
-      assert.equal(customColumnsOf(setColumnType(base, 'col_po_number', 'number'))[0].type, 'number');
+    it('removes, renames and retypes any column', () => {
+      assert.equal(removeColumn(base, 'col_po_number').length, 0);
+      assert.equal(renameColumn(base, 'col_po_number', 'Purchase Order')[0].label, 'Purchase Order');
+      assert.equal(setColumnType(base, 'col_po_number', 'number')[0].type, 'number');
     });
 
     it('flags a column for client documents, and lists it separately', () => {
       const flagged = setColumnIncludeInDocuments(base, 'col_po_number', true);
       assert.deepEqual(documentColumns(flagged).map((column) => column.key), ['col_po_number']);
       assert.equal(documentColumns(base).length, 0);
-      // Canonical columns are already in every document.
-      assert.deepEqual(setColumnIncludeInDocuments(base, 'quantity', true), base);
     });
 
     it('treats numeric value kinds as right-aligned figures', () => {
@@ -160,71 +187,29 @@ describe('Dynamic takeoff column helpers', () => {
     });
   });
 
-  describe('schema order and per-column view state', () => {
-    it('takes the incoming order and keeps a canonical column width and visibility', () => {
-      const merged = mergeColumns(
-        [
-          { key: 'quantity', label: 'Qty', type: 'number', field: 'quantity', source: 'canonical', width: 96 },
-          { key: 'size_spec', label: 'Size', type: 'text', field: 'sizeSpec', source: 'canonical', hidden: true },
-          { key: 'col_a', label: 'A', type: 'text', field: null, source: 'imported', width: 300 },
-        ],
-        resolveLabel,
-      );
-
-      // The saved order leads; canonical columns it omits are appended in canonical order.
-      assert.deepEqual(merged.slice(0, 3).map((column) => column.key), ['quantity', 'size_spec', 'col_a']);
-      assert.equal(merged.length, CANONICAL_COLUMNS.length + 1);
-      assert.equal(merged.find((column) => column.key === 'quantity')?.width, 96);
-      assert.equal(merged.find((column) => column.key === 'size_spec')?.hidden, true);
-      assert.equal(merged.find((column) => column.key === 'col_a')?.width, 300);
-      // A canonical label is always resolved locally, never taken from the payload.
-      assert.equal(merged.find((column) => column.key === 'quantity')?.label, 'product.takeoffGrid.quantity|Qty');
-    });
-
-    it('ignores canonical payload entries the client does not model', () => {
-      const merged = mergeColumns(
-        [
-          { key: 'labor_hours_per_unit', label: 'Labor Hrs/Unit', type: 'number', field: 'labor_hours_per_unit', source: 'canonical' },
-          { key: 'labor_unit_cost', label: 'Labor $/Unit', type: 'currency', field: 'labor_unit_cost', source: 'canonical' },
-        ],
-        resolveLabel,
-      );
-
-      // Both are edited through the single labor column, so neither becomes a passthrough column.
-      assert.deepEqual(customColumnsOf(merged), []);
-      assert.equal(merged.length, CANONICAL_COLUMNS.length);
-    });
-  });
-
   describe('move, width and visibility', () => {
-    /** A saved schema: the engine-bound columns first, then the imported extras. */
-    const base = mergeColumns(
-      [
-        ...canonicalColumnDefinitions(resolveLabel),
-        { key: 'col_a', label: 'A', type: 'text', field: null, source: 'imported' },
-        { key: 'col_b', label: 'B', type: 'text', field: null, source: 'imported' },
-      ],
-      resolveLabel,
-    );
+    const base = mergeColumns([
+      { key: 'col_system', label: 'System', type: 'text', field: null, source: 'imported' },
+      { key: 'col_size', label: 'Size', type: 'text', field: null, source: 'imported' },
+      { key: 'col_a', label: 'A', type: 'text', field: null, source: 'imported' },
+      { key: 'col_b', label: 'B', type: 'text', field: null, source: 'imported' },
+    ]);
 
     it('moves a column one step, and stops at either end', () => {
-      assert.deepEqual(moveColumn(base, 'col_b', -1).slice(-3).map((column) => column.key), ['labor', 'col_b', 'col_a']);
+      assert.deepEqual(moveColumn(base, 'col_b', -1).map((column) => column.key), ['col_system', 'col_size', 'col_b', 'col_a']);
       assert.deepEqual(moveColumn(base, 'col_b', 1), base);
-      assert.deepEqual(moveColumn(base, 'system', -1), base);
+      assert.deepEqual(moveColumn(base, 'col_system', -1), base);
       assert.deepEqual(moveColumn(base, 'col_missing', 1), base);
     });
 
     it('steps over a hidden column so a single click always has a visible effect', () => {
-      const schema = mergeColumns(
-        [
-          { key: 'system', label: 'System', type: 'text', field: 'system', source: 'canonical' },
-          { key: 'size_spec', label: 'Size', type: 'text', field: 'sizeSpec', source: 'canonical', hidden: true },
-          { key: 'quantity', label: 'Qty', type: 'number', field: 'quantity', source: 'canonical' },
-        ],
-        resolveLabel,
-      );
+      const schema = mergeColumns([
+        { key: 'col_system', label: 'System', type: 'text', field: null, source: 'imported' },
+        { key: 'col_size', label: 'Size', type: 'text', field: null, source: 'imported', hidden: true },
+        { key: 'col_qty', label: 'Qty', type: 'number', field: null, source: 'imported' },
+      ]);
 
-      assert.deepEqual(moveColumn(schema, 'quantity', -1).slice(0, 2).map((column) => column.key), ['quantity', 'system']);
+      assert.deepEqual(moveColumn(schema, 'col_qty', -1).slice(0, 2).map((column) => column.key), ['col_qty', 'col_system']);
     });
 
     it('clamps a width into the resizeable range, and clears it with null', () => {
@@ -234,35 +219,20 @@ describe('Dynamic takeoff column helpers', () => {
       assert.equal(normalizeColumnWidth(5000), MAX_COLUMN_WIDTH);
       assert.equal(normalizeColumnWidth(240), 240);
 
-      assert.equal(customColumnsOf(setColumnWidth(base, 'col_a', 240))[0].width, 240);
-      assert.equal(customColumnsOf(setColumnWidth(base, 'col_a', 10))[0].width, MIN_COLUMN_WIDTH);
-      assert.equal(customColumnsOf(setColumnWidth(base, 'col_a', null))[0].width, null);
-    });
-
-    it('keeps every calculation column and hides the display-only canonical ones', () => {
-      for (const key of CALCULATION_COLUMNS) {
-        const after = removeColumn(base, key);
-        assert.equal(after.length, base.length, `${key} must survive a delete`);
-        assert.equal(after.find((column) => column.key === key)?.hidden, undefined);
-      }
-      assert.ok(isCalculationColumn('quantity'));
-      assert.ok(!isCalculationColumn('size_spec'));
-
-      // A display-only canonical column leaves the view but stays in the schema.
-      const hiddenSize = removeColumn(base, 'size_spec');
-      assert.equal(hiddenSize.length, base.length);
-      assert.equal(hiddenSize.find((column) => column.key === 'size_spec')?.hidden, true);
-
-      // A passthrough column is dropped outright.
-      assert.deepEqual(customColumnsOf(removeColumn(base, 'col_a')).map((column) => column.key), ['col_b']);
+      assert.equal(setColumnWidth(base, 'col_a', 240).find((column) => column.key === 'col_a')?.width, 240);
+      assert.equal(setColumnWidth(base, 'col_a', 10).find((column) => column.key === 'col_a')?.width, MIN_COLUMN_WIDTH);
+      assert.equal(setColumnWidth(base, 'col_a', null).find((column) => column.key === 'col_a')?.width, null);
     });
 
     it('lists what is shown and what is hidden, and restores a hidden column', () => {
-      const schema = removeColumn(base, 'size_spec');
+      const schema = mergeColumns([
+        { key: 'col_system', label: 'System', type: 'text', field: null, source: 'imported' },
+        { key: 'col_size', label: 'Size', type: 'text', field: null, source: 'imported', hidden: true },
+      ]);
 
-      assert.equal(visibleColumns(schema).some((column) => column.key === 'size_spec'), false);
-      assert.deepEqual(hiddenColumns(schema).map((column) => column.key), ['size_spec']);
-      assert.equal(restoreColumn(schema, 'size_spec').find((column) => column.key === 'size_spec')?.hidden, false);
+      assert.equal(visibleColumns(schema).some((column) => column.key === 'col_size'), false);
+      assert.deepEqual(hiddenColumns(schema).map((column) => column.key), ['col_size']);
+      assert.equal(restoreColumn(schema, 'col_size').find((column) => column.key === 'col_size')?.hidden, false);
     });
   });
 
@@ -299,31 +269,69 @@ describe('Dynamic takeoff column helpers', () => {
   });
 
   describe('custom cell values', () => {
-    const items = [
+    const items: TakeoffItem[] = [
       { id: 'a', description: 'Pipe', customFields: { col_po_number: 'PO-1', col_area: 12 } },
       { id: 'b', description: 'Basin' },
     ];
 
-    it('reads a passthrough cell, null when absent', () => {
-      assert.equal(getCustomFieldValue(items[0] as never, 'col_po_number'), 'PO-1');
-      assert.equal(getCustomFieldValue(items[1] as never, 'col_po_number'), null);
+    it('reads a dynamic cell, null when absent', () => {
+      assert.equal(getCustomFieldValue(items[0], 'col_po_number'), 'PO-1');
+      assert.equal(getCustomFieldValue(items[1], 'col_po_number'), null);
     });
 
-    it('writes a passthrough cell without touching other rows', () => {
-      const updated = setCustomFieldValue(items as never, 'b', 'col_po_number', 'PO-2');
-      assert.equal(getCustomFieldValue(updated[1] as never, 'col_po_number'), 'PO-2');
-      assert.equal(getCustomFieldValue(updated[0] as never, 'col_po_number'), 'PO-1');
+    it('writes a dynamic cell without touching other rows', () => {
+      const updated = setCustomFieldValue(items, 'b', 'col_po_number', 'PO-2');
+      assert.equal(getCustomFieldValue(updated[1], 'col_po_number'), 'PO-2');
+      assert.equal(getCustomFieldValue(updated[0], 'col_po_number'), 'PO-1');
     });
 
     it('clears a cell when the value is emptied', () => {
-      const updated = setCustomFieldValue(items as never, 'a', 'col_po_number', null);
+      const updated = setCustomFieldValue(items, 'a', 'col_po_number', null);
       assert.deepEqual(updated[0].customFields, { col_area: 12 });
     });
 
     it('strips a deleted column from every row', () => {
-      const cleared = clearCustomColumnValues(items as never, 'col_po_number');
+      const cleared = clearCustomColumnValues(items, 'col_po_number');
       assert.deepEqual(cleared[0].customFields, { col_area: 12 });
       assert.equal(cleared[1].customFields, undefined);
+    });
+  });
+
+  describe('column cell accessors (legacy-bound and dynamic columns)', () => {
+    const legacyColumn: ColumnDefinition = {
+      key: 'quantity',
+      label: 'Qty',
+      type: 'number',
+      field: 'quantity',
+      source: 'imported',
+    };
+    const dynamicColumn: ColumnDefinition = PO_COLUMN;
+
+    const items: TakeoffItem[] = [
+      { id: 'a', description: 'Pipe', quantity: 10, customFields: { col_po_number: 'PO-1' } },
+    ];
+
+    it('reads a legacy-bound column from the legacy item field and a dynamic one from customFields', () => {
+      assert.equal(getColumnCellValue(items[0], legacyColumn), 10);
+      assert.equal(getColumnCellValue(items[0], dynamicColumn), 'PO-1');
+    });
+
+    it('writes a legacy-bound column onto the legacy item field', () => {
+      const updated = setColumnCellValue(items, 'a', legacyColumn, 25);
+      assert.equal(updated[0].quantity, 25);
+      assert.equal(updated[0].customFields?.col_po_number, 'PO-1');
+    });
+
+    it('writes a dynamic column into customFields', () => {
+      const updated = setColumnCellValue(items, 'a', dynamicColumn, 'PO-9');
+      assert.deepEqual(updated[0].customFields, { col_po_number: 'PO-9' });
+      assert.equal(updated[0].quantity, 10);
+    });
+
+    it('strips the legacy value when a legacy-bound column is deleted', () => {
+      const cleared = clearColumnValues(items, legacyColumn);
+      assert.equal('quantity' in cleared[0], false);
+      assert.deepEqual(cleared[0].customFields, { col_po_number: 'PO-1' });
     });
   });
 
@@ -344,13 +352,10 @@ describe('Dynamic takeoff column helpers', () => {
       const schema = setColumnIncludeInDocuments(
         renameColumn(
           setColumnType(
-            mergeColumns(
-              [
-                { key: 'col_po_number', label: 'PO Number', type: 'text', field: null, source: 'imported' },
-                { key: 'col_area', label: 'Area', type: 'number', field: null, source: 'imported' },
-              ],
-              resolveLabel,
-            ),
+            mergeColumns([
+              { key: 'col_po_number', label: 'PO Number', type: 'text', field: null, source: 'imported' },
+              { key: 'col_area', label: 'Area', type: 'number', field: null, source: 'imported' },
+            ]),
             'col_area',
             'currency',
           ),
@@ -361,11 +366,9 @@ describe('Dynamic takeoff column helpers', () => {
         true,
       );
 
-      // The schema travels to the database and back as JSON.
-      const restored = mergeColumns(JSON.parse(JSON.stringify(schema)) as never, resolveLabel);
-      const custom = customColumnsOf(restored);
+      const restored = mergeColumns(JSON.parse(JSON.stringify(schema)) as ColumnDefinition[]);
 
-      assert.deepEqual(custom, [
+      assert.deepEqual(restored, [
         {
           key: 'col_po_number',
           label: 'Purchase Order',
@@ -386,8 +389,8 @@ describe('Dynamic takeoff column helpers', () => {
     });
 
     it('keeps a user-added column marked as a user column across the round trip', () => {
-      const schema = addColumn(mergeColumns(null, resolveLabel), { label: 'Vendor Ref', type: 'text' });
-      const restored = customColumnsOf(mergeColumns(JSON.parse(JSON.stringify(schema)) as never, resolveLabel));
+      const schema = addColumn(mergeColumns(null), { label: 'Vendor Ref', type: 'text' });
+      const restored = mergeColumns(JSON.parse(JSON.stringify(schema)) as ColumnDefinition[]);
 
       assert.equal(restored.length, 1);
       assert.equal(restored[0].source, 'user');
@@ -395,34 +398,20 @@ describe('Dynamic takeoff column helpers', () => {
   });
 
   describe('documentColumns', () => {
-    it('returns only the flagged columns, in schema order', () => {
-      let schema = mergeColumns(
-        [
-          { key: 'col_a', label: 'A', type: 'text', field: null, source: 'imported' },
-          { key: 'col_b', label: 'B', type: 'text', field: null, source: 'imported' },
-          { key: 'col_c', label: 'C', type: 'text', field: null, source: 'imported' },
-        ],
-        resolveLabel,
-      );
+    it('returns only the flagged columns, in schema order, and unflags them again', () => {
+      let schema = mergeColumns([
+        { key: 'col_a', label: 'A', type: 'text', field: null, source: 'imported' },
+        { key: 'col_b', label: 'B', type: 'text', field: null, source: 'imported' },
+        { key: 'col_c', label: 'C', type: 'text', field: null, source: 'imported' },
+      ]);
       schema = setColumnIncludeInDocuments(schema, 'col_c', true);
       schema = setColumnIncludeInDocuments(schema, 'col_a', true);
 
       assert.deepEqual(documentColumns(schema).map((column) => column.key), ['col_a', 'col_c']);
-    });
-
-    it('unflags a column again', () => {
-      let schema = mergeColumns(
-        [{ key: 'col_a', label: 'A', type: 'text', field: null, source: 'imported' }],
-        resolveLabel,
+      assert.deepEqual(
+        documentColumns(setColumnIncludeInDocuments(schema, 'col_a', false)).map((column) => column.key),
+        ['col_c'],
       );
-      schema = setColumnIncludeInDocuments(schema, 'col_a', true);
-      schema = setColumnIncludeInDocuments(schema, 'col_a', false);
-
-      assert.deepEqual(documentColumns(schema), []);
-    });
-
-    it('never treats a canonical column as a document column', () => {
-      assert.deepEqual(documentColumns(canonicalColumnDefinitions(resolveLabel)), []);
     });
   });
 });

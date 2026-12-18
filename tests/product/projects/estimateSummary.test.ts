@@ -13,6 +13,7 @@ describe('buildEstimateSummary', () => {
       {
         totalMaterialCost: 46857.5,
         totalLaborCost: 18960.5,
+        totalLineItemAmount: 5000,
         totalDirectCost: 77818,
         overheadAmount: 7781.8,
         contingencyAmount: 3890.9,
@@ -26,6 +27,7 @@ describe('buildEstimateSummary', () => {
     assert.deepEqual(summary, {
       totalMaterialCost: 46857.5,
       totalLaborCost: 18960.5,
+      totalLineItemAmount: 5000,
       totalDirectCost: 77818,
       overheadCost: 7781.8,
       contingencyCost: 3890.9,

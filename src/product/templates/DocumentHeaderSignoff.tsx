@@ -308,7 +308,10 @@ export function DocumentCostSummary({ totals, accent = DEFAULT_DOC_ACCENT }: Rea
       note: t('product.templates.shared.hoursUnit', { hours: formatNumber(totals.totalLaborHours) }),
       value: totals.totalLaborCost,
     },
-    (totals.totalEquipmentLineItemCost ?? 0) > 0 && { label: k('equipmentLineItems'), value: totals.totalEquipmentLineItemCost },
+    (totals.totalLineItemAmount ?? 0) > 0 && {
+      label: t('product.templates.shared.lineItems', 'Line Items (from sheet)'),
+      value: totals.totalLineItemAmount,
+    },
     { label: k('equipmentMobilization'), value: totals.equipmentLumpSum },
     (totals.miscCost ?? 0) > 0 && { label: k('miscCost'), value: totals.miscCost },
     { label: k('totalDirectCost'), value: totals.totalDirectCost, subtotal: true },

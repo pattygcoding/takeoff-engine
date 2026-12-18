@@ -5,7 +5,7 @@
 import { DEFAULT_LABOR_ROLES, DEFAULT_RATES } from '@/product/constants/calculations.constants';
 import type { CrewMember, LaborRole, Rates, TakeoffItem } from '@/types/models';
 
-export { DEFAULT_TRENCH_WIDTH_FT, DEFAULT_WORKDAY_HOURS, DEFAULT_EQUIPMENT_CATALOG } from '@/product/constants/calculations.constants';
+export { DEFAULT_TRENCH_WIDTH_FT, DEFAULT_WORKDAY_HOURS } from '@/product/constants/calculations.constants';
 export { DEFAULT_LABOR_ROLES, DEFAULT_RATES };
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';

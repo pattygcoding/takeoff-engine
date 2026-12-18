@@ -17,10 +17,11 @@ const TRANSLATIONS: Record<string, string> = {
   'product.liveTotals.stale': "Couldn't refresh totals — showing the last update.",
   'product.liveTotals.empty': 'Add a line item to see live totals.',
   'product.liveTotals.equipmentShort': 'Equip / Mob',
+  'product.liveTotals.lineItemsShort': 'Line items',
   'product.resultsStep.totalMaterialCost': 'Total Material Cost',
   'product.resultsStep.totalLabor': 'Total Labor',
   'product.resultsStep.laborHrs': '{{count}} hrs',
-  'product.resultsStep.equipmentLineItems': 'Equipment & Machinery',
+  'product.resultsStep.lineItemsCard': 'Line Items (from sheet)',
   'product.resultsStep.equipmentMobilization': 'Equipment / Mobilization',
   'product.resultsStep.miscellaneousCosts': 'Miscellaneous Costs',
   'product.resultsStep.scopeAddonsCost': 'Scope Add-Ons',
@@ -138,15 +139,15 @@ describe('StepTotalsBar', () => {
     expect(screen.getByText(`Profit: $13,423.61 (15% ${basis})`)).toBeTruthy();
   });
 
-  it('combines equipment line items with the mobilization lump sum', () => {
-    renderBar({ totals: { ...TOTALS, totalEquipmentLineItemCost: 5000 } });
+  it('combines the parsed line items with the mobilization lump sum', () => {
+    renderBar({ totals: { ...TOTALS, totalLineItemAmount: 5000 } });
 
     // Collapsed headline: 5,000 line items + 12,000 lump sum.
     expect(screen.getByText('$17,000.00')).toBeTruthy();
 
     fireEvent.click(screen.getByText('Show breakdown'));
 
-    expect(screen.getByText('Equipment & Machinery')).toBeTruthy();
+    expect(screen.getByText('Line Items (from sheet)')).toBeTruthy();
     expect(screen.getByText('Incl. $12,000.00 mob')).toBeTruthy();
   });
 

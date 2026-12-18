@@ -14,6 +14,7 @@ export function buildEstimateSummary(
   return {
     totalMaterialCost: totals.materialCost ?? totals.totalMaterialCost,
     totalLaborCost: totals.laborCost ?? totals.totalLaborCost,
+    totalLineItemAmount: totals.totalLineItemAmount ?? 0,
     totalDirectCost: totals.directCost ?? totals.totalDirectCost,
     overheadCost: totals.overheadCost ?? totals.overheadAmount,
     contingencyCost: totals.contingencyCost ?? totals.contingencyAmount,

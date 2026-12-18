@@ -1,13 +1,12 @@
 /**
- * Merges full-authority AI rate, crew, equipment, misc, markup, and scope overrides into the
- * workspace's current `Rates` object without dropping unrelated catalog/role entries.
+ * Merges full-authority AI rate, crew, misc, markup, calculation-plan and scope overrides into the
+ * workspace's current `Rates` object without dropping unrelated role entries.
  */
 import {
-  DEFAULT_EQUIPMENT_CATALOG,
   DEFAULT_LABOR_ROLES,
   DEFAULT_WORKDAY_HOURS,
 } from '@/product/constants/calculations.constants';
-import type { EquipmentCatalogItem, LaborRole, Rates, ScopeItem } from '@/types/models';
+import type { LaborRole, Rates, ScopeItem } from '@/types/models';
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
@@ -56,41 +55,6 @@ function mergeLaborRoles(baseRoles: LaborRole[], incomingRoles: LaborRole[], wor
   return merged;
 }
 
-function mergeEquipmentCatalog(
-  baseCatalog: EquipmentCatalogItem[],
-  incomingCatalog: EquipmentCatalogItem[],
-): EquipmentCatalogItem[] {
-  const merged: EquipmentCatalogItem[] = baseCatalog.map((eq) => ({ ...eq }));
-  for (const incoming of incomingCatalog) {
-    const incomingId = incoming.id?.trim();
-    const incomingTitleKey = normName(incoming.title);
-    const idx = merged.findIndex(
-      (eq) =>
-        (incomingId && eq.id === incomingId) ||
-        (incomingTitleKey && normName(eq.title) === incomingTitleKey),
-    );
-    if (idx >= 0) {
-      merged[idx] = { ...merged[idx], ...incoming, id: merged[idx].id };
-    } else {
-      merged.push({
-        dailyRate: 150,
-        weeklyRate: 500,
-        monthlyRate: 1500,
-        deliveryFee: 100,
-        fuelSurchargePct: 0,
-        damageWaiverPct: 0,
-        minimumRentalDays: 1,
-        standbyRatePct: 50,
-        equipmentOwnership: 'rented',
-        defaultOperatorIncluded: false,
-        ...incoming,
-        id: incomingId || `eq-${incomingTitleKey || merged.length + 1}`,
-      });
-    }
-  }
-  return merged;
-}
-
 /**
  * Applies AI `ratesOverrides`, `detectedLaborMode`, and `scopeItems` onto `prevRates`.
  * Returns `prevRates` unchanged if nothing was overridden.
@@ -116,6 +80,11 @@ export function mergeAiRatesOverrides(
 
   if (ov.laborMode === 'hours' || ov.laborMode === 'cost') next.laborMode = ov.laborMode;
   else if (detectedLaborMode) next.laborMode = detectedLaborMode;
+
+  // The calculation plan drives every dynamic row's amount (and the final total).
+  if (ov.calculation && typeof ov.calculation === 'object') {
+    next.calculation = ov.calculation;
+  }
 
   const resolvedWorkdayHours =
     Number(ov.standardWorkdayHours ?? ov.workdayHours) > 0
@@ -157,13 +126,6 @@ export function mergeAiRatesOverrides(
   }
   if (typeof ov.defaultLaborRoleId === 'string' && ov.defaultLaborRoleId.trim()) {
     next.defaultLaborRoleId = ov.defaultLaborRoleId.trim();
-  }
-  if (Array.isArray(ov.equipmentCatalog) && ov.equipmentCatalog.length > 0) {
-    const baseCatalog =
-      Array.isArray(prevRates.equipmentCatalog) && prevRates.equipmentCatalog.length > 0
-        ? prevRates.equipmentCatalog
-        : (DEFAULT_EQUIPMENT_CATALOG as EquipmentCatalogItem[]);
-    next.equipmentCatalog = mergeEquipmentCatalog(baseCatalog, ov.equipmentCatalog);
   }
 
   if (ov.overheadPct !== undefined) next.overheadPct = ov.overheadPct;

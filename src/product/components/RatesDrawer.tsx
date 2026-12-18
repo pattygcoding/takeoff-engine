@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useId } from 'react';
-import { Settings, Globe, Library, HardHat, Truck, Ruler, Coins, Check, X, Trash2, Users } from 'lucide-react';
+import { Settings, Globe, Library, HardHat, Ruler, Coins, Check, X, Trash2, Users } from 'lucide-react';
 import { ratesApi } from '@/product/lib/rates';
 import { useAuth } from '@/core/components/context/AuthContext';
 import { useModal } from '@/core/components/context/ModalContext';
@@ -9,14 +9,13 @@ import { useSingleFlight } from '@/core/lib/shared/useSingleFlight';
 import {
   DEFAULT_WORKDAY_HOURS,
   DEFAULT_LABOR_ROLES,
-  DEFAULT_EQUIPMENT_CATALOG,
 } from '@/product/constants/calculations.constants';
 import { calculationsApi } from '@/product/lib/calculations';
 import ScopeInclusionsModal from '@/product/components/ScopeInclusionsModal';
 import UpgradeModal from '@/core/components/billing/UpgradeModal';
 import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
 import type { ReactNode } from 'react';
-import type { CrewMember, EquipmentCatalogItem, LaborRole, MiscItem, RateTemplate, Rates } from '@/types/models';
+import type { CrewMember, LaborRole, MiscItem, RateTemplate, Rates } from '@/types/models';
 
 /** Rounds to cents, matching the drawer's inline rate math. */
 function round2(value: number): number {
@@ -131,12 +130,6 @@ function resolveLaborSettings(rates: Rates): {
 function laborRolesOf(rates: Rates): LaborRole[] {
   if (Array.isArray(rates.laborRoles) && rates.laborRoles.length > 0) return rates.laborRoles;
   return DEFAULT_LABOR_ROLES;
-}
-
-/** The equipment catalog, falling back to the shipped defaults. */
-function equipmentCatalogOf(rates: Rates): EquipmentCatalogItem[] {
-  if (Array.isArray(rates?.equipmentCatalog) && rates.equipmentCatalog.length > 0) return rates.equipmentCatalog;
-  return DEFAULT_EQUIPMENT_CATALOG;
 }
 
 /** The miscellaneous cost items, defaulting to none. */
@@ -463,54 +456,6 @@ export default function RatesDrawer({
     });
   };
 
-  const equipmentCatalog: EquipmentCatalogItem[] = equipmentCatalogOf(rates);
-
-  const handleUpdateEquipmentCatalogItem = (eqId: string, field: string, val: string | number) => {
-    if (readOnly) return;
-    const updated = equipmentCatalog.map((eq) => {
-      if (eq.id !== eqId) return eq;
-      if (field === 'title') {
-        return { ...eq, title: String(val) };
-      }
-      return {
-        ...eq,
-        [field]: val === '' ? '' : Number(val),
-      };
-    });
-    onChange({
-      ...rates,
-      equipmentCatalog: updated,
-    });
-  };
-
-  const handleAddCustomEquipment = () => {
-    if (readOnly) return;
-    const newId = `eq-${Date.now()}`;
-    const newEq = {
-      id: newId,
-      title: t('product.ratesDrawer.newEquipmentPlaceholder', 'Custom Equipment / Tool'),
-      dailyRate: 150.0,
-      weeklyRate: 500.0,
-      monthlyRate: 1500.0,
-      deliveryFee: 100.0,
-      fuelSurchargePct: 0,
-    };
-    onChange({
-      ...rates,
-      equipmentCatalog: [...equipmentCatalog, newEq],
-    });
-  };
-
-  const handleRemoveEquipmentCatalogItem = (eqId: string) => {
-    if (readOnly) return;
-    if (equipmentCatalog.length <= 1) return;
-    const filtered = equipmentCatalog.filter((eq) => eq.id !== eqId);
-    onChange({
-      ...rates,
-      equipmentCatalog: filtered,
-    });
-  };
-
   const miscItems: MiscItem[] = miscItemsOf(rates);
 
   const handleAddMiscItem = () => {
@@ -610,13 +555,6 @@ export default function RatesDrawer({
               className={sectionTabClass(activeSection === 'labor')}
             >
               <HardHat className="w-3.5 h-3.5 inline mr-1 -mt-0.5" />{t('product.ratesDrawer.sectionLabor', 'Labor & Crew')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveSection('equipment')}
-              className={sectionTabClass(activeSection === 'equipment')}
-            >
-              <Truck className="w-3.5 h-3.5 inline mr-1 -mt-0.5" />{t('product.ratesDrawer.sectionEquipment', 'Equipment')}
             </button>
             <button
               type="button"
@@ -922,143 +860,6 @@ export default function RatesDrawer({
                 )}
               </section>
             </div>
-          )}
-
-          {/* US-046: Equipment & Machinery Rentals Catalog */}
-          {isSectionVisible(activeSection, 'equipment') && (
-            <section className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-4">
-              <div className="flex items-center justify-between mb-2">
-                <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                    {t('product.ratesDrawer.equipmentCatalogHeader', 'Equipment & Machinery Rentals')}
-                  </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-500 mt-0.5">
-                    {t('product.ratesDrawer.equipmentCatalogDesc', 'Standard machinery rental rates (day/wk/mo), mobilization fees, and fuel surcharges.')}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-3 space-y-2.5">
-                {equipmentCatalog.map((eq) => (
-                  <div
-                    key={eq.id}
-                    className="p-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl space-y-2"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm"><Truck className="w-4 h-4" /></span>
-                      <input
-                        type="text"
-                        value={eq.title}
-                        disabled={readOnly}
-                        onChange={(e) => handleUpdateEquipmentCatalogItem(eq.id, 'title', e.target.value)}
-                        aria-label={t('product.ratesDrawer.equipmentNameLabel', 'Equipment name')}
-                        className="flex-1 min-w-0 font-semibold text-xs text-slate-900 dark:text-slate-100 bg-transparent border-b border-transparent focus:border-blue-500 focus:outline-none"
-                      />
-                      {!readOnly && equipmentCatalog.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveEquipmentCatalogItem(eq.id)}
-                          className="text-slate-500 hover:text-red-500 dark:hover:text-red-400 text-xs p-1 cursor-pointer"
-                          title={t('product.ratesDrawer.removeEquipment', 'Remove Equipment')}
-                          aria-label={fieldLabel(t('product.ratesDrawer.removeEquipment', 'Remove Equipment'), eq.title)}
-                        >
-                          <X className="w-3.5 h-3.5" aria-hidden="true" />
-                        </button>
-                      )}
-                    </div>
-                    <div className="grid grid-cols-3 gap-1.5 text-xs">
-                      <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-1 text-center">
-                        <span className="text-[10px] text-slate-500 dark:text-slate-500 block">{t('product.ratesDrawer.daily', 'Day')}</span>
-                        <div className="flex items-center justify-center">
-                          <span className="text-slate-500 dark:text-slate-500 text-[11px] mr-0.5">$</span>
-                          <input
-                            type="number"
-                            step="any"
-                            value={eq.dailyRate}
-                            disabled={readOnly}
-                            onChange={(e) => handleUpdateEquipmentCatalogItem(eq.id, 'dailyRate', e.target.value)}
-                            aria-label={fieldLabel(t('product.ratesDrawer.equipmentDailyRate', 'Daily rate'), eq.title)}
-                            className="w-full bg-transparent text-center outline-none text-slate-900 dark:text-slate-100 text-xs"
-                          />
-                        </div>
-                      </div>
-                      <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-1 text-center">
-                        <span className="text-[10px] text-slate-500 dark:text-slate-500 block">{t('product.ratesDrawer.weekly', 'Wk')}</span>
-                        <div className="flex items-center justify-center">
-                          <span className="text-slate-500 dark:text-slate-500 text-[11px] mr-0.5">$</span>
-                          <input
-                            type="number"
-                            step="any"
-                            value={eq.weeklyRate}
-                            disabled={readOnly}
-                            onChange={(e) => handleUpdateEquipmentCatalogItem(eq.id, 'weeklyRate', e.target.value)}
-                            aria-label={fieldLabel(t('product.ratesDrawer.equipmentWeeklyRate', 'Weekly rate'), eq.title)}
-                            className="w-full bg-transparent text-center outline-none text-slate-900 dark:text-slate-100 text-xs"
-                          />
-                        </div>
-                      </div>
-                      <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-1 text-center">
-                        <span className="text-[10px] text-slate-500 dark:text-slate-500 block">{t('product.ratesDrawer.monthly', 'Mo')}</span>
-                        <div className="flex items-center justify-center">
-                          <span className="text-slate-500 dark:text-slate-500 text-[11px] mr-0.5">$</span>
-                          <input
-                            type="number"
-                            step="any"
-                            value={eq.monthlyRate}
-                            disabled={readOnly}
-                            onChange={(e) => handleUpdateEquipmentCatalogItem(eq.id, 'monthlyRate', e.target.value)}
-                            aria-label={fieldLabel(t('product.ratesDrawer.equipmentMonthlyRate', 'Monthly rate'), eq.title)}
-                            className="w-full bg-transparent text-center outline-none text-slate-900 dark:text-slate-100 text-xs"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-slate-100 dark:border-slate-700/60">
-                      <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1">
-                        <span className="text-[10px] text-slate-500 dark:text-slate-500">{t('product.ratesDrawer.deliveryFee', 'Delivery:')}</span>
-                        <div className="flex items-center">
-                          <span className="text-slate-500 dark:text-slate-500 text-[11px] mr-0.5">$</span>
-                          <input
-                            type="number"
-                            step="any"
-                            value={eq.deliveryFee}
-                            disabled={readOnly}
-                            onChange={(e) => handleUpdateEquipmentCatalogItem(eq.id, 'deliveryFee', e.target.value)}
-                            aria-label={fieldLabel(t('product.ratesDrawer.equipmentDeliveryFee', 'Delivery fee'), eq.title)}
-                            className="w-14 bg-transparent text-right outline-none text-slate-900 dark:text-slate-100 text-xs"
-                          />
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1">
-                        <span className="text-[10px] text-slate-500 dark:text-slate-500">{t('product.ratesDrawer.fuelSurcharge', 'Fuel %:')}</span>
-                        <div className="flex items-center">
-                          <input
-                            type="number"
-                            step="any"
-                            value={eq.fuelSurchargePct}
-                            disabled={readOnly}
-                            onChange={(e) => handleUpdateEquipmentCatalogItem(eq.id, 'fuelSurchargePct', e.target.value)}
-                            aria-label={fieldLabel(t('product.ratesDrawer.equipmentFuelSurcharge', 'Fuel surcharge %'), eq.title)}
-                            className="w-10 bg-transparent text-right outline-none text-slate-900 dark:text-slate-100 text-xs"
-                          />
-                          <span className="text-slate-500 dark:text-slate-500 text-[11px] ml-0.5">%</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {!readOnly && (
-                <button
-                  type="button"
-                  onClick={handleAddCustomEquipment}
-                  className="mt-3 w-full py-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 bg-white dark:bg-slate-800 border border-dashed border-blue-200 dark:border-blue-800/80 rounded-xl transition cursor-pointer"
-                >
-                  + {t('product.ratesDrawer.addCustomEquipment', 'Add Custom Equipment Preset')}
-                </button>
-              )}
-            </section>
           )}
 
           {/* Trenching & Earthwork */}

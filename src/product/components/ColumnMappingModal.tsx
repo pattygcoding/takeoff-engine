@@ -2,9 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Shuffle, X, Sparkles, Loader2 } from 'lucide-react';
 import { useTranslation } from '@/core/components/context/I18nContext';
 import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
+import { formatCurrency } from '@/product/lib/calculations';
+import { getColumnCellValue, isNumericColumnType } from '@/product/lib/takeoffColumns';
 import type {
   AiAssistResult,
   AiAssistUsage,
+  AiCalculationSummary,
   AiProjectMeta,
   ColumnDefinition,
   QuoteMetadata,
@@ -20,12 +23,35 @@ export interface ModalTargetOption {
   label: string;
 }
 
+/** How many dynamic columns the preview table shows before it scrolls horizontally. */
+const PREVIEW_COLUMN_LIMIT = 12;
+/** How many parsed rows the preview table shows. */
+const PREVIEW_ROW_LIMIT = 8;
+
+/** Human-readable description of the calculation plan (which columns produced each row's amount). */
+function calculationModeLabel(
+  calculation: AiCalculationSummary | undefined,
+  t: (key: string, fallback?: string) => string,
+) {
+  switch (calculation?.amountMode) {
+    case 'column':
+      return t('product.columnMappingModal.modeColumn', 'From the sheet\u2019s amount column');
+    case 'quantity_x_rate':
+      return t('product.columnMappingModal.modeQuantityRate', 'Quantity \u00d7 unit price');
+    case 'sum':
+      return t('product.columnMappingModal.modeSum', 'Sum of the sheet\u2019s money columns');
+    default:
+      return t('product.columnMappingModal.modeNone', 'No prices on this sheet');
+  }
+}
+
 /**
  * AI parse review modal.
  *
  * The AI parser is the only spreadsheet parser, so this modal is a review screen rather than a manual
- * mapping editor: it shows the AI's parse result (line items, confidence, applied settings), lets the
- * user switch worksheet tab / table area to re-parse that target, and confirms the import.
+ * mapping editor: it shows the AI's parse result (dynamic columns, parsed line items, how the final
+ * total was calculated, applied settings), lets the user switch worksheet tab / table area to
+ * re-parse that target, and confirms the import.
  */
 export default function ColumnMappingModal({
   sheetNames = [],
@@ -64,13 +90,11 @@ export default function ColumnMappingModal({
     items?: TakeoffItem[];
     errors?: string[];
     checksum?: Record<string, unknown>;
-    detectedLaborMode?: string;
+    calculation?: AiCalculationSummary;
     columns?: ColumnDefinition[];
     quoteMeta?: QuoteMetadata;
     quoteSections?: QuoteSections;
     scopeItems?: ScopeItem[];
-    listedQuoteTotal?: number;
-    pricedColumnBasis?: 'unit' | 'line_total';
     ratesOverrides?: Partial<Rates>;
     projectMeta?: AiProjectMeta;
     settingsApplied?: string[];
@@ -159,13 +183,11 @@ export default function ColumnMappingModal({
       items: Array.isArray(aiResult.items) ? aiResult.items : [],
       errors: aiResult.errors || [],
       checksum: aiResult.checksum,
-      detectedLaborMode: aiResult.detectedLaborMode,
+      calculation: aiResult.calculation,
       columns: aiResult.columns,
       quoteMeta: aiResult.quoteMeta,
       quoteSections: aiResult.quoteSections,
       scopeItems: aiResult.scopeItems,
-      listedQuoteTotal: aiResult.listedQuoteTotal,
-      pricedColumnBasis: aiResult.pricedColumnBasis,
       ratesOverrides: aiResult.ratesOverrides,
       projectMeta: aiResult.projectMeta,
       settingsApplied: aiResult.settingsApplied,
@@ -175,7 +197,9 @@ export default function ColumnMappingModal({
 
   const hasMultipleSheets = sheets.length > 1 && Boolean(onSheetChange);
   const hasSubTables = tables.length > 1 && Boolean(onTableChange);
-  const previewItems = (aiResult?.items ?? []).slice(0, 5);
+  const previewColumns = (aiResult?.columns ?? []).slice(0, PREVIEW_COLUMN_LIMIT);
+  const previewItems = (aiResult?.items ?? []).slice(0, PREVIEW_ROW_LIMIT);
+  const calculation = aiResult?.calculation;
   const settingsApplied = Array.isArray(aiResult?.settingsApplied) ? aiResult.settingsApplied : [];
   const canConfirm = Boolean(aiResult) && !aiRunning && (aiResult?.items?.length ?? 0) > 0;
   const confidencePct = Math.round((aiResult?.confidence ?? 0) * 100);
@@ -188,6 +212,9 @@ export default function ColumnMappingModal({
       : aiExhausted
         ? t('product.aiAssist.quotaHint', { max: usage?.max ?? 0 })
         : null;
+  const listedTotal = calculation?.listedTotal ?? 0;
+  const computedTotal = calculation?.computedTotal ?? 0;
+  const hasListedTotal = listedTotal > 0;
 
   return (
     <AccessibleDialog
@@ -195,7 +222,7 @@ export default function ColumnMappingModal({
       aria-labelledby="column-mapping-title"
       onClose={onCancel}
     >
-      <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl max-w-3xl w-full p-6 sm:p-7 border border-slate-200 dark:border-slate-800 max-h-[90vh] flex flex-col my-auto text-slate-900 dark:text-slate-100">
+      <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl max-w-4xl w-full p-6 sm:p-7 border border-slate-200 dark:border-slate-800 max-h-[90vh] flex flex-col my-auto text-slate-900 dark:text-slate-100">
         {/* Modal Header */}
         <div className="pb-4 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-start justify-between gap-3">
@@ -290,7 +317,7 @@ export default function ColumnMappingModal({
             ) : (
               <X className="w-4 h-4 shrink-0" aria-hidden="true" />
             )}
-            <div className="space-y-0.5">
+            <div className="space-y-0.5 min-w-0">
               <p className="font-semibold">
                 {aiRunning
                   ? t('product.aiAssist.runningTitle')
@@ -326,42 +353,99 @@ export default function ColumnMappingModal({
           </div>
         )}
 
-        <div className="overflow-y-auto flex-1 my-4 pr-1 space-y-6">
+        <div className="overflow-y-auto flex-1 my-4 pr-1 space-y-5">
           {lockedReason && !aiResult && (
             <p className="text-xs text-slate-500 dark:text-slate-400">{lockedReason}</p>
           )}
 
-          {/* Preview of the AI-parsed line items (first 5) */}
-          {previewItems.length > 0 && (
+          {/* How the final total was calculated from the sheet's own columns */}
+          {calculation && (
+            <div>
+              <h3 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
+                {t('product.columnMappingModal.calculationTitle', 'Calculation')}
+              </h3>
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 p-3 text-xs flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                  {calculationModeLabel(calculation, t)}
+                </span>
+                <span className="text-slate-600 dark:text-slate-300">
+                  {t('product.columnMappingModal.calculationRows', { count: calculation.lineCount })}
+                </span>
+                <span className="text-slate-600 dark:text-slate-300">
+                  {t('product.columnMappingModal.calculationComputed', 'Computed total')}:{' '}
+                  <strong className="font-mono text-slate-900 dark:text-white">{formatCurrency(computedTotal)}</strong>
+                </span>
+                {hasListedTotal && (
+                  <span className="text-slate-600 dark:text-slate-300">
+                    {t('product.columnMappingModal.calculationListed', 'Printed total')}:{' '}
+                    <strong className="font-mono text-slate-900 dark:text-white">{formatCurrency(listedTotal)}</strong>
+                  </span>
+                )}
+                {hasListedTotal && (
+                  <span
+                    className={`font-semibold ${
+                      calculation.matches
+                        ? 'text-emerald-700 dark:text-emerald-300'
+                        : 'text-amber-700 dark:text-amber-300'
+                    }`}
+                  >
+                    {calculation.matches
+                      ? t('product.columnMappingModal.calculationMatches', 'Matches the printed total')
+                      : t('product.columnMappingModal.calculationMismatch', 'Does not match the printed total')}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Preview of the AI's dynamic columns and parsed line items */}
+          {previewColumns.length > 0 && previewItems.length > 0 && (
             <div>
               <h3 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
                 {t('product.columnMappingModal.livePreviewHeader')}
               </h3>
-              <div tabIndex={0} className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto bg-slate-50 dark:bg-slate-800/40 text-xs">
-                <table aria-label={t('product.columnMappingModal.livePreviewHeader')} className="w-full text-left border-collapse">
+              <div
+                tabIndex={0}
+                className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto bg-slate-50 dark:bg-slate-800/40 text-xs"
+              >
+                <table
+                  aria-label={t('product.columnMappingModal.livePreviewHeader')}
+                  className="w-full text-left border-collapse"
+                >
                   <thead>
                     <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-800">
-                      <th scope="col" className="p-2 text-slate-600 dark:text-slate-300 font-semibold">{t('product.columnMappingModal.tableHeaderSystem')}</th>
-                      <th scope="col" className="p-2 text-slate-600 dark:text-slate-300 font-semibold">{t('product.columnMappingModal.tableHeaderDescription')}</th>
-                      <th scope="col" className="p-2 text-slate-600 dark:text-slate-300 font-semibold">{t('product.columnMappingModal.tableHeaderSizeSpec')}</th>
-                      <th scope="col" className="p-2 text-slate-600 dark:text-slate-300 font-semibold">{t('product.columnMappingModal.tableHeaderQuantity')}</th>
-                      <th scope="col" className="p-2 text-slate-600 dark:text-slate-300 font-semibold">{t('product.columnMappingModal.tableHeaderUnit')}</th>
-                      <th scope="col" className="p-2 text-slate-600 dark:text-slate-300 font-semibold">{t('product.columnMappingModal.tableHeaderDepth')}</th>
-                      <th scope="col" className="p-2 text-slate-600 dark:text-slate-300 font-semibold">{t('product.columnMappingModal.tableHeaderMaterialCost', 'Mat $/Unit')}</th>
+                      {previewColumns.map((column) => (
+                        <th
+                          key={column.key}
+                          scope="col"
+                          className={`p-2 text-slate-600 dark:text-slate-300 font-semibold whitespace-nowrap ${
+                            isNumericColumnType(column.type) ? 'text-right' : 'text-left'
+                          }`}
+                        >
+                          {column.label}
+                        </th>
+                      ))}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200/60 dark:divide-slate-800 bg-white dark:bg-slate-900">
                     {previewItems.map((item, index) => (
                       <tr key={String(item.id ?? index)} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50">
-                        <td className="p-2 text-slate-700 dark:text-slate-300 font-mono text-[11px] truncate max-w-[120px]">{item.system || '-'}</td>
-                        <td className="p-2 text-slate-700 dark:text-slate-300 font-medium truncate max-w-[180px]">{item.description || '-'}</td>
-                        <td className="p-2 text-slate-600 dark:text-slate-400 text-[11px] truncate max-w-[120px]">{item.sizeSpec || '-'}</td>
-                        <td className="p-2 text-slate-900 dark:text-white font-bold font-mono">{item.quantity ?? '-'}</td>
-                        <td className="p-2 text-slate-600 dark:text-slate-400 text-[11px]">{item.unit || '-'}</td>
-                        <td className="p-2 text-slate-500 dark:text-slate-400 font-mono text-[11px]">{item.avgDepthFt ?? 0}</td>
-                        <td className="p-2 text-slate-700 dark:text-slate-300 font-mono text-[11px]">
-                          {typeof item.materialCostPerUnit === 'number' ? `$${item.materialCostPerUnit.toFixed(2)}` : item.materialCostPerUnit ?? '$0.00'}
-                        </td>
+                        {previewColumns.map((column) => {
+                          const value = getColumnCellValue(item, column);
+                          const empty = value === null || value === undefined || value === '';
+                          return (
+                            <td
+                              key={column.key}
+                              className={`p-2 text-slate-700 dark:text-slate-300 ${
+                                isNumericColumnType(column.type)
+                                  ? 'text-right font-mono whitespace-nowrap'
+                                  : 'truncate max-w-[220px]'
+                              }`}
+                            >
+                              {empty ? '-' : String(value)}
+                            </td>
+                          );
+                        })}
                       </tr>
                     ))}
                   </tbody>
@@ -415,7 +499,3 @@ export default function ColumnMappingModal({
     </AccessibleDialog>
   );
 }
-
-
-
-

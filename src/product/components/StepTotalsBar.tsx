@@ -5,13 +5,8 @@ import { formatMarkupBasisNote, formatMarkupLine } from '@/product/lib/markupFor
 import { useTranslation } from '@/core/components/context/I18nContext';
 import type { EstimateTotals } from '@/types/models';
 
-/** Combined equipment line-item cost plus lump sum, matching ResultsStep. */
-function equipmentLineTotal(totals: EstimateTotals): number {
-  return (totals.totalEquipmentLineItemCost ?? 0) + (totals.equipmentLumpSum ?? 0);
-}
-
-/** Sub-label noting the equipment mobilisation portion, when present. */
-function equipmentMobNote(totals: EstimateTotals): string | undefined {
+/** Sub-label noting the mobilisation allowance included in the direct cost, when present. */
+function mobilizationNote(totals: EstimateTotals): string | undefined {
   if ((totals.equipmentLumpSum ?? 0) <= 0) return undefined;
   return `Incl. ${formatCurrency(totals.equipmentLumpSum)} mob`;
 }
@@ -45,8 +40,10 @@ export default function StepTotalsBar({
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
 
-  const hasEquipmentLineItems = (totals.totalEquipmentLineItemCost ?? 0) > 0;
-  const equipmentTotal = hasEquipmentLineItems ? equipmentLineTotal(totals) : (totals.equipmentLumpSum ?? 0);
+  const hasLineItems = (totals.totalLineItemAmount ?? 0) > 0;
+  const lineItemsTotal = hasLineItems
+    ? (totals.totalLineItemAmount ?? 0) + (totals.equipmentLumpSum ?? 0)
+    : (totals.equipmentLumpSum ?? 0);
   const isEmpty = itemCount === 0;
 
   const status = loading
@@ -74,11 +71,11 @@ export default function StepTotalsBar({
               value={formatCurrency(totals.totalLaborCost)}
               sub={t('product.resultsStep.laborHrs', { count: formatNumber(totals.totalLaborHours) })}
             />
-            {hasEquipmentLineItems ? (
+            {hasLineItems ? (
               <BreakdownCard
-                label={t('product.resultsStep.equipmentLineItems', 'Equipment & Machinery')}
-                value={formatCurrency(equipmentLineTotal(totals))}
-                sub={equipmentMobNote(totals)}
+                label={t('product.resultsStep.lineItemsCard', 'Line Items (from sheet)')}
+                value={formatCurrency(lineItemsTotal)}
+                sub={mobilizationNote(totals)}
               />
             ) : (
               <BreakdownCard
@@ -143,8 +140,12 @@ export default function StepTotalsBar({
               sub={t('product.resultsStep.laborHrs', { count: formatNumber(totals.totalLaborHours) })}
             />
             <Stat
-              label={t('product.liveTotals.equipmentShort', 'Equip / Mob')}
-              value={formatCurrency(equipmentTotal)}
+              label={
+                hasLineItems
+                  ? t('product.liveTotals.lineItemsShort', 'Line items')
+                  : t('product.liveTotals.equipmentShort', 'Equip / Mob')
+              }
+              value={formatCurrency(lineItemsTotal)}
             />
             <Stat
               label={t('product.resultsStep.totalDirectCost')}

@@ -1,15 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { buildMappingModalDataFromItems, getTargetFields } from '@/product/lib/csv';
+import { buildMappingModalDataFromItems } from '@/product/lib/csv';
 import type { ColumnDefinition, TakeoffItem } from '@/types/models';
 
 /**
- * The "Match Columns" modal can be opened straight from the items in state, with no raw file. The
- * passthrough columns and their values must survive that path, or re-mapping would silently drop the
- * extra data the estimator imported.
+ * The review modal can be opened straight from the items in state, with no raw file. The derived
+ * column schema and the row values must survive that path, or re-reading the sheet would silently
+ * drop the data the estimator imported.
  */
-describe('buildMappingModalDataFromItems with passthrough columns', () => {
+describe('buildMappingModalDataFromItems', () => {
   const t = (key: string) => key;
-  const fieldLabels = getTargetFields(t).map((field) => field.label);
 
   const items: TakeoffItem[] = [
     {
@@ -30,25 +29,19 @@ describe('buildMappingModalDataFromItems with passthrough columns', () => {
     },
   ];
 
-  it('keeps the canonical headers and rows when there is nothing extra to carry', () => {
-    const data = buildMappingModalDataFromItems([{ id: 'a', description: 'Pipe' }], t);
-
-    expect(data.headers).toEqual(fieldLabels);
-    expect(data.columns?.filter((column) => column.source === 'canonical')).toHaveLength(fieldLabels.length);
-    expect(data.columns?.some((column) => column.source !== 'canonical')).toBe(false);
-  });
-
-  it('adds a column per passthrough key found on the items', () => {
+  it('derives a column per legacy field and per dynamic key present on the rows', () => {
     const data = buildMappingModalDataFromItems(items, t);
 
-    // Generated keys are prettified back into a readable header.
-    expect(data.headers).toEqual([...fieldLabels, 'Po Number', 'Area']);
+    expect(data.headers).toEqual(['System', 'Description', 'Size / Spec', 'Qty', 'Unit', 'Po Number', 'Area']);
+    expect(data.columns?.every((column) => column.source === 'imported')).toBe(true);
   });
 
-  it('carries the passthrough values into the preview rows', () => {
+  it('carries the row values into the preview rows, keeping empty cells', () => {
     const data = buildMappingModalDataFromItems(items, t);
     const [first, second] = data.rawRows ?? [];
 
+    expect(first.Description).toBe('Pipe');
+    expect(first.Qty).toBe('10');
     expect(first['Po Number']).toBe('PO-1');
     expect(first.Area).toBe('12');
     // A row without the column keeps an empty cell rather than dropping the column.
@@ -56,34 +49,32 @@ describe('buildMappingModalDataFromItems with passthrough columns', () => {
     expect(second.Area).toBe('');
   });
 
-  it('infers the value kind of each reconstructed column', () => {
+  it('infers the value kind of each derived column', () => {
     const data = buildMappingModalDataFromItems(items, t);
     const byLabel = Object.fromEntries((data.columns ?? []).map((column) => [column.label, column]));
 
     expect(byLabel['Po Number'].type).toBe('text');
     expect(byLabel.Area.type).toBe('number');
+    expect(byLabel.Qty.type).toBe('number');
   });
 
-  it('prefers an explicit schema, so a user rename is preserved', () => {
+  it('prefers an explicit schema, so a user rename and document flag are preserved', () => {
     const columns: ColumnDefinition[] = [
       { key: 'col_po_number', label: 'Purchase Order', type: 'text', field: null, source: 'user', includeInDocuments: true },
     ];
 
     const data = buildMappingModalDataFromItems(items, t, columns);
 
-    expect(data.headers).toEqual([...fieldLabels, 'Purchase Order']);
+    expect(data.headers).toEqual(['Purchase Order']);
     expect((data.rawRows ?? [])[0]['Purchase Order']).toBe('PO-1');
-    const custom = (data.columns ?? []).filter((column) => column.source !== 'canonical');
-    expect(custom).toHaveLength(1);
-    expect(custom[0].includeInDocuments).toBe(true);
+    expect(data.columns).toHaveLength(1);
+    expect(data.columns?.[0].includeInDocuments).toBe(true);
   });
 
-  it('never lifts a canonical field into a passthrough column', () => {
-    const data = buildMappingModalDataFromItems(items, t);
-    const customKeys = (data.columns ?? []).filter((column) => column.source !== 'canonical').map((column) => column.key);
+  it('derives no columns for an item with no values at all', () => {
+    const data = buildMappingModalDataFromItems([{ id: 'a', description: 'Pipe' }], t);
 
-    expect(customKeys).not.toContain('quantity');
-    expect(customKeys).not.toContain('item_description');
-    expect(customKeys).toEqual(['col_po_number', 'col_area']);
+    expect(data.headers).toEqual(['Description']);
+    expect(data.columns).toHaveLength(1);
   });
 });

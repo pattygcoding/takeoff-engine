@@ -127,26 +127,20 @@ export default function UploadStep({
 
   const handleMappingConfirm = ({
     items,
-    detectedLaborMode,
     columns,
     quoteMeta,
     quoteSections,
     scopeItems,
-    listedQuoteTotal,
-    pricedColumnBasis,
     ratesOverrides,
     projectMeta,
     settingsApplied,
     aiMappingData,
   }: {
     items?: TakeoffItem[];
-    detectedLaborMode?: string;
     columns?: ColumnDefinition[];
     quoteMeta?: QuoteMetadata;
     quoteSections?: QuoteSections;
     scopeItems?: ScopeItem[];
-    listedQuoteTotal?: number;
-    pricedColumnBasis?: 'unit' | 'line_total';
     ratesOverrides?: Partial<Rates>;
     projectMeta?: AiProjectMeta;
     settingsApplied?: string[];
@@ -162,15 +156,12 @@ export default function UploadStep({
     const resolvedSettingsApplied = settingsApplied ?? aiMappingData?.settingsApplied;
     if (items && items.length > 0) {
       onItemsParsed(items, {
-        detectedLaborMode,
         file: currentUploadedFile,
         mappingData: {
           ...(aiMappingData ?? {}),
           ...(resolvedQuoteMeta ? { quoteMeta: resolvedQuoteMeta } : {}),
           ...(resolvedQuoteSections ? { quoteSections: resolvedQuoteSections } : {}),
           ...(resolvedScopeItems ? { scopeItems: resolvedScopeItems } : {}),
-          ...(listedQuoteTotal !== undefined ? { listedQuoteTotal } : {}),
-          ...(pricedColumnBasis ? { pricedColumnBasis } : {}),
         },
         columns: columns ?? aiMappingData?.columns,
         quoteMeta: resolvedQuoteMeta,
@@ -377,138 +368,17 @@ export default function UploadStep({
               {t('product.uploadStep.supportedColumnsHint')}
             </span>
           </span>
-          <ChevronDown
-            className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-open:rotate-180"
-            aria-hidden="true"
-          />
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
         </summary>
-
-        <div className="px-5 pb-5 pt-2 border-t border-slate-200/80 dark:border-slate-800">
-          <p className="font-bold text-slate-800 dark:text-slate-100 mb-1 text-xs">{t('product.uploadStep.ingestionTitle')}</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mb-3 leading-relaxed">
+        <div className="px-5 pb-5 pt-3 border-t border-slate-200/80 dark:border-slate-800 space-y-2">
+          <p className="font-bold text-slate-800 dark:text-slate-100 text-xs">{t('product.uploadStep.ingestionTitle')}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
             {t('product.uploadStep.ingestionDescription')}
           </p>
-
-        <div className="space-y-4 my-3">
-          <div>
-            <div className="text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-              {t('product.uploadStep.standardFieldsTitle', 'Standard Fields:')}
-            </div>
-            <code className="text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 block overflow-x-auto text-slate-800 dark:text-slate-200 font-mono">
-              {t('product.uploadStep.standardFieldsList', 'system, item_description, size_spec, quantity, unit, avg_depth_ft')}
-            </code>
-          </div>
-
-          <div>
-            <div className="text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-              {t('product.uploadStep.optionalFieldsTitle', 'Optional Fields:')}
-            </div>
-            <code className="text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 block overflow-x-auto text-slate-800 dark:text-slate-200 font-mono">
-              {t('product.uploadStep.optionalFieldsList', 'material_cost_per_unit, labor_hours_per_unit, labor_unit_cost')}
-            </code>
-          </div>
-
-          <div>
-            <div className="text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-              {t('product.uploadStep.fieldExamplesTitle', 'Supported Column Names & Value Examples:')}
-            </div>
-            <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 space-y-3 text-xs">
-              <div className="space-y-2.5">
-                <div className="border-b border-slate-100 dark:border-slate-700/60 pb-2.5">
-                  <div className="flex flex-wrap items-baseline gap-1.5">
-                    <span className="font-mono font-bold text-blue-600 dark:text-blue-400">system</span>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">({t('product.uploadStep.headersLabel', 'Header aliases')}: <span className="font-mono text-slate-700 dark:text-slate-300">{t('product.uploadStep.exampleSystemHeaders', 'System, Trade, Phase, Division, Div, Category')}</span>)</span>
-                  </div>
-                  <div className="text-slate-600 dark:text-slate-300 font-mono text-[11px] mt-0.5 pl-2">
-                    <span className="text-slate-500 dark:text-slate-500">{t('product.uploadStep.valuesLabel', 'Sample values')}:</span> {t('product.uploadStep.exampleSystem', 'Plumbing, 02-31-00, Earthwork, Div 22, Site Utilities')}
-                  </div>
-                </div>
-
-                <div className="border-b border-slate-100 dark:border-slate-700/60 pb-2.5">
-                  <div className="flex flex-wrap items-baseline gap-1.5">
-                    <span className="font-mono font-bold text-blue-600 dark:text-blue-400">item_description</span>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">({t('product.uploadStep.headersLabel', 'Header aliases')}: <span className="font-mono text-slate-700 dark:text-slate-300">{t('product.uploadStep.exampleItemDescriptionHeaders', 'Description, Item Description, Scope, Name, Line Item, Item')}</span>)</span>
-                  </div>
-                  <div className="text-slate-600 dark:text-slate-300 font-mono text-[11px] mt-0.5 pl-2">
-                    <span className="text-slate-500 dark:text-slate-500">{t('product.uploadStep.valuesLabel', 'Sample values')}:</span> {t('product.uploadStep.exampleItemDescription', '4" PVC Sanitary Sewer Pipe, Trench Excavation, Water Main')}
-                  </div>
-                </div>
-
-                <div className="border-b border-slate-100 dark:border-slate-700/60 pb-2.5">
-                  <div className="flex flex-wrap items-baseline gap-1.5">
-                    <span className="font-mono font-bold text-blue-600 dark:text-blue-400">size_spec</span>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">({t('product.uploadStep.headersLabel', 'Header aliases')}: <span className="font-mono text-slate-700 dark:text-slate-300">{t('product.uploadStep.exampleSizeSpecHeaders', 'Size, Spec, Size/Spec, Pipe Size, Dimension, Material')}</span>)</span>
-                  </div>
-                  <div className="text-slate-600 dark:text-slate-300 font-mono text-[11px] mt-0.5 pl-2">
-                    <span className="text-slate-500 dark:text-slate-500">{t('product.uploadStep.valuesLabel', 'Sample values')}:</span> {t('product.uploadStep.exampleSizeSpec', '4" SCH-40, 6" SDR-35, 1/2" Type L, 8" C900')}
-                  </div>
-                </div>
-
-                <div className="border-b border-slate-100 dark:border-slate-700/60 pb-2.5">
-                  <div className="flex flex-wrap items-baseline gap-1.5">
-                    <span className="font-mono font-bold text-blue-600 dark:text-blue-400">quantity</span>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">({t('product.uploadStep.headersLabel', 'Header aliases')}: <span className="font-mono text-slate-700 dark:text-slate-300">{t('product.uploadStep.exampleQuantityHeaders', 'Qty, Quantity, Takeoff Qty, Amount, Est Qty, Count')}</span>)</span>
-                  </div>
-                  <div className="text-slate-600 dark:text-slate-300 font-mono text-[11px] mt-0.5 pl-2">
-                    <span className="text-slate-500 dark:text-slate-500">{t('product.uploadStep.valuesLabel', 'Sample values')}:</span> {t('product.uploadStep.exampleQuantity', '150, 2,450.50, 12, 500')}
-                  </div>
-                </div>
-
-                <div className="border-b border-slate-100 dark:border-slate-700/60 pb-2.5">
-                  <div className="flex flex-wrap items-baseline gap-1.5">
-                    <span className="font-mono font-bold text-blue-600 dark:text-blue-400">unit</span>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">({t('product.uploadStep.headersLabel', 'Header aliases')}: <span className="font-mono text-slate-700 dark:text-slate-300">{t('product.uploadStep.exampleUnitHeaders', 'Unit, UOM, Units, Unit of Measure, Measure')}</span>)</span>
-                  </div>
-                  <div className="text-slate-600 dark:text-slate-300 font-mono text-[11px] mt-0.5 pl-2">
-                    <span className="text-slate-500 dark:text-slate-500">{t('product.uploadStep.valuesLabel', 'Sample values')}:</span> {t('product.uploadStep.exampleUnit', 'LF, FT, EA, CY, SY, SQ FT, TONS, M, LBS')}
-                  </div>
-                </div>
-
-                <div className="border-b border-slate-100 dark:border-slate-700/60 pb-2.5">
-                  <div className="flex flex-wrap items-baseline gap-1.5">
-                    <span className="font-mono font-bold text-blue-600 dark:text-blue-400">avg_depth_ft</span>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">({t('product.uploadStep.headersLabel', 'Header aliases')}: <span className="font-mono text-slate-700 dark:text-slate-300">{t('product.uploadStep.exampleAvgDepthFtHeaders', 'Depth, Avg Depth, Depth (ft), Average Depth, Trench Depth')}</span>)</span>
-                  </div>
-                  <div className="text-slate-600 dark:text-slate-300 font-mono text-[11px] mt-0.5 pl-2">
-                    <span className="text-slate-500 dark:text-slate-500">{t('product.uploadStep.valuesLabel', 'Sample values')}:</span> {t('product.uploadStep.exampleAvgDepthFt', '4.5, 6.0, 8, 3.5\'')}
-                  </div>
-                </div>
-
-                <div className="border-b border-slate-100 dark:border-slate-700/60 pb-2.5">
-                  <div className="flex flex-wrap items-baseline gap-1.5">
-                    <span className="font-mono font-bold text-blue-600 dark:text-blue-400">material_cost_per_unit</span>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">({t('product.uploadStep.headersLabel', 'Header aliases')}: <span className="font-mono text-slate-700 dark:text-slate-300">{t('product.uploadStep.exampleMaterialCostHeaders', 'Material $/Unit, Material Unit Cost, Mat Rate, Material Price')}</span>)</span>
-                  </div>
-                  <div className="text-slate-600 dark:text-slate-300 font-mono text-[11px] mt-0.5 pl-2">
-                    <span className="text-slate-500 dark:text-slate-500">{t('product.uploadStep.valuesLabel', 'Sample values')}:</span> {t('product.uploadStep.exampleMaterialCostPerUnit', '$18.50, 42.00, $1,250.00')}
-                  </div>
-                </div>
-
-                <div className="border-b border-slate-100 dark:border-slate-700/60 pb-2.5">
-                  <div className="flex flex-wrap items-baseline gap-1.5">
-                    <span className="font-mono font-bold text-blue-600 dark:text-blue-400">labor_hours_per_unit</span>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">({t('product.uploadStep.headersLabel', 'Header aliases')}: <span className="font-mono text-slate-700 dark:text-slate-300">{t('product.uploadStep.exampleLaborHoursHeaders', 'Labor Hrs/Unit, Labor Hours, Crew Hrs/Unit, Manhours/Unit')}</span>)</span>
-                  </div>
-                  <div className="text-slate-600 dark:text-slate-300 font-mono text-[11px] mt-0.5 pl-2">
-                    <span className="text-slate-500 dark:text-slate-500">{t('product.uploadStep.valuesLabel', 'Sample values')}:</span> {t('product.uploadStep.exampleLaborHoursPerUnit', '0.25, 1.5, 0.08 hrs/unit')}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex flex-wrap items-baseline gap-1.5">
-                    <span className="font-mono font-bold text-blue-600 dark:text-blue-400">labor_unit_cost</span>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">({t('product.uploadStep.headersLabel', 'Header aliases')}: <span className="font-mono text-slate-700 dark:text-slate-300">{t('product.uploadStep.exampleLaborUnitCostHeaders', 'Labor $/Unit, Labor Unit Rate, Labor Rate/Unit, Labor Cost/Unit')}</span>)</span>
-                  </div>
-                  <div className="text-slate-600 dark:text-slate-300 font-mono text-[11px] mt-0.5 pl-2">
-                    <span className="text-slate-500 dark:text-slate-500">{t('product.uploadStep.valuesLabel', 'Sample values')}:</span> {t('product.uploadStep.exampleLaborUnitCost', '$15.00/LF, $65.00/EA, 25.00')}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            {t('product.uploadStep.dynamicColumnsNote', 'The AI reads whatever columns your file has — no fixed template is required. Common examples are Trade, Item, Description, Size, Quantity, Unit, Unit Price and Amount; every column it finds becomes an editable column in the grid, and the AI chooses how the row amounts and final total are calculated from them.')}
+          </p>
         </div>
-        </div>
-
       </details>
 
       <p className="mt-4 text-center text-[11px] text-slate-500 dark:text-slate-500">

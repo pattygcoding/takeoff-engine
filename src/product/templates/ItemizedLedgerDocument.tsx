@@ -1,5 +1,5 @@
 import React from 'react';
-import type { DocumentTemplateProps, EstimateLineItem } from '@/types/models';
+import type { DocumentTemplateProps } from '@/types/models';
 import type { DocumentColumn } from './DocumentHeaderSignoff';
 import { formatCurrency, formatNumber } from '@/product/lib/calculations';
 import { useTranslation } from '@/core/components/context/I18nContext';
@@ -20,12 +20,10 @@ const ACCENT = '#b45309';
 /**
  * 4. Itemized Job-Cost Ledger Document Layout
  */
-export default function ItemizedLedgerDocument({ estimate, branding, currentProject, rates }: Readonly<DocumentTemplateProps>) {
+export default function ItemizedLedgerDocument({ estimate, branding, currentProject }: Readonly<DocumentTemplateProps>) {
   const { totals = {}, bySystem = [] } = estimate;
   const { t } = useTranslation();
   const accent = branding?.brandColor || ACCENT;
-
-  const equipmentCost = (it: EstimateLineItem) => (rates?.excavatorHourlyRate || 0) * ((it.laborHours ?? 0) * 0.4);
 
   const columns: DocumentColumn[] = [
     ...customDocumentColumns(estimate),
@@ -36,7 +34,6 @@ export default function ItemizedLedgerDocument({ estimate, branding, currentProj
     { header: t(`${KEY}.colMat`), align: 'right', render: (it) => formatCurrency(it.materialCost) },
     { header: t(`${KEY}.colHrs`), align: 'right', render: (it) => formatNumber(it.laborHours) },
     { header: t(`${KEY}.colLabor`), align: 'right', render: (it) => formatCurrency(it.laborCost) },
-    { header: t(`${KEY}.colEquip`), align: 'right', render: (it) => formatCurrency(equipmentCost(it)) },
     { header: t(`${KEY}.colTotal`), align: 'right', strong: true, render: (it) => formatCurrency(it.directCost) },
   ];
 

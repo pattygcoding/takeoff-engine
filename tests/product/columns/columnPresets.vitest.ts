@@ -2,15 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { applyColumnPreset, columnPresetsApi, presetColumns } from '@/product/lib/columnPresets';
 import {
-  CANONICAL_COLUMNS,
   MAX_CUSTOM_COLUMNS,
   customColumnsOf,
   mergeColumns,
 } from '@/product/lib/takeoffColumns';
 import type { ColumnDefinition, ColumnPreset } from '@/types/models';
-
-/** Mirrors the `t` fallback contract used by the grid. */
-const resolveLabel = (labelKey: string, fallback: string) => `${labelKey}|${fallback}`;
 
 const PO_COLUMN: ColumnDefinition = {
   key: 'col_po_number',
@@ -20,9 +16,7 @@ const PO_COLUMN: ColumnDefinition = {
   source: 'imported',
 };
 
-const currentSchema = (): ColumnDefinition[] => mergeColumns([PO_COLUMN], resolveLabel);
-
-const canonicalKeys = () => CANONICAL_COLUMNS.map((column) => column.key);
+const currentSchema = (): ColumnDefinition[] => mergeColumns([PO_COLUMN]);
 
 function presetRow(columns: ColumnDefinition[]): ColumnPreset {
   return { id: 'preset-1', name: 'House layout', columns_json: columns } as ColumnPreset;
@@ -34,51 +28,39 @@ function jsonResponse(body: unknown, ok = true) {
 }
 
 describe('applyColumnPreset', () => {
-  it('keeps the canonical set complete while applying the preset order, width and visibility', () => {
-    const applied = applyColumnPreset(
-      currentSchema(),
-      [
-        { key: 'col_vendor', label: 'Vendor', type: 'text', field: null, source: 'user' },
-        {
-          key: 'quantity',
-          label: 'Qty',
-          type: 'number',
-          field: 'quantity',
-          source: 'canonical',
-          width: 120,
-          hidden: true,
-        },
-      ],
-      resolveLabel,
-    );
+  it('applies the preset order, width and visibility', () => {
+    const applied = applyColumnPreset(currentSchema(), [
+      { key: 'col_vendor', label: 'Vendor', type: 'text', field: null, source: 'user' },
+      {
+        key: 'quantity',
+        label: 'Qty',
+        type: 'number',
+        field: 'quantity',
+        source: 'imported',
+        width: 120,
+        hidden: true,
+      },
+    ]);
 
     expect(applied[0].key).toBe('col_vendor');
     const quantity = applied.find((column) => column.key === 'quantity');
     expect(quantity?.width).toBe(120);
     expect(quantity?.hidden).toBe(true);
-
-    for (const key of canonicalKeys()) {
-      expect(applied.some((column) => column.key === key)).toBe(true);
-    }
   });
 
-  it('never orphans a passthrough column the project already holds', () => {
-    const applied = applyColumnPreset(
-      currentSchema(),
-      [{ key: 'col_vendor', label: 'Vendor', type: 'text', field: null, source: 'user' }],
-      resolveLabel,
-    );
+  it('never orphans a column the project already holds', () => {
+    const applied = applyColumnPreset(currentSchema(), [
+      { key: 'col_vendor', label: 'Vendor', type: 'text', field: null, source: 'user' },
+    ]);
 
     expect(applied.some((column) => column.key === 'col_po_number')).toBe(true);
     expect(applied.some((column) => column.key === 'col_vendor')).toBe(true);
   });
 
   it('lets the preset redefine a column it shares with the project, without duplicating it', () => {
-    const applied = applyColumnPreset(
-      currentSchema(),
-      [{ key: 'col_po_number', label: 'Purchase Order', type: 'number', field: null, source: 'user' }],
-      resolveLabel,
-    );
+    const applied = applyColumnPreset(currentSchema(), [
+      { key: 'col_po_number', label: 'Purchase Order', type: 'number', field: null, source: 'user' },
+    ]);
 
     const matches = applied.filter((column) => column.key === 'col_po_number');
     expect(matches).toHaveLength(1);
@@ -86,7 +68,7 @@ describe('applyColumnPreset', () => {
     expect(matches[0].type).toBe('number');
   });
 
-  it('caps the passthrough columns at the grid limit', () => {
+  it('caps the columns at the grid limit', () => {
     const presetColumns = Array.from({ length: MAX_CUSTOM_COLUMNS + 10 }, (_, index) => ({
       key: `col_preset_${index}`,
       label: `Preset ${index}`,
@@ -102,22 +84,15 @@ describe('applyColumnPreset', () => {
       source: 'user' as const,
     }));
 
-    const applied = applyColumnPreset(
-      mergeColumns(currentExtra, resolveLabel),
-      presetColumns,
-      resolveLabel,
-    );
+    const applied = applyColumnPreset(mergeColumns(currentExtra), presetColumns);
 
     expect(customColumnsOf(applied).length).toBeLessThanOrEqual(MAX_CUSTOM_COLUMNS);
   });
 
   it('treats an empty or malformed preset as a no-op schema', () => {
-    const applied = applyColumnPreset(currentSchema(), [], resolveLabel);
+    const applied = applyColumnPreset(currentSchema(), []);
 
     expect(applied.some((column) => column.key === 'col_po_number')).toBe(true);
-    for (const key of canonicalKeys()) {
-      expect(applied.some((column) => column.key === key)).toBe(true);
-    }
   });
 });
 

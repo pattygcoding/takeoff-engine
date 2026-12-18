@@ -1,14 +1,15 @@
 /**
  * Dynamic takeoff column helpers.
  *
- * The canonical columns are bound to the calculation engine and the document templates, so they are
- * always present. Every other column of an imported sheet is carried through as a passthrough column
- * that the user can rename, retype, delete, or flag for client-facing documents. This module owns the
- * ordered schema shared by the grid, the exporters, and the project save payload.
+ * Every column of the grid is dynamic: it comes from a sheet column the AI read (`imported`) or a
+ * column the user added (`user`). There are no hard-coded canonical columns — the schema is whatever
+ * the column list says, and the grid renders and edits every column by its declared value type.
+ * Columns migrated from projects saved before the dynamic grid keep a `field` binding to their
+ * legacy item property so their values stay readable and editable.
  */
-import type { ColumnDefinition, ColumnType, CustomFieldValues, TakeoffItem } from '@/types/models';
+import type { ColumnDefinition, ColumnRole, ColumnType, CustomFieldValues, TakeoffItem } from '@/types/models';
 
-/** Cap on passthrough columns, mirroring the backend's `MAX_CUSTOM_COLUMNS`. */
+/** Cap on the number of columns in one takeoff grid, mirroring the backend's `MAX_CUSTOM_COLUMNS`. */
 export const MAX_CUSTOM_COLUMNS = 50;
 /** Cap on a column header, mirroring the backend's `MAX_COLUMN_LABEL_LENGTH`. */
 export const MAX_COLUMN_LABEL_LENGTH = 120;
@@ -31,40 +32,11 @@ export const COLUMN_WIDTH_PRESETS: Array<{
 /** Every value kind a column may declare, in menu order. */
 export const COLUMN_TYPES: ColumnType[] = ['text', 'number', 'currency', 'percent', 'date', 'boolean'];
 
-/** Label resolver, matching the shape of the i18n `t` function. */
+/** Label resolver shape kept for preset callers. */
 export type ColumnLabelResolver = (labelKey: string, fallback: string) => string;
 
-/** A canonical (engine-bound) grid column. */
-export interface CanonicalColumnDef {
-  /** Canonical field key, matching the parser's target fields (or a client-only helper column). */
-  key: string;
-  /** i18n key for the header label. */
-  labelKey: string;
-  /** English fallback label. */
-  fallback: string;
-  type: ColumnType;
-}
-
-/**
- * Canonical columns in display order: the parser's target fields plus the labor-role picker.
- * These always render and can never be deleted, because the calculation engine reads them.
- */
-export const CANONICAL_COLUMNS: CanonicalColumnDef[] = [
-  { key: 'system', labelKey: 'product.takeoffGrid.system', fallback: 'System', type: 'text' },
-  { key: 'item_description', labelKey: 'product.takeoffGrid.description', fallback: 'Description', type: 'text' },
-  { key: 'size_spec', labelKey: 'product.takeoffGrid.sizeSpec', fallback: 'Size / Spec', type: 'text' },
-  { key: 'quantity', labelKey: 'product.takeoffGrid.quantity', fallback: 'Qty', type: 'number' },
-  { key: 'unit', labelKey: 'product.takeoffGrid.unit', fallback: 'Unit', type: 'text' },
-  { key: 'avg_depth_ft', labelKey: 'product.takeoffGrid.avgDepth', fallback: 'Avg Depth', type: 'number' },
-  { key: 'labor_role', labelKey: 'product.takeoffGrid.laborRoleCol', fallback: 'Labor Role', type: 'text' },
-  { key: 'material_cost_per_unit', labelKey: 'product.takeoffGrid.materialCostPerUnit', fallback: 'Material $/Unit', type: 'currency' },
-  { key: 'labor', labelKey: 'product.takeoffGrid.laborHoursPerUnit', fallback: 'Labor Hrs/Unit', type: 'number' },
-];
-
-const CANONICAL_KEYS = new Set(CANONICAL_COLUMNS.map((column) => column.key));
-
-/** Canonical column key -> the takeoff item property it edits. */
-export const CANONICAL_ITEM_FIELDS: Record<string, string> = {
+/** Legacy column key -> the takeoff item property it displays (saved projects only). */
+export const LEGACY_COLUMN_FIELDS: Record<string, string> = {
   system: 'system',
   item_description: 'description',
   size_spec: 'sizeSpec',
@@ -72,43 +44,35 @@ export const CANONICAL_ITEM_FIELDS: Record<string, string> = {
   unit: 'unit',
   avg_depth_ft: 'avgDepthFt',
   material_cost_per_unit: 'materialCostPerUnit',
-  labor_role: 'laborRoleId',
+  labor_hours_per_unit: 'laborHoursPerUnit',
+  labor_unit_cost: 'laborUnitCost',
   labor: 'laborHoursPerUnit',
 };
+
+/** Default label / type for each legacy column when a saved project has no schema stored. */
+const LEGACY_COLUMN_DEFAULTS: Record<string, { label: string; type: ColumnType }> = {
+  system: { label: 'System', type: 'text' },
+  item_description: { label: 'Description', type: 'text' },
+  size_spec: { label: 'Size / Spec', type: 'text' },
+  quantity: { label: 'Qty', type: 'number' },
+  unit: { label: 'Unit', type: 'text' },
+  avg_depth_ft: { label: 'Avg Depth', type: 'number' },
+  material_cost_per_unit: { label: 'Material $/Unit', type: 'currency' },
+  labor_hours_per_unit: { label: 'Labor Hrs/Unit', type: 'number' },
+  labor_unit_cost: { label: 'Labor $/Unit', type: 'currency' },
+  labor: { label: 'Labor Hrs/Unit', type: 'number' },
+};
+
+const VALID_ROLES: ColumnRole[] = ['description', 'group', 'quantity', 'unit', 'rate', 'amount'];
 
 /** True when a value is one of the supported column types. */
 export function isColumnType(value: unknown): value is ColumnType {
   return COLUMN_TYPES.includes(value as ColumnType);
 }
 
-/** True when a column key belongs to the always-present canonical set. */
-export function isCanonicalColumn(key: string): boolean {
-  return CANONICAL_KEYS.has(key);
-}
-
-/**
- * Columns the calculation engine reads, and so the only ones that can never be deleted.
- *
- * `quantity x rate` is the whole estimate, `unit` drives the trench-volume math (`LF` only),
- * `avg_depth_ft` supplies the depth for it, `labor_role` picks the hourly rate, and `system` groups
- * the by-system subtotals. Everything else — including the display-only canonical columns
- * (`item_description`, `size_spec`) and every passthrough column — may be removed.
- */
-export const CALCULATION_COLUMNS = [
-  'system',
-  'quantity',
-  'unit',
-  'avg_depth_ft',
-  'material_cost_per_unit',
-  'labor_role',
-  'labor',
-] as const;
-
-const CALCULATION_KEYS = new Set<string>(CALCULATION_COLUMNS);
-
-/** True when a column is required by the calculation engine. */
-export function isCalculationColumn(key: string): boolean {
-  return CALCULATION_KEYS.has(key);
+/** True when a value is one of the supported calculation roles. */
+function isColumnRole(value: unknown): value is ColumnRole {
+  return VALID_ROLES.includes(value as ColumnRole);
 }
 
 /** Clamps a px width into the resizeable range. */
@@ -128,93 +92,100 @@ export function isNumericColumnType(type: ColumnType): boolean {
   return type === 'number' || type === 'currency' || type === 'percent';
 }
 
-/** The canonical columns with their labels resolved for the active language. */
-export function canonicalColumnDefinitions(resolveLabel: ColumnLabelResolver): ColumnDefinition[] {
-  return CANONICAL_COLUMNS.map((column) => ({
-    key: column.key,
-    label: resolveLabel(column.labelKey, column.fallback),
-    type: column.type,
-    field: CANONICAL_ITEM_FIELDS[column.key] ?? null,
-    source: 'canonical' as const,
-    includeInDocuments: false,
-  }));
-}
-
-/** Normalises one persisted/incoming passthrough column into a well-formed definition, or null. */
+/** Normalises one persisted/incoming column into a well-formed definition, or null. */
 export function normalizeCustomColumn(column: ColumnDefinition | null | undefined): ColumnDefinition | null {
   if (!column || typeof column.key !== 'string' || column.key.trim() === '') return null;
   const key = column.key.trim().slice(0, MAX_COLUMN_LABEL_LENGTH);
-  if (isCanonicalColumn(key)) return null;
   const label = String(column.label ?? key).trim().slice(0, MAX_COLUMN_LABEL_LENGTH) || key;
   const width = normalizeColumnWidth(column.width);
+  // A legacy canonical column carries no field binding once re-imported, so bind it to its legacy
+  // item property to keep saved values visible.
+  const legacyField = LEGACY_COLUMN_FIELDS[key] ?? null;
+  const field =
+    typeof column.field === 'string' && column.field.trim() ? column.field.trim() : legacyField;
   return {
     key,
     label,
     type: isColumnType(column.type) ? column.type : 'text',
-    field: null,
-    source: column.source === 'imported' ? 'imported' : 'user',
+    field,
+    source: column.source === 'user' ? 'user' : 'imported',
+    ...(isColumnRole(column.role) ? { role: column.role } : {}),
     includeInDocuments: column.includeInDocuments === true,
-    // Only a real width is stored, so a column that sizes itself keeps a lean schema entry.
     ...(width === null ? {} : { width }),
+    ...(column.hidden === true ? { hidden: true } : {}),
   };
 }
 
 /**
- * Merges the always-present canonical columns with the passthrough columns of a parse/persisted
- * schema.
- *
- * The incoming schema is authoritative for *order* and for the per-column view state (width and
- * visibility), so a user who moved, resized or hid a column gets that layout back. Canonical entries
- * are rebuilt locally — their labels follow the active language and their types stay engine-bound —
- * while their width/hidden choices travel with the schema. Any canonical column the schema does not
- * mention (a project saved before that column existed) is appended in canonical order, so the
- * engine-bound set is always complete. Duplicate keys are dropped and the passthrough count capped.
+ * Normalises an incoming column schema (persisted, preset or AI-produced): drops duplicate/blank
+ * entries, normalises each column, migrates legacy canonical columns onto their item fields and
+ * caps the column count. The incoming order is authoritative.
  */
-export function mergeColumns(
-  incoming: ColumnDefinition[] | null | undefined,
-  resolveLabel: ColumnLabelResolver,
-): ColumnDefinition[] {
-  const canonicalByKey = new Map(
-    canonicalColumnDefinitions(resolveLabel).map((column) => [column.key, column]),
-  );
+export function mergeColumns(incoming: ColumnDefinition[] | null | undefined): ColumnDefinition[] {
   const seen = new Set<string>();
   const ordered: ColumnDefinition[] = [];
-  let customCount = 0;
 
   for (const candidate of incoming ?? []) {
+    if (ordered.length >= MAX_CUSTOM_COLUMNS) break;
     const key = String(candidate?.key ?? '').trim();
     if (!key || seen.has(key)) continue;
-
-    const canonical = canonicalByKey.get(key);
-    if (canonical) {
-      const width = normalizeColumnWidth(candidate.width);
-      seen.add(key);
-      ordered.push({
-        ...canonical,
-        ...(width === null ? {} : { width }),
-        ...(candidate.hidden === true ? { hidden: true } : {}),
-      });
-      continue;
-    }
-
-    // A canonical entry the client does not model is already represented and must not become a
-    // passthrough column: the backend binds `labor_hours_per_unit` and `labor_unit_cost` separately,
-    // while the grid edits both through its single labor column.
-    if (candidate.source === 'canonical') continue;
-
-    if (customCount >= MAX_CUSTOM_COLUMNS) continue;
     const column = normalizeCustomColumn(candidate);
     if (!column) continue;
     seen.add(column.key);
     ordered.push(column);
-    customCount += 1;
-  }
-
-  for (const canonical of canonicalByKey.values()) {
-    if (!seen.has(canonical.key)) ordered.push(canonical);
   }
 
   return ordered;
+}
+
+/** Prettifies a generated `col_*` key into a readable header label. */
+export function prettifyColumnKey(key: string): string {
+  const stripped = key.replace(/^col_/, '').replace(/_\d+$/, '').replace(/[_-]+/g, ' ').trim();
+  if (!stripped) return key;
+  return stripped.replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+}
+
+/**
+ * Derives a column schema from items when a project has none stored (a saved project from before
+ * the column schema existed, or a manual takeoff). Legacy item fields with values come first, then
+ * every dynamic `customFields` key present on the rows.
+ */
+export function defaultColumnsForItems(items: TakeoffItem[] = []): ColumnDefinition[] {
+  const columns: ColumnDefinition[] = [];
+  const hasValue = (value: unknown) => value !== undefined && value !== null && String(value).trim() !== '';
+
+  for (const [key, field] of Object.entries(LEGACY_COLUMN_FIELDS)) {
+    if (key === 'labor') continue; // `labor` is the grid alias of laborHoursPerUnit
+    const defaults = LEGACY_COLUMN_DEFAULTS[key];
+    if (!defaults) continue;
+    if (!items.some((item) => hasValue((item as Record<string, unknown>)[field]))) continue;
+    columns.push({
+      key,
+      label: defaults.label,
+      type: defaults.type,
+      field,
+      source: 'imported',
+      includeInDocuments: false,
+    });
+  }
+
+  const customKeys = new Set<string>();
+  for (const item of items) {
+    for (const key of Object.keys(item.customFields ?? {})) customKeys.add(key);
+  }
+  for (const key of customKeys) {
+    if (columns.length >= MAX_CUSTOM_COLUMNS) break;
+    columns.push({
+      key,
+      label: prettifyColumnKey(key),
+      type: inferTypeFromValues(items.map((item) => getCustomFieldValue(item, key))),
+      field: null,
+      source: 'imported',
+      includeInDocuments: false,
+    });
+  }
+
+  return columns;
 }
 
 /**
@@ -236,9 +207,9 @@ export function columnKeyFromLabel(label: string, existingKeys: Iterable<string>
   return `${base}_${suffix}`;
 }
 
-/** Passthrough (non-canonical) columns of a schema, in order. */
+/** The imported/user columns of a schema, in order (every column is dynamic, so all of them). */
 export function customColumnsOf(columns: ColumnDefinition[] = []): ColumnDefinition[] {
-  return columns.filter((column) => column.source !== 'canonical');
+  return [...columns];
 }
 
 /** Appends a new user column; returns the same schema when the cap is reached. */
@@ -246,7 +217,7 @@ export function addColumn(
   columns: ColumnDefinition[],
   { label, type = 'text', includeInDocuments = false }: { label: string; type?: ColumnType; includeInDocuments?: boolean },
 ): ColumnDefinition[] {
-  if (customColumnsOf(columns).length >= MAX_CUSTOM_COLUMNS) return columns;
+  if (columns.length >= MAX_CUSTOM_COLUMNS) return columns;
   const cleanLabel = String(label ?? '').trim().slice(0, MAX_COLUMN_LABEL_LENGTH);
   if (!cleanLabel) return columns;
   const key = columnKeyFromLabel(cleanLabel, columns.map((column) => column.key));
@@ -256,19 +227,8 @@ export function addColumn(
   ];
 }
 
-/**
- * Removes a column from the grid.
- *
- * A calculation-mandatory column is never removable: dropping it would silently change every total.
- * An optional canonical column is *hidden* rather than dropped, because the engine-bound set has to
- * stay complete when the schema is reloaded; its values stay on the rows. A passthrough column is
- * dropped outright (the caller strips its values from the rows at the same time).
- */
+/** Removes a column from the grid schema. Every column is dynamic and removable. */
 export function removeColumn(columns: ColumnDefinition[], key: string): ColumnDefinition[] {
-  if (isCalculationColumn(key)) return columns;
-  if (isCanonicalColumn(key)) {
-    return columns.map((column) => (column.key === key ? { ...column, hidden: true } : column));
-  }
   return columns.filter((column) => column.key !== key);
 }
 
@@ -316,9 +276,8 @@ export function hiddenColumns(columns: ColumnDefinition[] = []): ColumnDefinitio
   return columns.filter((column) => column.hidden === true);
 }
 
-/** Renames a column. Canonical labels come from the dictionary, so they are left alone. */
+/** Renames a column. */
 export function renameColumn(columns: ColumnDefinition[], key: string, label: string): ColumnDefinition[] {
-  if (isCanonicalColumn(key)) return columns;
   const cleanLabel = String(label ?? '').trim().slice(0, MAX_COLUMN_LABEL_LENGTH);
   if (!cleanLabel) return columns;
   return columns.map((column) => (column.key === key ? { ...column, label: cleanLabel } : column));
@@ -326,7 +285,7 @@ export function renameColumn(columns: ColumnDefinition[], key: string, label: st
 
 /** Changes a column's value kind. */
 export function setColumnType(columns: ColumnDefinition[], key: string, type: ColumnType): ColumnDefinition[] {
-  if (!isColumnType(type) || isCanonicalColumn(key)) return columns;
+  if (!isColumnType(type)) return columns;
   return columns.map((column) => (column.key === key ? { ...column, type } : column));
 }
 
@@ -336,11 +295,10 @@ export function setColumnIncludeInDocuments(
   key: string,
   includeInDocuments: boolean,
 ): ColumnDefinition[] {
-  if (isCanonicalColumn(key)) return columns;
   return columns.map((column) => (column.key === key ? { ...column, includeInDocuments } : column));
 }
 
-/** Passthrough columns the user asked to surface in client-facing documents. */
+/** Columns the user asked to surface in client-facing documents. */
 export function documentColumns(columns: ColumnDefinition[] = []): ColumnDefinition[] {
   return customColumnsOf(columns).filter((column) => column.includeInDocuments === true);
 }
@@ -391,14 +349,14 @@ export function coerceCustomFieldValue(raw: string, type: ColumnType): string | 
   return text;
 }
 
-/** Reads one passthrough cell of a row. */
+/** Reads one dynamic cell of a row. */
 export function getCustomFieldValue(item: TakeoffItem, key: string): string | number | boolean | null {
   const fields = item.customFields as CustomFieldValues | undefined;
   const value = fields?.[key];
   return value === undefined ? null : value;
 }
 
-/** Writes one passthrough cell of a row, returning a new items array. */
+/** Writes one dynamic cell of a row, returning a new items array. */
 export function setCustomFieldValue(
   items: TakeoffItem[],
   id: string | number | undefined,
@@ -417,7 +375,7 @@ export function setCustomFieldValue(
   });
 }
 
-/** Strips a deleted column's values from every row, so no orphaned data is saved. */
+/** Strips a deleted dynamic column's values from every row, so no orphaned data is saved. */
 export function clearCustomColumnValues(items: TakeoffItem[], key: string): TakeoffItem[] {
   return items.map((item) => {
     const fields = item.customFields as CustomFieldValues | undefined;
@@ -428,7 +386,44 @@ export function clearCustomColumnValues(items: TakeoffItem[], key: string): Take
   });
 }
 
-/** Formats a passthrough value for exports/CSV, null-safe. */
+/** Reads one cell of a row for a column (legacy-bound fields first, then dynamic values). */
+export function getColumnCellValue(item: TakeoffItem, column: ColumnDefinition): string | number | boolean | null {
+  if (column.field) {
+    const value = (item as Record<string, unknown>)[column.field];
+    if (value === undefined || value === null) return null;
+    return value as string | number | boolean;
+  }
+  return getCustomFieldValue(item, column.key);
+}
+
+/** Writes one cell of a row for a column, returning a new items array. */
+export function setColumnCellValue(
+  items: TakeoffItem[],
+  id: string | number | undefined,
+  column: ColumnDefinition,
+  value: string | number | boolean | null,
+): TakeoffItem[] {
+  if (column.field) {
+    return items.map((item) =>
+      item.id === id ? { ...item, [column.field as string]: value === null ? '' : value } : item,
+    );
+  }
+  return setCustomFieldValue(items, id, column.key, value);
+}
+
+/** Strips a deleted column's values from every row (legacy-bound fields included). */
+export function clearColumnValues(items: TakeoffItem[], column: ColumnDefinition): TakeoffItem[] {
+  if (!column.field) return clearCustomColumnValues(items, column.key);
+  const field = column.field;
+  return items.map((item) => {
+    if (!(field in item)) return item;
+    const next = { ...item } as Record<string, unknown>;
+    delete next[field];
+    return next as TakeoffItem;
+  });
+}
+
+/** Formats a dynamic value for exports/CSV, null-safe. */
 export function formatColumnValue(type: ColumnType, value: unknown): string {
   if (value === null || value === undefined || value === '') return '';
   if (type === 'boolean') return value === true || /^(y|yes|true|t|1)$/i.test(String(value)) ? 'Yes' : 'No';

@@ -45,10 +45,7 @@ describe('EditStep duplicate action for drafts', () => {
   });
 
   const columns = (): ColumnDefinition[] =>
-    mergeColumns(
-      [{ key: 'col_po_number', label: 'PO Number', type: 'text', field: null, source: 'imported' }],
-      (labelKey: string) => labelKey,
-    );
+    mergeColumns([{ key: 'col_po_number', label: 'PO Number', type: 'text', field: null, source: 'imported' }]);
 
   const items: TakeoffItem[] = [
     {

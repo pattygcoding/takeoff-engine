@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PAGE_CONTAINER_CLASS } from '@/core/constants/layout.constants';
 import { createPortal } from 'react-dom';
-import { Check, CopyPlus, FileDown, Link2, Lock, X, Mail, Sparkles, Truck } from 'lucide-react';
+import { Check, CopyPlus, FileDown, Link2, Lock, X, Mail, Sparkles } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { calculationsApi, formatCurrency, formatNumber } from '@/product/lib/calculations';
 import { formatMarkupBasisNote, formatMarkupLine } from '@/product/lib/markupFormatting';
@@ -37,10 +37,9 @@ import {
 import Papa from 'papaparse';
 import type { ReactNode } from 'react';
 import {
-  customColumnsOf,
   documentColumns,
   formatColumnValue,
-  getCustomFieldValue,
+  getColumnCellValue,
 } from '@/product/lib/takeoffColumns';
 import type {
   Branding,
@@ -171,27 +170,24 @@ export function quoteContactConflicts(quoteMeta: QuoteMetadata | undefined, user
 /**
  * Builds the rows for the takeoff CSV export.
  *
- * The canonical columns always appear. Any passthrough (imported/user) column of the takeoff schema is
- * appended, in schema order, so an export carries the same extra data the grid shows.
+ * The dynamic column schema appears in schema order (exactly the columns the grid shows), followed by
+ * the computed cost columns of the estimate line.
  */
 export function buildTakeoffExportRows(
   bySystem: Estimate['bySystem'] = [],
   proposalMode: boolean,
   columns: ColumnDefinition[] = [],
 ): Array<Record<string, unknown>> {
-  const customExportColumns = customColumnsOf(columns);
+  const exportColumns = columns;
 
   return bySystem.flatMap((sys) =>
     (sys.items ?? []).map((item) => ({
       System: item.system,
       Description: item.description,
-      'Size/Spec': item.sizeSpec,
-      Quantity: item.quantity,
-      Unit: item.unit,
       ...Object.fromEntries(
-        customExportColumns.map((column) => [
+        exportColumns.map((column) => [
           column.label,
-          formatColumnValue(column.type, getCustomFieldValue(item as unknown as TakeoffItem, column.key)),
+          formatColumnValue(column.type, getColumnCellValue(item as unknown as TakeoffItem, column)),
         ]),
       ),
       ...(proposalMode
@@ -241,13 +237,8 @@ function statusDescriptionFor(status: string, t: TranslateFn): string {
   ], t('product.resultsStep.statusDescAwarded'));
 }
 
-/** Combined equipment line-item cost plus lump sum. */
-function equipmentLineTotal(totals: Estimate['totals']): number {
-  return (totals.totalEquipmentLineItemCost ?? 0) + (totals.equipmentLumpSum ?? 0);
-}
-
-/** Sub-label noting the equipment mobilisation portion, when present. */
-function equipmentMobNote(totals: Estimate['totals']): string | undefined {
+/** Sub-label noting the mobilisation allowance included in the direct cost, when present. */
+function mobilizationNote(totals: Estimate['totals']): string | undefined {
   if ((totals.equipmentLumpSum ?? 0) <= 0) return undefined;
   return `Incl. ${formatCurrency(totals.equipmentLumpSum)} mob`;
 }
@@ -1345,11 +1336,11 @@ export default function ResultsStep({
               value={formatCurrency(totals.totalLaborCost)}
               sub={t('product.resultsStep.laborHrs', { count: formatNumber(totals.totalLaborHours) })}
             />
-            {(totals.totalEquipmentLineItemCost ?? 0) > 0 ? (
+            {(totals.totalLineItemAmount ?? 0) > 0 ? (
               <SummaryCard
-                label={t('product.resultsStep.equipmentLineItems', 'Equipment & Machinery')}
-                value={formatCurrency(equipmentLineTotal(totals))}
-                sub={equipmentMobNote(totals)}
+                label={t('product.resultsStep.lineItemsCard', 'Line Items (from sheet)')}
+                value={formatCurrency(totals.totalLineItemAmount)}
+                sub={mobilizationNote(totals)}
               />
             ) : (
               <SummaryCard label={t('product.resultsStep.equipmentMobilization')} value={formatCurrency(totals.equipmentLumpSum)} />
@@ -1414,43 +1405,26 @@ export default function ResultsStep({
                   {sys.items.map((item) => (
                     <tr key={item.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition">
                       <td className="py-1.5 pr-3 text-slate-800 dark:text-slate-200">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          {item.isEquipment && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
-                              <Truck className="w-2.5 h-2.5" /> {t('product.takeoffGrid.equipmentBadge', 'Equipment Rental')}
-                            </span>
-                          )}
-                          <span>{item.description}</span>
-                        </div>
+                        <span>{item.description}</span>
                       </td>
-                      <td className="py-1.5 pr-3 text-slate-500 dark:text-slate-400">{item.sizeSpec}</td>
-                      <td className="py-1.5 pr-3 text-right text-slate-800 dark:text-slate-200 font-mono">{formatNumber(item.quantity, 0)}</td>
-                      <td className="py-1.5 pr-3 text-slate-600 dark:text-slate-400">{item.unit}</td>
+                      <td className="py-1.5 pr-3 text-slate-500 dark:text-slate-400">{item.sizeSpec ?? ''}</td>
+                      <td className="py-1.5 pr-3 text-right text-slate-800 dark:text-slate-200 font-mono">
+                        {item.quantity === undefined || item.quantity === null ? '' : formatNumber(item.quantity, 0)}
+                      </td>
+                      <td className="py-1.5 pr-3 text-slate-600 dark:text-slate-400">{item.unit ?? ''}</td>
                       {!proposalMode && (
                         <td className="py-1.5 pr-3 text-right text-slate-700 dark:text-slate-300 font-mono">
-                          {item.isEquipment ? (
-                            <span className="text-xs text-slate-500 dark:text-slate-500 italic">—</span>
-                          ) : (
-                            formatCurrency(item.materialCost)
-                          )}
+                          {formatCurrency(item.materialCost)}
                         </td>
                       )}
                       {!proposalMode && (
                         <td className="py-1.5 pr-3 text-right text-slate-700 dark:text-slate-300 font-mono">
-                          {item.isEquipment ? (
-                            <span className="text-xs text-slate-500 dark:text-slate-500 italic">—</span>
-                          ) : (
-                            formatNumber(item.laborHours)
-                          )}
+                          {formatNumber(item.laborHours)}
                         </td>
                       )}
                       {!proposalMode && (
                         <td className="py-1.5 pr-3 text-right text-slate-700 dark:text-slate-300 font-mono">
-                          {item.isEquipment ? (
-                            <span className="text-xs text-slate-500 dark:text-slate-500 italic">—</span>
-                          ) : (
-                            formatCurrency(item.laborCost)
-                          )}
+                          {formatCurrency(item.laborCost)}
                         </td>
                       )}
                       <td className="py-1.5 pr-3 text-right font-medium text-slate-900 dark:text-slate-100 font-mono">{formatCurrency(item.directCost)}</td>
