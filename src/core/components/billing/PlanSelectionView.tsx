@@ -60,7 +60,7 @@ export default function PlanSelectionView({
               {t('core.landing.pricing.freeTrial.noCard', 'no credit card required')}
             </div>
             <p className="text-xs text-slate-400 mt-2 leading-relaxed min-h-[34px]">
-              {t('core.landing.pricing.freeTrial.description', 'Perfect for evaluating your first job bids.')}
+              {t('core.landing.pricing.freeTrial.description', 'Perfect for your first bids: cloud projects, dashboard and 5 exports that never expire.')}
             </p>
 
             <ul className="mt-6 space-y-2.5 text-xs text-slate-300">
@@ -133,7 +133,7 @@ export default function PlanSelectionView({
               {t('core.landing.pricing.pro.yearly', { yearly: PRO_YEARLY_PRICE })}
             </div>
             <p className="text-xs text-slate-300 mt-2 leading-relaxed min-h-[34px]">
-              {t('core.landing.pricing.pro.description', 'Unlimited power & full PDF report layouts.')}
+              {t('core.landing.pricing.pro.description', 'For teams: branded proposals, every report layout, custom portal and extra seats available.')}
             </p>
 
             <ul className="mt-6 space-y-2.5 text-xs text-slate-200">
@@ -168,7 +168,7 @@ export default function PlanSelectionView({
               {t('core.landing.pricing.enterprise.yearly', { yearly: ENTERPRISE_YEARLY_PRICE })}
             </div>
             <p className="text-xs text-slate-300 mt-2 leading-relaxed min-h-[34px]">
-              {t('core.landing.pricing.enterprise.description', 'Extra seats and team member management for growing companies.')}
+              {t('core.landing.pricing.enterprise.description', 'More seats and priority support for teams with several estimators.')}
             </p>
 
             <ul className="mt-6 space-y-2.5 text-xs text-slate-300">

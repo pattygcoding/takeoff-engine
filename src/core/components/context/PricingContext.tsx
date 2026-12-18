@@ -4,6 +4,7 @@ import { billingApi } from '@/core/lib/billing/billing';
 import { translateCatalogPrice, validateCatalogPricing } from '@/core/lib/billing/catalogPricing';
 import { useTranslation } from '@/core/components/context/I18nContext';
 import { readPrerenderPricing, type PrerenderPricingCatalog } from '@/core/lib/shared/prerender';
+import { ApiError } from '@/types/api';
 import type { TranslationParamsInput } from '@/core/lib/shared/i18n';
 
 interface PricingCatalog {
@@ -44,15 +45,41 @@ const SEEDED_REFRESH_DELAY_MS = 1_500;
 /** How long to wait before re-asking after a request that never reached the server. */
 const TRANSIENT_RETRY_DELAY_MS = 2_000;
 
+/** Wait before re-asking on its own after pricing could not be refreshed. */
+const AUTO_RETRY_DELAY_MS = 30_000;
+
+/** Cap on any client-side wait, so a bogus `Retry-After` cannot stall the catalog forever. */
+const MAX_RETRY_DELAY_MS = 60_000;
+
+/** Answers that mean "not now" rather than "no": the backend's cooldown and booting gateways. */
+const RETRYABLE_HTTP_STATUSES = new Set([429, 502, 503, 504]);
+
 /**
  * A sleeping host can stall or drop the first request instead of answering it, which says nothing
- * about the catalog itself, so that attempt is worth repeating once. A server *answer* — including
- * the 503 the backend returns while it is in its own failure cooldown — is authoritative and is
- * surfaced immediately.
+ * about the catalog itself, so that attempt is worth repeating once.
  */
 function isUnansweredRequest(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   return error.name === 'AbortError' || error.name === 'TimeoutError' || error instanceof TypeError;
+}
+
+/**
+ * A failure that says "not now" rather than "no": the request was never answered, or the server
+ * answered 502/503/504/429 — the backend's 30-second failure cooldown, or a gateway while the
+ * container is still booting. None of that says anything about the catalog, so prices already on
+ * screen stay there and the provider re-asks after the window the server asked for.
+ */
+function isTransientFailure(error: unknown): boolean {
+  if (isUnansweredRequest(error)) return true;
+  return error instanceof ApiError && typeof error.status === 'number' && RETRYABLE_HTTP_STATUSES.has(error.status);
+}
+
+/** How long to wait before the next automatic attempt: the server's `Retry-After`, if it said. */
+function retryWaitMs(error: unknown): number {
+  if (error instanceof ApiError && typeof error.retryAfterMs === 'number' && error.retryAfterMs > 0) {
+    return Math.min(error.retryAfterMs, MAX_RETRY_DELAY_MS);
+  }
+  return AUTO_RETRY_DELAY_MS;
 }
 
 /** Fetch the catalog, repeating once when the first attempt never got an answer. */
@@ -97,10 +124,9 @@ export function PricingProvider({ children }: Readonly<{ children: ReactNode }>)
     }
 
     // Keep whatever catalog is already on screen: blanking it here would flash the loading state
-    // over prices we already have, and a failed background refresh would replace real prices with
-    // "pricing unavailable" for a visitor who was just reading them. Only a first load — when there
-    // is nothing to show — enters the loading state. A catalog that expires without a replacement
-    // is still dropped by the failure handler below, so no expired price is ever served.
+    // over prices we already have. Only a first load — when there is nothing to show — enters the
+    // loading state. An authoritative failure still drops the catalog in the handler below, so no
+    // wrong or expired price is served on a real outage.
     setState((previous) => ({ catalog: previous.catalog, loading: !previous.catalog, error: false }));
     if (!pending.current) {
       const request = fetchPricingCatalog();
@@ -119,7 +145,18 @@ export function PricingProvider({ children }: Readonly<{ children: ReactNode }>)
       (error) => {
         if (!active) return;
         console.error('[Pricing catalog]', error instanceof Error ? error.message : error);
-        setState({ catalog: null, loading: false, error: true });
+        // A transient failure — a sleeping host, the backend's failure cooldown, a gateway while
+        // the container boots — says nothing about the catalog, so keep the prices already on
+        // screen instead of replacing them with "pricing unavailable". Only an authoritative
+        // failure (a wrong or unexpected answer) drops the expired catalog. Either way, re-ask on
+        // our own after the server's retry window so the page heals without a reload or click.
+        const transient = isTransientFailure(error);
+        setState((previous) => (
+          transient && previous.catalog
+            ? { catalog: previous.catalog, loading: false, error: false }
+            : { catalog: null, loading: false, error: true }
+        ));
+        refreshTimer = setTimeout(retry, retryWaitMs(error));
       },
     );
     return () => {

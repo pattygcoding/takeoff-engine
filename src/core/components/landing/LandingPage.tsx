@@ -194,12 +194,25 @@ export default function LandingPage() {
     desc: t(`core.landing.steps.s${n}Desc`),
   }));
 
-  const comparisonRows = [2, 3, 4, 5].map((n) => ({
+  // Marker per capability row: filled = included, half = limited, empty = not available.
+  const comparisonMarkers: Record<number, { excel: 'yes' | 'partial' | 'none'; ent: 'yes' | 'partial' | 'none' }> = {
+    2: { excel: 'none', ent: 'partial' },
+    3: { excel: 'partial', ent: 'yes' },
+    4: { excel: 'partial', ent: 'yes' },
+    5: { excel: 'partial', ent: 'partial' },
+    6: { excel: 'partial', ent: 'partial' },
+    7: { excel: 'none', ent: 'none' },
+    8: { excel: 'partial', ent: 'yes' },
+    9: { excel: 'none', ent: 'partial' },
+    10: { excel: 'none', ent: 'yes' },
+  };
+  const comparisonRows = [2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ({
     label: t(`core.landing.comparison.row${n}Label`),
     te: t(`core.landing.comparison.row${n}Te`),
     excel: t(`core.landing.comparison.row${n}Excel`),
     ent: t(`core.landing.comparison.row${n}Ent`),
-    entMarker: { 2: 'partial', 3: 'partial', 4: 'none', 5: 'yes' }[n],
+    excelMarker: comparisonMarkers[n].excel,
+    entMarker: comparisonMarkers[n].ent,
   }));
 
   const plans = [
@@ -256,7 +269,7 @@ export default function LandingPage() {
     <div className="landing min-h-screen bg-[var(--lp-paper)] text-[var(--lp-ink)] leading-[1.55] antialiased selection:bg-[var(--lp-accent)] selection:text-white">
       <SeoHead
         title={t('core.seo.landing.title', 'Takeoff Engine — Construction Proposal Maker & Takeoff Software')}
-        description={t('core.seo.landing.description', 'Generate accurate civil takeoff estimates, trench volume calculations, and client-ready digital construction proposals from Bluebeam and Excel spreadsheets.')}
+        description={t('core.seo.landing.description', 'Turn CSV takeoffs and Bluebeam exports into professional bids and proposals in seconds with real-time labor, material, and equipment costing.')}
         canonicalUrl="https://takeoffengine.com/home"
       />
 
@@ -589,8 +602,8 @@ export default function LandingPage() {
                   ]}
                 />
               }
-              cta={t('core.landing.bento.ctaCalculator')}
-              href="#calculator"
+              cta={t('core.landing.bento.ctaFreeExports')}
+              href="#pricing"
             />
             <BentoCard
               className="lp-rise sm:col-span-2 lg:col-span-3"
@@ -684,22 +697,22 @@ export default function LandingPage() {
           <SectionHeader
             label={t('core.landing.comparison.tag')}
             title={t('core.landing.comparison.title')}
-            description={t('core.landing.comparison.subtitle')}
+            description={t('core.landing.comparison.subtitle', { price: STARTER_MONTHLY_PRICE })}
           />
 
           <div role="region" aria-label={t('core.landing.comparison.title')} tabIndex={0 /* NOSONAR: a horizontally scrollable region must stay keyboard reachable (WCAG 2.1.1; axe scrollable-region-focusable). */} className="overflow-x-auto">
-            <table className="w-full min-w-[760px] border-collapse bg-[var(--lp-card)] border-2 border-[var(--lp-ink)] text-[15px]">
+            <table className="w-full min-w-[760px] table-fixed border-collapse bg-[var(--lp-card)] border-2 border-[var(--lp-ink)] text-[15px]">
               <thead>
                 <tr className="text-xs tracking-[0.06em] uppercase font-bold">
-                  <th scope="col" className="px-[22px] py-4 text-left border-b-2 border-[var(--lp-ink)] text-[var(--lp-muted)] bg-[var(--lp-paper)]">{t('core.landing.comparison.thCapability')}</th>
-                  <th scope="col" className="px-[22px] py-4 text-left border-b-2 border-[var(--lp-ink)] bg-[var(--lp-accent)] text-white">{t('core.landing.comparison.thTakeoffEngine')}</th>
-                  <th scope="col" className="px-[22px] py-4 text-left border-b-2 border-[var(--lp-ink)] text-[var(--lp-muted)] bg-[var(--lp-paper)]">{t('core.landing.comparison.thExcel')}</th>
-                  <th scope="col" className="px-[22px] py-4 text-left border-b-2 border-[var(--lp-ink)] text-[var(--lp-muted)] bg-[var(--lp-paper)]">{t('core.landing.comparison.thEnterprise')}</th>
+                  <th scope="col" className="w-1/4 px-[22px] py-4 text-left border-b-2 border-[var(--lp-ink)] text-[var(--lp-muted)] bg-[var(--lp-paper)]">{t('core.landing.comparison.thCapability')}</th>
+                  <th scope="col" className="w-1/4 px-[22px] py-4 text-left border-b-2 border-[var(--lp-ink)] bg-[var(--lp-accent)] text-white">{t('core.landing.comparison.thTakeoffEngine')}</th>
+                  <th scope="col" className="w-1/4 px-[22px] py-4 text-left border-b-2 border-[var(--lp-ink)] text-[var(--lp-muted)] bg-[var(--lp-paper)]">{t('core.landing.comparison.thExcel')}</th>
+                  <th scope="col" className="w-1/4 px-[22px] py-4 text-left border-b-2 border-[var(--lp-ink)] text-[var(--lp-muted)] bg-[var(--lp-paper)]">{t('core.landing.comparison.thEnterprise')}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td className="px-[22px] py-5 border-b border-[var(--lp-rule)] font-bold w-[24%]">{t('core.landing.comparison.row1Label')}</td>
+                  <td className="px-[22px] py-5 border-b border-[var(--lp-rule)] font-bold">{t('core.landing.comparison.row1Label')}</td>
                   <td className="px-[22px] py-5 border-b border-[var(--lp-rule)] bg-[var(--lp-tint)] font-semibold border-x-2 border-x-[var(--lp-ink)]">
                     {t('core.landing.comparison.row1Te', { price: STARTER_MONTHLY_PRICE })}
                   </td>
@@ -716,7 +729,7 @@ export default function LandingPage() {
                         <span className="flex items-center gap-3"><Marker type="yes" />{row.te}</span>
                       </td>
                       <td className={cell}>
-                        <span className="flex items-center gap-3 text-[var(--lp-muted)]"><Marker type="none" />{row.excel}</span>
+                        <span className="flex items-center gap-3 text-[var(--lp-muted)]"><Marker type={row.excelMarker} />{row.excel}</span>
                       </td>
                       <td className={cell}>
                         <span className="flex items-center gap-3 text-[var(--lp-muted)]"><Marker type={row.entMarker} />{row.ent}</span>
@@ -727,6 +740,9 @@ export default function LandingPage() {
               </tbody>
             </table>
           </div>
+          <p className="mt-5 border-2 border-[var(--lp-ink)] bg-[var(--lp-tint)] px-4 py-3 text-sm font-semibold">
+            {t('core.landing.comparison.valueNote', { price: STARTER_MONTHLY_PRICE })}
+          </p>
           <div className="flex flex-wrap gap-x-[26px] gap-y-2 mt-4 text-[13px] text-[var(--lp-muted)]">
             <span className="flex items-center gap-[9px]"><Marker type="yes" />{t('core.landing.comparison.legendIncluded')}</span>
             <span className="flex items-center gap-[9px]"><Marker type="partial" />{t('core.landing.comparison.legendLimited')}</span>
@@ -817,7 +833,7 @@ export default function LandingPage() {
               </Link>
               <p className="text-[13px] max-w-[26em]">{t('core.footer.tagline')}</p>
               <span className="inline-block mt-[18px] text-xs border border-[var(--lp-inverse-rule)] px-2.5 py-1.5 text-white/85">
-                PCI-DSS Compliant · Paddle MoR
+                Payments by Paddle (PCI-DSS Compliant MoR)
               </span>
             </div>
             <div>

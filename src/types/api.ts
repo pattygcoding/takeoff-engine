@@ -11,6 +11,8 @@ export interface ApiErrorDetails {
   trial_uses_remaining?: number;
   requiredTier?: string;
   status?: number;
+  /** Milliseconds the server asked the caller to wait before asking again (from `Retry-After`). */
+  retryAfterMs?: number;
 }
 
 /**
@@ -22,6 +24,7 @@ export class ApiError extends Error {
   trial_uses_remaining?: number;
   requiredTier?: string;
   status?: number;
+  retryAfterMs?: number;
 
   constructor(message: string, details: ApiErrorDetails = {}) {
     super(message);
@@ -30,6 +33,7 @@ export class ApiError extends Error {
     this.trial_uses_remaining = details.trial_uses_remaining;
     this.requiredTier = details.requiredTier;
     this.status = details.status;
+    this.retryAfterMs = details.retryAfterMs;
   }
 }
 
@@ -42,6 +46,7 @@ export function getApiErrorDetails(error: unknown): ApiErrorDetails {
     trial_uses_remaining: candidate.trial_uses_remaining,
     requiredTier: candidate.requiredTier,
     status: candidate.status,
+    retryAfterMs: candidate.retryAfterMs,
   };
 }
 

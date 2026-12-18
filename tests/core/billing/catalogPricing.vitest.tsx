@@ -2,6 +2,7 @@ import React, { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { billingApi } from '@/core/lib/billing/billing';
+import { ApiError } from '@/types/api';
 import { PRICE_FIELDS, translateCatalogPrice, validateCatalogPricing } from '@/core/lib/billing/catalogPricing';
 import { getTranslation } from '@/core/lib/shared/i18n';
 import { PricingProvider, PricingStatus, usePricingDisplay } from '@/core/components/context/PricingContext';
@@ -187,6 +188,94 @@ describe('shared frontend pricing state', () => {
     expect((screen.getByRole('button', { name: 'Paid checkout' }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.getByTestId('translated').textContent).toBe(formatMoney(prices.STARTER_MONTHLY_PRICE));
   });
+
+  it('keeps prices on screen through a temporary failure and refreshes after Retry-After', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(billingApi, 'getPricing')
+      .mockImplementationOnce(async () => catalog())
+      .mockRejectedValueOnce(new ApiError('Pricing is temporarily unavailable', { status: 503, retryAfterMs: 30_000 }))
+      .mockImplementation(async () => catalog());
+    await act(() => render(<PricingProvider><PricingHarness /></PricingProvider>));
+    expect(screen.getByTestId('translated').textContent).toBe(formatMoney(prices.STARTER_MONTHLY_PRICE));
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(300_000); });
+    // The refresh hit the backend's failure cooldown: prices stay, nothing is shown as unavailable.
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByTestId('translated').textContent).toBe(formatMoney(prices.STARTER_MONTHLY_PRICE));
+    expect((screen.getByRole('button', { name: 'Paid checkout' }) as HTMLButtonElement).disabled).toBe(false);
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+    expect(billingApi.getPricing).toHaveBeenCalledTimes(3);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByTestId('translated').textContent).toBe(formatMoney(prices.STARTER_MONTHLY_PRICE));
+  });
+
+  it('re-asks on its own after a failed refresh instead of staying unavailable', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(billingApi, 'getPricing')
+      .mockImplementationOnce(async () => catalog())
+      .mockRejectedValueOnce(new Error('refresh failed'))
+      .mockImplementation(async () => catalog());
+    await act(() => render(<PricingProvider><PricingHarness /></PricingProvider>));
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(300_000); });
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByTestId('translated').textContent).toBe('Pricing unavailable');
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+    expect(billingApi.getPricing).toHaveBeenCalledTimes(3);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByTestId('translated').textContent).toBe(formatMoney(prices.STARTER_MONTHLY_PRICE));
+  });
+});
+
+describe('prerendered landing page pricing', () => {
+  it('keeps the inlined catalog on screen through a failed refresh and never flashes unavailable', async () => {
+    vi.useFakeTimers();
+    // A prerendered page inlines the build-time catalog, which is normally already past its
+    // expiry by the time a visitor loads the page — exactly the state that used to flash
+    // "pricing unavailable" when the first refresh met a waking host.
+    window.__PRERENDER_PRICING__ = {
+      currencyCode: 'USD',
+      prices: { ...prices },
+      expiresAt: new Date(Date.now() - 300_000).toISOString(),
+    };
+    vi.resetModules();
+    const fetch = vi.fn()
+      .mockResolvedValueOnce({ ok: false, status: 503, headers: { get: () => '45' } })
+      .mockResolvedValueOnce({ ok: true, status: 200, headers: { get: () => null }, json: async () => catalog() });
+    vi.stubGlobal('fetch', fetch);
+    const { PricingProvider, PricingStatus, usePricingDisplay } = await import('@/core/components/context/PricingContext');
+    function SeededHarness() {
+      const { t, prices: current } = usePricingDisplay();
+      return (
+        <>
+          <PricingStatus />
+          <div data-testid="seeded-price">{t('core.landing.pricing.starter.price', { price: current.STARTER_MONTHLY_PRICE })}</div>
+        </>
+      );
+    }
+
+    const { unmount } = render(<PricingProvider><SeededHarness /></PricingProvider>);
+    try {
+      expect(screen.getByTestId('seeded-price').textContent).toBe(formatMoney(prices.STARTER_MONTHLY_PRICE));
+      expect(screen.queryByRole('alert')).toBeNull();
+
+      await act(async () => { await vi.advanceTimersByTimeAsync(1_500); });
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByTestId('seeded-price').textContent).toBe(formatMoney(prices.STARTER_MONTHLY_PRICE));
+
+      await act(async () => { await vi.advanceTimersByTimeAsync(45_000); });
+      await act(async () => {});
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByTestId('seeded-price').textContent).toBe(formatMoney(prices.STARTER_MONTHLY_PRICE));
+    } finally {
+      unmount();
+      delete window.__PRERENDER_PRICING__;
+    }
+  });
 });
 
 describe('pricing API client', () => {
@@ -202,6 +291,26 @@ describe('pricing API client', () => {
   it('rejects non-success responses and does not return fallback amounts', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503 }));
     await expect(billingApi.getPricing()).rejects.toThrow('Pricing is temporarily unavailable');
+  });
+
+  it('carries the status and the server Retry-After window on a non-success response', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false, status: 503,
+      headers: { get: (name: string) => (name.toLowerCase() === 'retry-after' ? '30' : null) },
+    }));
+    const error = await billingApi.getPricing().catch((err: unknown) => err);
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).status).toBe(503);
+    expect((error as ApiError).retryAfterMs).toBe(30_000);
+  });
+
+  it('ignores an unusable Retry-After header instead of stalling on it', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false, status: 503,
+      headers: { get: () => 'whenever' },
+    }));
+    const error = await billingApi.getPricing().catch((err: unknown) => err);
+    expect((error as ApiError).retryAfterMs).toBeUndefined();
   });
 
   it('aborts an unresponsive pricing request after thirty seconds', async () => {

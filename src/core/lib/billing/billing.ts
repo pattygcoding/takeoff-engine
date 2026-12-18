@@ -1,6 +1,25 @@
 import { getTranslation } from '@/core/lib/shared/i18n';
+import { ApiError } from '@/types/api';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+
+/**
+ * Parse a `Retry-After` header (delta-seconds or HTTP-date) into a delay in milliseconds. Returns
+ * null when the server did not say, or said something unusable, so callers fall back to their own
+ * backoff instead of stalling on a bad header.
+ */
+function parseRetryAfterMs(header: string | null | undefined): number | null {
+  const value = header?.trim();
+  if (!value) return null;
+  if (/^\d+$/.test(value)) {
+    const seconds = Number(value);
+    return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : null;
+  }
+  const date = Date.parse(value);
+  if (!Number.isFinite(date)) return null;
+  const delay = date - Date.now();
+  return delay > 0 ? delay : null;
+}
 
 const getAuthHeaders = () => {
   return {
@@ -28,7 +47,13 @@ export const billingApi = {
         signal: controller.signal,
       });
       if (!res.ok) {
-        throw new Error(getTranslation('core.catalogPricing.unavailable'));
+        // Carry the status and the server's `Retry-After` so callers can tell a transient
+        // "not now" (the backend's failure cooldown, a gateway while the host boots) from a real
+        // outage, and wait out the window the server asked for before asking again.
+        throw new ApiError(getTranslation('core.catalogPricing.unavailable'), {
+          status: res.status,
+          retryAfterMs: parseRetryAfterMs(res.headers?.get('retry-after')) ?? undefined,
+        });
       }
       return await res.json();
     } finally {

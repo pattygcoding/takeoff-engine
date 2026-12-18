@@ -13,6 +13,7 @@ import { useTranslation } from '@/core/components/context/I18nContext';
 import ColumnMappingModal from './ColumnMappingModal';
 import ImportMethodChooser from './ImportMethodChooser';
 import SampleSpreadsheetPreview from './SampleSpreadsheetPreview';
+import { isDemoRecording } from '@/core/lib/shared/publicShareLink';
 import { useAiAssist } from '@/product/lib/useAiAssist';
 import { useSingleFlight } from '@/core/lib/shared/useSingleFlight';
 import type { ImportMode } from './ImportMethodChooser';
@@ -343,7 +344,9 @@ export default function UploadStep({
         aiReason={aiReason}
         aiAllowanceLabel={aiAllowanceLabel}
         dropzone={mode === 'ai' ? dropzone : undefined}
-        aiPreview={<SampleSpreadsheetPreview />}
+        // The sample sheet preview is a prop for recorded demo videos only; ordinary users get the
+        // dropzone and the AI feature list without a walkthrough of a sample file.
+        aiPreview={isDemoRecording() ? <SampleSpreadsheetPreview /> : null}
         standardDropzone={mode === 'standard' ? dropzone : undefined}
       />
 

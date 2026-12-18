@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useId } from 'react';
-import { Settings, Globe, Library, HardHat, Ruler, Coins, Check, X, Trash2, Users } from 'lucide-react';
+import { Settings, Globe, Library, HardHat, Coins, Check, X, Trash2 } from 'lucide-react';
 import { ratesApi } from '@/product/lib/rates';
 import { useAuth } from '@/core/components/context/AuthContext';
 import { useModal } from '@/core/components/context/ModalContext';
@@ -10,12 +10,10 @@ import {
   DEFAULT_WORKDAY_HOURS,
   DEFAULT_LABOR_ROLES,
 } from '@/product/constants/calculations.constants';
-import { calculationsApi } from '@/product/lib/calculations';
-import ScopeInclusionsModal from '@/product/components/ScopeInclusionsModal';
 import UpgradeModal from '@/core/components/billing/UpgradeModal';
 import AccessibleDialog from '@/core/components/shared/AccessibleDialog';
 import type { ReactNode } from 'react';
-import type { CrewMember, LaborRole, MiscItem, RateTemplate, Rates } from '@/types/models';
+import type { LaborRole, MiscItem, RateTemplate, Rates } from '@/types/models';
 
 /** Rounds to cents, matching the drawer's inline rate math. */
 function round2(value: number): number {
@@ -172,12 +170,11 @@ export default function RatesDrawer({
   const [templateNameInput, setTemplateNameInput] = useState('');
   const [templateDescInput, setTemplateDescInput] = useState('');
   const [showSaveModal, setShowSaveModal] = useState(false);
-  const [showScopeModal, setShowScopeModal] = useState(false);
   const [saveLoading, setSaveLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
-  const [activeSection, setActiveSection] = useState(initialSection); // 'all' | 'templates' | 'labor' | 'equipment' | 'trenching' | 'markups'
+  const [activeSection, setActiveSection] = useState(initialSection); // 'all' | 'templates' | 'labor' | 'markups'
 
   const guard = useSingleFlight();
   useEffect(() => {
@@ -380,55 +377,6 @@ export default function RatesDrawer({
 
   const laborRoles: LaborRole[] = laborRolesOf(rates);
 
-  const [showCrewCalculator, setShowCrewCalculator] = useState(false);
-  const [crewComposition, setCrewComposition] = useState<CrewMember[]>(() =>
-    laborRoles.map((r) => {
-      let count = 0;
-      if (r.id === 'journeyman') count = 2;
-      else if (r.id === 'foreman' || r.id === 'apprentice') count = 1;
-      return { roleId: r.id, title: r.title, hourlyRate: r.hourlyRate, count };
-    })
-  );
-
-  const [blendedResult, setBlendedResult] = useState({
-    blendedHourlyRate: 0,
-    totalCrewMembers: 0,
-    totalCrewCostPerHour: 0,
-  });
-
-  useEffect(() => {
-    let active = true;
-    const computeCrew = async () => {
-      try {
-        const res = await calculationsApi.calculateBlendedCrewRate(crewComposition, laborRoles);
-        if (active && res) {
-          setBlendedResult(res);
-        }
-      } catch (err) {
-        console.error('Failed to compute blended crew rate:', err);
-      }
-    };
-    void computeCrew();
-    return () => {
-      active = false;
-    };
-  }, [crewComposition, laborRoles]);
-
-  const handleApplyBlendedRate = () => {
-    if (readOnly || blendedResult.blendedHourlyRate <= 0) return;
-    const blendedHourly = blendedResult.blendedHourlyRate;
-    const blendedDaily = Math.round(blendedHourly * workdayHours * 100) / 100;
-
-    onChange({
-      ...rates,
-      laborHourlyRate: blendedHourly,
-      laborDailyRate: blendedDaily,
-    });
-    setShowCrewCalculator(false);
-    setSuccessMsg(t('product.ratesDrawer.appliedBlendedCrewRate', { rate: blendedHourly.toFixed(2) }));
-    setTimeout(() => setSuccessMsg(''), 3500);
-  };
-
   const handleUpdateRole = (roleId: string, field: string, val: string | number) => {
     if (readOnly) return;
     const updated = laborRoles.map((r) => (r.id === roleId ? roleWithField(r, field, val, workdayHoursMode, workdayHours) : r));
@@ -563,13 +511,6 @@ export default function RatesDrawer({
               className={sectionTabClass(activeSection === 'labor')}
             >
               <HardHat className="w-3.5 h-3.5 inline mr-1 -mt-0.5" />{t('product.ratesDrawer.sectionLabor', 'Labor & Crew')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveSection('trenching')}
-              className={sectionTabClass(activeSection === 'trenching')}
-            >
-              <Ruler className="w-3.5 h-3.5 inline mr-1 -mt-0.5" />{t('product.ratesDrawer.sectionTrenching', 'Trenching')}
             </button>
             <button
               type="button"
@@ -778,16 +719,6 @@ export default function RatesDrawer({
                       {t('product.ratesDrawer.laborRolesDesc', 'Set trade tier billing rates and assign them to individual line items.')}
                     </p>
                   </div>
-                  {!readOnly && (
-                    <button
-                      type="button"
-                      onClick={() => setShowCrewCalculator(true)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 rounded-lg transition-colors border border-blue-100 dark:border-blue-900 cursor-pointer"
-                      title={t('product.ratesDrawer.blendedCrewTooltip', 'Calculate composite blended hourly rate based on crew composition')}
-                    >
-                      <Users className="w-3.5 h-3.5 inline mr-1 -mt-0.5" />{t('product.ratesDrawer.blendedCrewBtn', 'Crew Blend')}
-                    </button>
-                  )}
                 </div>
 
                 <div className="mt-3 space-y-2">
@@ -868,17 +799,6 @@ export default function RatesDrawer({
                 )}
               </section>
             </div>
-          )}
-
-          {/* Trenching & Earthwork */}
-          {isSectionVisible(activeSection, 'trenching') && (
-            <section className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-4">
-              <h3 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-3">{t('product.ratesDrawer.trenchingEarthwork')}</h3>
-              <Field label={t('product.ratesDrawer.trenchWidth')} value={rates.trenchWidthFt} onChange={update('trenchWidthFt')} disabled={readOnly} />
-              <p className="text-xs text-slate-500 dark:text-slate-500 mt-1">
-                {t('product.ratesDrawer.trenchVolumeFormula')}
-              </p>
-            </section>
           )}
 
           {/* Markups & Business Constants */}
@@ -1068,143 +988,11 @@ export default function RatesDrawer({
           </AccessibleDialog>
         )}
 
-        {/* Blended Crew Rate Calculator Modal */}
-        {showCrewCalculator && (
-          <AccessibleDialog
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
-            aria-labelledby="crew-calc-title"
-            onClose={() => setShowCrewCalculator(false)}
-          >
-            <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-5 text-slate-900 dark:text-slate-100 animate-in fade-in zoom-in-95 duration-150">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
-                <div className="flex items-center gap-2">
-                  <span className="text-xl"><Users className="w-5 h-5" aria-hidden="true" /></span>
-                  <div>
-                    <h3 id="crew-calc-title" className="text-base font-bold text-slate-900 dark:text-white">
-                      {t('product.ratesDrawer.crewCalcTitle', 'Blended Crew Rate Calculator')}
-                    </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {t('product.ratesDrawer.crewCalcSubtitle', 'Compose your standard jobsite crew to compute an accurate weighted average billing rate.')}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowCrewCalculator(false)}
-                  aria-label={t('core.common.close', 'Close')}
-                  className="text-slate-500 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-1"
-                >
-                  <X className="w-4 h-4" aria-hidden="true" />
-                </button>
-              </div>
-
-              <div className="py-4 space-y-3 max-h-[60vh] overflow-y-auto">
-                <p className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 tracking-wide">
-                  {t('product.ratesDrawer.crewHeadcount', 'Crew Headcount by Role')}
-                </p>
-                {laborRoles.map((role) => {
-                  const compItem = crewComposition.find((c) => c.roleId === role.id) || { count: 0 };
-                  const countVal = Number(compItem.count ?? 0);
-
-                  return (
-                    <div
-                      key={role.id}
-                      className="flex items-center justify-between gap-3 p-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">{role.title}</p>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-                          ${role.hourlyRate}/hr (${role.dailyRate}/day)
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const newCount = Math.max(0, countVal - 1);
-                            setCrewComposition((prev) =>
-                              prev.some((c) => c.roleId === role.id)
-                                ? prev.map((c) => (c.roleId === role.id ? { ...c, count: newCount } : c))
-                                : [...prev, { roleId: role.id, title: role.title, hourlyRate: role.hourlyRate, count: newCount }]
-                            );
-                          }}
-                          className="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 font-bold text-sm flex items-center justify-center transition cursor-pointer"
-                        >
-                          -
-                        </button>
-                        <span className="w-6 text-center font-bold text-sm text-slate-900 dark:text-white">
-                          {countVal}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const newCount = countVal + 1;
-                            setCrewComposition((prev) =>
-                              prev.some((c) => c.roleId === role.id)
-                                ? prev.map((c) => (c.roleId === role.id ? { ...c, count: newCount } : c))
-                                : [...prev, { roleId: role.id, title: role.title, hourlyRate: role.hourlyRate, count: newCount }]
-                            );
-                          }}
-                          className="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 font-bold text-sm flex items-center justify-center transition cursor-pointer"
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-
-                {/* Live Composite Calculation Result */}
-                <div className="p-3.5 bg-blue-50/80 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 rounded-xl space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-blue-800 dark:text-blue-300 font-medium">{t('product.ratesDrawer.totalCrewHeadcount', 'Total Crew Size:')}</span>
-                    <span className="font-bold text-blue-950 dark:text-blue-100">{blendedResult.totalCrewMembers} {t('product.ratesDrawer.workers', 'workers')}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-blue-800 dark:text-blue-300 font-medium">{t('product.ratesDrawer.totalCrewCostHour', 'Total Crew Cost / Hour:')}</span>
-                    <span className="font-bold text-blue-950 dark:text-blue-100">${blendedResult.totalCrewCostPerHour.toFixed(2)}/hr</span>
-                  </div>
-                  <div className="flex items-center justify-between pt-1 border-t border-blue-200/60 dark:border-blue-800/60">
-                    <span className="text-sm font-bold text-blue-900 dark:text-blue-200">{t('product.ratesDrawer.blendedHourlyRate', 'Blended Hourly Rate:')}</span>
-                    <span className="text-base font-extrabold text-blue-600 dark:text-blue-400">${blendedResult.blendedHourlyRate.toFixed(2)}/hr</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setShowCrewCalculator(false)}
-                  className="px-3.5 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer"
-                >
-                  {t('core.common.cancel')}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleApplyBlendedRate}
-                  disabled={blendedResult.blendedHourlyRate <= 0}
-                  className="px-4 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-xs disabled:opacity-50 cursor-pointer"
-                >
-                  {t('product.ratesDrawer.applyAsBaseRate', 'Apply as Base Labor Rate')}
-                </button>
-              </div>
-            </div>
-          </AccessibleDialog>
-        )}
-
         <UpgradeModal
           isOpen={showUpgradeModal}
           onClose={() => setShowUpgradeModal(false)}
         />
 
-        {showScopeModal && (
-          <ScopeInclusionsModal
-            scopeItems={rates?.scopeItems ?? []}
-            readOnly={readOnly}
-            onSave={(newScopeItems) => onChange({ ...rates, scopeItems: newScopeItems })}
-            onClose={() => setShowScopeModal(false)}
-          />
-        )}
       </aside>
       </AccessibleDialog>
     </>

@@ -159,13 +159,11 @@ export interface TakeoffItem {
 /** Rates / pricing configuration blob (labor roles, markups, calculation plan, etc.). */
 export interface Rates {
   laborRoles?: LaborRole[];
-  crew?: CrewMember[];
   scopeItems?: ScopeItem[];
   miscItems?: MiscItem[];
   contingencyPct?: number;
   contingencyPercent?: number;
   contingencyType?: string;
-  excavatorHourlyRate?: number;
   equipmentLumpSum?: number | string;
   equipmentType?: string;
   laborDailyRate?: number | string;
@@ -178,10 +176,8 @@ export interface Rates {
   profitPct?: number | string;
   profitType?: string;
   standardWorkdayHours?: number | string;
-  trenchWidthFt?: number | string;
   workdayHours?: number | string;
   workdayHoursMode?: string;
-  crewComposition?: Array<{ roleId?: string; count?: number | string }>;
   /** The AI's calculation plan for the dynamic rows (persisted with the project's rates). */
   calculation?: CalculationPlan;
   /** Ordered markup waterfall used in place of the legacy overhead/contingency/profit fields. */
@@ -620,13 +616,6 @@ export interface Project {
   quote_meta_json?: QuoteMetadata;
   created_at?: string;
   updated_at?: string;
-  [key: string]: unknown;
-}
-
-/** A crew composition entry (role + headcount) used for blended-rate math. */
-export interface CrewMember {
-  role?: string;
-  count?: number | string;
   [key: string]: unknown;
 }
 

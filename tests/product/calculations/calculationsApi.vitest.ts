@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { calculationsApi, DEFAULT_RATES } from '@/product/lib/calculations';
-import type { CrewMember, LaborRole, TakeoffItem } from '@/types/models';
+import type { TakeoffItem } from '@/types/models';
 
 const item = {
   id: 'a',
@@ -56,19 +56,6 @@ describe('calculationsApi HTTP contract (step 2 and step 3 both depend on it)', 
     expect(String(url)).toMatch(/\/calculations\/normalize-rates$/);
     expect(request.method).toBe('POST');
     expect(JSON.parse(request.body)).toEqual({ rates: DEFAULT_RATES });
-  });
-
-  it('posts the crew composition and roles to /calculations/blended-crew-rate', async () => {
-    const fetchMock = stubFetch({ blendedHourlyRate: 70 });
-    const crewComposition = [{ roleId: 'journeyman', count: 2 }] as unknown as CrewMember[];
-    const laborRoles = DEFAULT_RATES.laborRoles as unknown as LaborRole[];
-
-    await calculationsApi.calculateBlendedCrewRate(crewComposition, laborRoles);
-
-    const [url, request] = fetchMock.mock.calls[0];
-    expect(String(url)).toMatch(/\/calculations\/blended-crew-rate$/);
-    expect(request.method).toBe('POST');
-    expect(JSON.parse(request.body)).toEqual({ crewComposition, laborRoles });
   });
 
   it('surfaces the server error message when the request fails', async () => {

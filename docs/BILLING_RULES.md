@@ -106,9 +106,14 @@ intent, never a source of truth for a charge.
   carry a valid 3-letter currency with an integer amount. Anything else makes pricing unavailable
   rather than charging a wrong amount.
 - **R-BILL-11** — The catalog is cached for 5 minutes (keyed by environment + price IDs, so changing a
-  price ID invalidates it). After a failure the API fails fast for 30 seconds, then retries; callers
-  get `503 PRICING_UNAVAILABLE` with `Retry-After`. A pricing outage never stops an existing
-  subscription from working and never produces a `$0` or guessed charge.
+  price ID invalidates it) and a cached snapshot is never served within its last 10 seconds, so a
+  response cannot expire in flight and be rejected by a browser checking `expiresAt` against its own
+  clock. After a failure the API fails fast for 30 seconds, then retries; callers get `503
+  PRICING_UNAVAILABLE` with `Retry-After`. A pricing outage never stops an existing subscription from
+  working and never produces a `$0` or guessed charge. The frontend treats an unanswered request and
+  a `502`/`503`/`504`/`429` answer as transient: prices already on screen stay up and the provider
+  re-asks after `Retry-After` (30 seconds otherwise), including automatically after an authoritative
+  failure, so a visitor does not have to reload or click Retry to recover.
 - **R-BILL-12** — Plan changes and seat changes are priced by Paddle, not by us: the API sends line
   items plus a proration mode and Paddle computes the amount. Displayed prices exist only so the
   customer can understand the charge.

@@ -25,7 +25,6 @@ describe('mergeAiRatesOverrides', () => {
         contingencyPct: 0,
         profitPct: 12,
         equipmentLumpSum: 0,
-        trenchWidthFt: 3,
         laborRoles: [
           { id: 'foreman', title: 'Foreman / Supervisor', hourlyRate: 110 },
           { id: 'master_plumber', title: 'Master Plumber', hourlyRate: 95 },
@@ -51,7 +50,6 @@ describe('mergeAiRatesOverrides', () => {
     expect(merged.contingencyPct).toBe(0);
     expect(merged.profitPct).toBe(12);
     expect(merged.equipmentLumpSum).toBe(0);
-    expect(merged.trenchWidthFt).toBe(3);
     expect(merged.miscCost).toBe(1950);
     expect(merged.miscItems).toHaveLength(2);
     expect(merged.calculation).toEqual(calculation);

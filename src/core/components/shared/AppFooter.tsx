@@ -44,7 +44,7 @@ export default function AppFooter() {
             </p>
             <div className="pt-1">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800 text-[11px] font-semibold text-slate-300 border border-slate-700">
-                PCI-DSS Compliant • Paddle MoR
+                Payments by Paddle (PCI-DSS Compliant MoR)
               </span>
             </div>
           </div>

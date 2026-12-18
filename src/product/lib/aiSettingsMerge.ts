@@ -128,9 +128,6 @@ export function mergeAiRatesOverrides(
         : DEFAULT_LABOR_ROLES;
     next.laborRoles = mergeLaborRoles(baseRoles, ov.laborRoles, resolvedWorkdayHours);
   }
-  if (typeof ov.defaultLaborRoleId === 'string' && ov.defaultLaborRoleId.trim()) {
-    next.defaultLaborRoleId = ov.defaultLaborRoleId.trim();
-  }
 
   if (ov.overheadPct !== undefined) next.overheadPct = ov.overheadPct;
   if (ov.overheadType) next.overheadType = ov.overheadType;
@@ -153,7 +150,6 @@ export function mergeAiRatesOverrides(
     if (ov.miscType) next.miscType = ov.miscType;
   }
 
-  if (ov.trenchWidthFt !== undefined) next.trenchWidthFt = ov.trenchWidthFt;
   if (hasScope) next.scopeItems = scopeItems!;
 
   return next;

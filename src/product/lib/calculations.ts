@@ -2,11 +2,11 @@
  * Calculations & Pricing Client Adapter
  * Pure client API wrapper delegating calculations to the backend engine.
  */
-import { DEFAULT_LABOR_ROLES, DEFAULT_RATES } from '@/product/constants/calculations.constants';
-import type { CrewMember, LaborRole, Rates, TakeoffItem } from '@/types/models';
+import { DEFAULT_RATES } from '@/product/constants/calculations.constants';
+import type { Rates, TakeoffItem } from '@/types/models';
 
-export { DEFAULT_TRENCH_WIDTH_FT, DEFAULT_WORKDAY_HOURS } from '@/product/constants/calculations.constants';
-export { DEFAULT_LABOR_ROLES, DEFAULT_RATES };
+export { DEFAULT_WORKDAY_HOURS } from '@/product/constants/calculations.constants';
+export { DEFAULT_RATES };
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -73,24 +73,6 @@ export const calculationsApi = {
 
     return res.json();
   },
-
-  /**
-   * Calculate blended crew rate on backend
-   */
-  async calculateBlendedCrewRate(crewComposition: CrewMember[], laborRoles: LaborRole[]) {
-    const res = await fetch(`${API_BASE_URL}/calculations/blended-crew-rate`, {
-      method: 'POST',
-      headers: getAuthHeaders(),
-      body: JSON.stringify({ crewComposition, laborRoles }),
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'Failed to calculate blended crew rate on server.');
-    }
-
-    return res.json();
-  },
 };
 
 /**
@@ -106,13 +88,6 @@ export async function computeItemCost(item: TakeoffItem, rates: Rates = DEFAULT_
 
 export async function getNormalizedLaborRates(rates: Rates = DEFAULT_RATES) {
   return calculationsApi.normalizeRates(rates);
-}
-
-export async function calculateBlendedCrewRate(
-  crewComposition: CrewMember[] = [],
-  laborRoles: LaborRole[] = DEFAULT_LABOR_ROLES,
-) {
-  return calculationsApi.calculateBlendedCrewRate(crewComposition, laborRoles);
 }
 
 /**

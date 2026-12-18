@@ -120,7 +120,7 @@ export default function RefundPolicyPage() {
               {t('core.refundPolicy.headerTitle')}
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              {t('core.refundPolicy.effectiveDate', { date: 'August 2026' })} • {t('core.refundPolicy.subtitle')}
+              {t('core.refundPolicy.effectiveDate', { date: 'December 18, 2026' })} • {t('core.refundPolicy.subtitle')}
             </p>
           </div>
 
@@ -128,20 +128,24 @@ export default function RefundPolicyPage() {
             <section key={n} className={`space-y-3 ${SECTION_CLASSES[variant]}`}>
               <h3 className={`text-lg font-bold flex items-center gap-2 ${TITLE_CLASSES[variant]}`}>
                 <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-black ${BADGE_CLASSES[variant]}`}>
-                  {variant === 'guarantee' ? <Check className="w-3.5 h-3.5" /> : n}
-                </span>
+                  {n}.
+                </span>{' '}
                 {t(`core.refundPolicy.${title}`)}
+                {variant === 'guarantee' && <Check className="w-4 h-4 shrink-0" aria-hidden="true" />}
               </h3>
               <p className={`text-xs sm:text-sm leading-relaxed ${BODY_CLASSES[variant]}`}>
                 {t(`core.refundPolicy.${body}`)}
               </p>
               {variant === 'contact' && (
-                <div className="pt-2">
+                <div className="pt-3 flex flex-wrap items-center gap-3">
+                  <span className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                    {t('core.refundPolicy.contactCta')}
+                  </span>
                   <a
                     href="mailto:contact@takeoffengine.com"
                     className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl transition cursor-pointer"
                   >
-                    <Mail className="w-4 h-4" /> contact@takeoffengine.com
+                    <Mail className="w-4 h-4" aria-hidden="true" /> contact@takeoffengine.com
                   </a>
                 </div>
               )}

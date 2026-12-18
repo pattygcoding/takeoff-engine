@@ -302,10 +302,10 @@ export default function PlanOnboardingPage() {
             description={t('core.landing.pricing.starter.description', 'Great for solo estimators bidding jobs weekly.')}
             features={[
               { text: t('core.landing.pricing.starter.f1', { seats: STARTER_PLAN_SEATS }), bold: true },
-              { text: t('core.landing.pricing.starter.f2', 'Unlimited Calculations'), bold: true },
-              { text: t('core.landing.pricing.starter.f3', 'Standard PDF Export & Client E-Signatures') },
+              { text: t('core.landing.pricing.starter.f2', 'Unlimited PDF, print & CSV exports (5 standard formats)'), bold: true },
+              { text: t('core.landing.pricing.starter.f3', 'Shareable Client Portal & E-Signatures') },
               { text: t('core.landing.pricing.starter.f4', '2 Custom Rate Libraries') },
-              { text: t('core.landing.pricing.starter.f5', 'Cloud Save & Project Dashboard') },
+              { text: t('core.landing.pricing.starter.f5', 'Cloud Project Saves & Dashboard') },
             ]}
             isCurrent={currentTier === 'starter'}
             isCheckoutLoading={checkoutLoadingPlan === 'starter'}
@@ -333,12 +333,12 @@ export default function PlanOnboardingPage() {
             yearlyPrice={PRO_YEARLY_PRICE}
             isAnnual={isAnnual}
             yearlyNote={t('core.landing.pricing.pro.yearly', { yearly: PRO_YEARLY_PRICE })}
-            description={t('core.landing.pricing.pro.description', 'Unlimited power & full PDF report layouts.')}
+            description={t('core.landing.pricing.pro.description', 'For teams: branded proposals, every report layout, custom portal and extra seats available.')}
             features={[
               { text: t('core.landing.pricing.pro.f1', { seats: PRO_PLAN_SEATS }), bold: true },
-              { text: t('core.landing.pricing.pro.f2', 'All 17+ Advanced PDF Formats'), bold: true },
+              { text: t('core.landing.pricing.pro.f2', 'All 22 document formats (17 Pro-only)'), bold: true },
               { text: t('core.landing.pricing.pro.f3', 'Custom Branding & Logos'), bold: true },
-              { text: t('core.landing.pricing.pro.f4', 'Custom-Branded Client Portal & E-Signatures'), bold: true },
+              { text: t('core.landing.pricing.pro.f4', 'Custom-Branded Client Portal, E-Signatures & Team Workspace'), bold: true },
               { text: t('core.landing.pricing.pro.f5', 'Unlimited Custom Rate Libraries') },
             ]}
             isCurrent={currentTier === 'pro'}
@@ -367,12 +367,12 @@ export default function PlanOnboardingPage() {
             yearlyPrice={ENTERPRISE_YEARLY_PRICE}
             isAnnual={isAnnual}
             yearlyNote={t('core.landing.pricing.enterprise.yearly', { yearly: ENTERPRISE_YEARLY_PRICE })}
-            description={t('core.landing.pricing.enterprise.description', 'Extra seats and team member management for growing companies.')}
+            description={t('core.landing.pricing.enterprise.description', 'More seats and priority support for teams with several estimators.')}
             features={[
               { text: t('core.landing.pricing.enterprise.f1', { seats: ENTERPRISE_PLAN_SEATS }), bold: true },
-              { text: t('core.landing.pricing.enterprise.f2', { price: isAnnual ? EXTRA_SEAT_YEARLY_PRICE : EXTRA_SEAT_MONTHLY_PRICE }), bold: true },
-              { text: t('core.landing.pricing.enterprise.f3', 'All 17+ Advanced PDF Formats') },
-              { text: t('core.landing.pricing.enterprise.f4', 'Team Workspaces & Member Roles') },
+              { text: t(isAnnual ? 'core.landing.pricing.enterprise.f2Yearly' : 'core.landing.pricing.enterprise.f2', { price: isAnnual ? EXTRA_SEAT_YEARLY_PRICE : EXTRA_SEAT_MONTHLY_PRICE }), bold: true },
+              { text: t('core.landing.pricing.enterprise.f3', 'All 22 document formats (17 Pro-only)') },
+              { text: t('core.landing.pricing.enterprise.f4', 'Team Workspaces, Member Roles & Seat Management') },
               { text: t('core.landing.pricing.enterprise.f5', 'All Pro features + priority support') },
             ]}
             isCurrent={currentTier === 'enterprise'}

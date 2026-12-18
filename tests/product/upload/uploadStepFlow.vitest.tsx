@@ -100,7 +100,14 @@ vi.mock('@/product/components/ColumnMappingModal', () => ({
     ),
 }));
 
+// The sample sheet preview has its own suite (sampleSpreadsheetPreview.vitest.tsx); here it is just
+// a probe that reports whether Step 1 offered it to the chooser at all.
+vi.mock('@/product/components/SampleSpreadsheetPreview', () => ({
+  default: () => React.createElement('div', { 'data-testid': 'sample-sheet-preview-stub' }),
+}));
+
 import UploadStep from '@/product/components/UploadStep';
+import { DEMO_RECORDING_STORAGE_KEY } from '@/core/lib/shared/publicShareLink';
 import type { AiAssistUsage } from '@/types/models';
 
 const STARTER_USAGE: AiAssistUsage = {
@@ -331,6 +338,26 @@ describe('Step 1 import method chooser', () => {
     renderUploadStep();
 
     await waitFor(() => expect(screen.getByText('Unlimited AI imports')).toBeTruthy());
+  });
+});
+
+describe('Step 1 sample spreadsheet preview', () => {
+  it('is not offered to ordinary users, even though the AI import is selected', () => {
+    window.localStorage.removeItem(DEMO_RECORDING_STORAGE_KEY);
+    renderUploadStep();
+
+    expect(screen.getByRole('button', { name: /Import with AI/ }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByTestId('sample-sheet-preview-stub')).toBeNull();
+  });
+
+  it('is offered while the demo recorder has flagged the session', () => {
+    window.localStorage.setItem(DEMO_RECORDING_STORAGE_KEY, '1');
+    try {
+      renderUploadStep();
+      expect(screen.getByTestId('sample-sheet-preview-stub')).toBeTruthy();
+    } finally {
+      window.localStorage.removeItem(DEMO_RECORDING_STORAGE_KEY);
+    }
   });
 });
 

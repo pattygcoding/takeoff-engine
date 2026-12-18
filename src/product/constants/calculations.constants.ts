@@ -2,7 +2,6 @@
  * Calculation Constants & Default Rates (Frontend Mirror)
  */
 
-export const DEFAULT_TRENCH_WIDTH_FT = 2;
 export const DEFAULT_WORKDAY_HOURS = 8.0;
 
 export const DEFAULT_LABOR_ROLES = [
@@ -22,7 +21,6 @@ export const DEFAULT_RATES = {
   workdayHoursMode: 'standard',
   laborMode: 'hours',
   laborRoles: DEFAULT_LABOR_ROLES,
-  defaultLaborRoleId: 'journeyman',
   overheadPct: 10,
   overheadType: 'percent',
   contingencyPct: 5,
@@ -34,6 +32,5 @@ export const DEFAULT_RATES = {
   miscCost: 0,
   miscItems: [],
   miscType: 'fixed',
-  trenchWidthFt: DEFAULT_TRENCH_WIDTH_FT,
   scopeItems: [],
 };
