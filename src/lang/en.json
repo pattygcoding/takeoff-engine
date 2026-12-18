@@ -32,6 +32,8 @@
       "prompt": "Prompt",
       "submit": "Submit",
       "statement": {
+        "badge": "Accessibility & Inclusion",
+        "headerTitle": "Accessibility Statement",
         "title": "Accessibility",
         "intro": "Takeoff Engine values accessibility for people with disabilities and welcomes feedback on its website and construction estimating tools.",
         "statusTitle": "Accessibility Approach",
@@ -1164,8 +1166,8 @@
   },
   "product": {
     "markup": {
-      "percentBasis": "{{pct}}% of the initial estimated cost before contingency and profit are applied",
-      "markupBasisNote": "All markup percentages are calculated against the initial direct cost, not compounded on the final total."
+      "percentBasis": "{{pct}}% of the total direct cost (line items + mobilization + misc) before markups are applied",
+      "markupBasisNote": "Overhead, contingency and profit are each calculated against the total direct cost — line items (material + labor) + mobilization + misc — not compounded on each other or on the final total."
     },
     "clientGuide": {
       "title": "Client Guide",
@@ -1293,6 +1295,11 @@
       "clarificationCustomLabel": "Additional details (required when no option states the intended values)",
       "clarificationCustomPlaceholder": "e.g. rates, percentages, column names or calculation notes",
       "clarificationSubmit": "Continue with answers",
+      "clarificationProgress": "{{answered}} of {{total}} answered",
+      "clarificationQuestionLabel": "Question {{n}} of {{total}}",
+      "clarificationReady": "Ready to continue",
+      "clarificationAnswered": "Answered",
+      "clarificationCustomLabelOptional": "Additional details (optional)",
       "calculationTitle": "Calculation",
       "calculationRows": "{{count}} line items",
       "calculationComputed": "Computed total",
@@ -2637,7 +2644,12 @@
       "addItem": "Add Item",
       "done": "Save Scope & Close",
       "btnToolbar": "Exclusions / Inclusions",
-      "btnDrawer": "Manage Scope Boundaries (Fixtures, Inclusions, Exclusions)"
+      "btnDrawer": "Manage Scope Boundaries (Fixtures, Inclusions, Exclusions)",
+      "editItemTooltip": "Edit title and description",
+      "editTitleLabel": "Scope item title",
+      "editTitlePlaceholder": "Scope item title (e.g., ADA Sink Carriers)",
+      "editDescriptionLabel": "Scope item description",
+      "editDescriptionPlaceholder": "Describe what is included, excluded, or provided by others..."
     },
     "counterOfferModal": {
       "title": "Request Proposal Changes",

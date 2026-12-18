@@ -32,6 +32,8 @@
       "prompt": "Solicitação",
       "submit": "Enviar",
       "statement": {
+        "badge": "Acessibilidade e inclusão",
+        "headerTitle": "Declaração de acessibilidade",
         "title": "Acessibilidade",
         "intro": "O Takeoff Engine valoriza a acessibilidade para pessoas com deficiência e recebe comentários sobre seu site e suas ferramentas de estimativa de construção.",
         "statusTitle": "Abordagem de acessibilidade",
@@ -1163,8 +1165,8 @@
   },
   "product": {
     "markup": {
-      "percentBasis": "{{pct}}% do custo inicial estimado antes de aplicar contingência e lucro",
-      "markupBasisNote": "Todas as porcentagens de margem são calculadas com base no custo direto inicial, não compostas sobre o total final."
+      "percentBasis": "{{pct}}% do custo direto total (itens + mobilização + diversos) antes de aplicar as margens",
+      "markupBasisNote": "Gastos gerais, contingência e lucro são calculados cada um sobre o custo direto total — itens (material + mão de obra) + mobilização + diversos —, sem se acumular entre si nem sobre o total final."
     },
     "clientGuide": {
       "title": "Guia do cliente",
@@ -1292,6 +1294,11 @@
       "clarificationCustomLabel": "Detalhes adicionais (obrigatório quando nenhuma opção indica os valores pretendidos)",
       "clarificationCustomPlaceholder": "p. ex. tarifas, percentagens, nomes de colunas ou notas de cálculo",
       "clarificationSubmit": "Continuar com as respostas",
+      "clarificationProgress": "{{answered}} de {{total}} respondidas",
+      "clarificationQuestionLabel": "Pergunta {{n}} de {{total}}",
+      "clarificationReady": "Pronto para continuar",
+      "clarificationAnswered": "Respondida",
+      "clarificationCustomLabelOptional": "Detalhes adicionais (opcional)",
       "calculationTitle": "Cálculo",
       "calculationRows": "{{count}} itens",
       "calculationComputed": "Total calculado",
@@ -2636,7 +2643,12 @@
       "addItem": "Adicionar item",
       "done": "Salvar escopo e fechar",
       "btnToolbar": "Exclusões / inclusões",
-      "btnDrawer": "Gerenciar limites de escopo (acessórios, inclusões, exclusões)"
+      "btnDrawer": "Gerenciar limites de escopo (acessórios, inclusões, exclusões)",
+      "editItemTooltip": "Editar título e descrição",
+      "editTitleLabel": "Título do item de escopo",
+      "editTitlePlaceholder": "Título do item (p. ex., suportes de lavatório acessíveis)",
+      "editDescriptionLabel": "Descrição do item de escopo",
+      "editDescriptionPlaceholder": "Descreva o que está incluído, excluído ou por terceiros..."
     },
     "counterOfferModal": {
       "title": "Solicitar alterações na proposta",

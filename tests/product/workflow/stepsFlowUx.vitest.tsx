@@ -302,5 +302,69 @@ describe('Steps 1–3 workflow UX improvements', () => {
       expect(screen.getByText('product.scopeModal.emptyTitle')).toBeTruthy();
       expect(screen.getByText('product.scopeModal.emptyHint')).toBeTruthy();
     });
+
+    it('edits an inclusion/exclusion title and description from its row', () => {
+      const onSave = vi.fn();
+      render(
+        <ScopeInclusionsModal
+          scopeItems={[
+            {
+              id: 'sc-1',
+              title: 'Water service',
+              description: 'Original description',
+              status: 'included',
+              category: 'site',
+            },
+          ]}
+          onSave={onSave}
+          onClose={vi.fn()}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'product.scopeModal.editItemTooltip' }));
+
+      const titleInput = screen.getByLabelText('product.scopeModal.editTitleLabel') as HTMLInputElement;
+      const descriptionInput = screen.getByLabelText(
+        'product.scopeModal.editDescriptionLabel',
+      ) as HTMLTextAreaElement;
+      expect(titleInput.value).toBe('Water service');
+      expect(descriptionInput.value).toBe('Original description');
+
+      fireEvent.change(titleInput, { target: { value: 'Water service & meter' } });
+      fireEvent.change(descriptionInput, { target: { value: 'Includes tap and meter set.' } });
+      fireEvent.click(screen.getByRole('button', { name: 'core.common.save' }));
+
+      expect(onSave).toHaveBeenCalledTimes(1);
+      expect(onSave.mock.calls[0][0][0]).toMatchObject({
+        id: 'sc-1',
+        title: 'Water service & meter',
+        description: 'Includes tap and meter set.',
+        status: 'included',
+      });
+      // The row returns to its read-only display showing the saved values.
+      expect(screen.queryByLabelText('product.scopeModal.editTitleLabel')).toBeNull();
+      expect(screen.getByText('Water service & meter')).toBeTruthy();
+    });
+
+    it('cancels an inline scope edit without saving', () => {
+      const onSave = vi.fn();
+      render(
+        <ScopeInclusionsModal
+          scopeItems={[
+            { id: 'sc-1', title: 'Water service', description: 'Original description', status: 'included', category: 'site' },
+          ]}
+          onSave={onSave}
+          onClose={vi.fn()}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'product.scopeModal.editItemTooltip' }));
+      fireEvent.change(screen.getByLabelText('product.scopeModal.editTitleLabel'), { target: { value: 'Changed' } });
+      fireEvent.click(screen.getByRole('button', { name: 'core.common.cancel' }));
+
+      expect(onSave).not.toHaveBeenCalled();
+      expect(screen.getByText('Water service')).toBeTruthy();
+      expect(screen.queryByLabelText('product.scopeModal.editTitleLabel')).toBeNull();
+    });
   });
 });

@@ -31,9 +31,9 @@ const TRANSLATIONS: Record<string, string> = {
   'product.resultsStep.contingencyFixed': 'Contingency',
   'product.resultsStep.profitFixed': 'Profit',
   'product.resultsStep.finalBidAmount': 'Final Bid Amount',
-  'product.markup.percentBasis': '{{pct}}% of the initial estimated cost before contingency and profit are applied',
+  'product.markup.percentBasis': '{{pct}}% of the total direct cost (line items + mobilization + misc) before markups are applied',
   'product.markup.markupBasisNote':
-    'All markup percentages are calculated against the initial direct cost, not compounded on the final total.',
+    'Overhead, contingency and profit are each calculated against the total direct cost — line items (material + labor) + mobilization + misc — not compounded on each other or on the final total.',
 };
 
 vi.mock('@/core/components/context/I18nContext', () => ({
@@ -133,17 +133,17 @@ describe('StepTotalsBar', () => {
     expect(screen.getByText('$3,890.90')).toBeTruthy();
     expect(screen.getByText('$13,423.61')).toBeTruthy();
 
-    const basis = 'of the initial estimated cost before contingency and profit are applied';
+    const basis = 'of the total direct cost (line items + mobilization + misc) before markups are applied';
     expect(screen.getByText(`Overhead: $7,781.80 (10% ${basis})`)).toBeTruthy();
     expect(screen.getByText(`Contingency: $3,890.90 (5% ${basis})`)).toBeTruthy();
     expect(screen.getByText(`Profit: $13,423.61 (15% ${basis})`)).toBeTruthy();
   });
 
-  it('combines the parsed line items with the mobilization lump sum', () => {
+  it('shows the parsed line items on their own and notes the mobilization allowance', () => {
     renderBar({ totals: { ...TOTALS, totalLineItemAmount: 5000 } });
 
-    // Collapsed headline: 5,000 line items + 12,000 lump sum.
-    expect(screen.getByText('$17,000.00')).toBeTruthy();
+    // Collapsed headline: the 5,000 line items only — mobilization is a separate direct cost.
+    expect(screen.getByText('$5,000.00')).toBeTruthy();
 
     fireEvent.click(screen.getByText('Show breakdown'));
 

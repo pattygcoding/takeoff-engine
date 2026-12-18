@@ -67,6 +67,24 @@ describe('mergeAiRatesOverrides', () => {
     expect(merged.scopeItems?.[0]?.costImpact).toBe(3200);
   });
 
+  it('clears stale itemized misc fees when a flat misc fee is applied', () => {
+    // Workspace defaults: a flat $4,800 fee with leftover itemized fees from an earlier project.
+    const stale = {
+      ...(DEFAULT_RATES as unknown as Rates),
+      miscCost: 2150,
+      miscType: 'fixed',
+      miscItems: [{ id: 'old', title: 'Old itemized fee', amount: 2150 }],
+    } as Rates;
+
+    const merged = mergeAiRatesOverrides(stale, {
+      ratesOverrides: { miscCost: 4800, miscType: 'fixed' },
+    });
+
+    // The applied misc fee is the flat amount the Q&A modal showed — no stale $2,150 list survives.
+    expect(merged.miscCost).toBe(4800);
+    expect(merged.miscItems).toEqual([]);
+  });
+
   it('returns the original rates object when nothing was overridden', () => {
     const base = DEFAULT_RATES as unknown as Rates;
     expect(mergeAiRatesOverrides(base, {})).toBe(base);

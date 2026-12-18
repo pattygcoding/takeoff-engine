@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Check, X, Save, Info, Bath, Truck, ClipboardList, Package, Trash2, Scale } from 'lucide-react';
+import { Check, X, Save, Info, Bath, Truck, ClipboardList, Package, Trash2, Scale, Pencil } from 'lucide-react';
 import {
   SCOPE_STATUS,
   getSavedScopePresets,
@@ -58,6 +58,11 @@ export default function ScopeInclusionsModal({
   const [newDesc, setNewDesc] = useState('');
   const [newCategory, setNewCategory] = useState('fixtures');
 
+  // Inline title/description editing of an existing scope item (one row at a time).
+  const [editingId, setEditingId] = useState<ScopeItemId>(undefined);
+  const [draftTitle, setDraftTitle] = useState('');
+  const [draftDescription, setDraftDescription] = useState('');
+
   // Preset management state
   const [presets, setPresets] = useState<ScopePreset[]>([]);
   const [selectedPresetId, setSelectedPresetId] = useState('');
@@ -90,9 +95,36 @@ export default function ScopeInclusionsModal({
     );
   };
 
+  const cancelEditingItem = () => {
+    setEditingId(undefined);
+    setDraftTitle('');
+    setDraftDescription('');
+  };
+
   const handleRemoveItem = (id: ScopeItemId) => {
     if (readOnly) return;
     applyItemChanges((currentItems) => currentItems.filter((it) => it.id !== id));
+    if (editingId === id) cancelEditingItem();
+  };
+
+  const startEditingItem = (item: ScopeItem) => {
+    if (readOnly) return;
+    setEditingId(item.id);
+    setDraftTitle(String(item.title ?? ''));
+    setDraftDescription(String(item.description ?? ''));
+  };
+
+  const handleSaveItemEdit = (e: React.FormEvent, id: ScopeItemId) => {
+    e.preventDefault();
+    if (readOnly) return;
+    const title = draftTitle.trim();
+    if (!title) return;
+    applyItemChanges((currentItems) =>
+      currentItems.map((it) =>
+        it.id === id ? { ...it, title, description: draftDescription.trim() } : it
+      )
+    );
+    cancelEditingItem();
   };
 
   // Add-on pricing stays negotiable even when the rest of the project is locked/submitted.
@@ -149,6 +181,7 @@ export default function ScopeInclusionsModal({
     if (!presetId) return;
     const found = presets.find((p) => p.id === presetId);
     if (found && Array.isArray(found.items)) {
+      cancelEditingItem();
       applyItemChanges(() => structuredClone(found.items));
       setPresetFeedback(t('product.scopeModal.presetLoaded', 'Preset applied!'));
       setTimeout(() => setPresetFeedback(''), 3000);
@@ -365,6 +398,7 @@ export default function ScopeInclusionsModal({
             const isExcluded = item.status === SCOPE_STATUS.EXCLUDED;
             const isAddon = item.status === SCOPE_STATUS.OPTIONAL_ADDON;
             const isNA = item.status === SCOPE_STATUS.NOT_APPLICABLE;
+            const isEditing = !readOnly && editingId === item.id;
 
             return (
               <div
@@ -372,15 +406,77 @@ export default function ScopeInclusionsModal({
                 className={`p-3 rounded-2xl border transition flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${statusRowClass(item.status ?? '')}`}
               >
                 <div className="space-y-0.5 max-w-lg min-w-0 flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-bold text-slate-900 dark:text-slate-100">{item.title}</span>
-                    <span className={`text-[10px] uppercase font-bold px-1.5 py-0.2 rounded-md ${categoryChipClass(item.category ?? '')}`}>
-                      {item.category}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed break-words">{item.description}</p>
+                  {isEditing ? (
+                    <form
+                      onSubmit={(e) => handleSaveItemEdit(e, item.id)}
+                      className="space-y-2 rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 p-2.5"
+                    >
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <input
+                          type="text"
+                          value={draftTitle}
+                          onChange={(e) => setDraftTitle(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') cancelEditingItem();
+                          }}
+                          autoFocus
+                          aria-label={t('product.scopeModal.editTitleLabel', 'Scope item title')}
+                          placeholder={t(
+                            'product.scopeModal.editTitlePlaceholder',
+                            'Scope item title (e.g., ADA Sink Carriers)',
+                          )}
+                          className="flex-1 min-w-[10rem] text-xs font-bold px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                        />
+                        <span className={`text-[10px] uppercase font-bold px-1.5 py-0.2 rounded-md ${categoryChipClass(item.category ?? '')}`}>
+                          {item.category}
+                        </span>
+                      </div>
+                      <textarea
+                        value={draftDescription}
+                        onChange={(e) => setDraftDescription(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') cancelEditingItem();
+                        }}
+                        rows={2}
+                        aria-label={t('product.scopeModal.editDescriptionLabel', 'Scope item description')}
+                        placeholder={t(
+                          'product.scopeModal.editDescriptionPlaceholder',
+                          'Describe what is included, excluded, or provided by others...',
+                        )}
+                        className="w-full text-xs px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-lg leading-relaxed resize-y focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                      />
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="submit"
+                          disabled={!draftTitle.trim()}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-amber-400 dark:bg-amber-500 hover:bg-amber-500 dark:hover:bg-amber-600 text-slate-950 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          <Check className="w-3 h-3" aria-hidden="true" />
+                          {t('core.common.save', 'Save')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={cancelEditingItem}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                        >
+                          <X className="w-3 h-3" aria-hidden="true" />
+                          {t('core.common.cancel', 'Cancel')}
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-bold text-slate-900 dark:text-slate-100">{item.title}</span>
+                        <span className={`text-[10px] uppercase font-bold px-1.5 py-0.2 rounded-md ${categoryChipClass(item.category ?? '')}`}>
+                          {item.category}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed break-words">{item.description}</p>
+                    </>
+                  )}
 
-                  {isAddon && (
+                  {isAddon && !isEditing && (
                     <div className="pt-1.5">
                       <div className="flex items-center gap-2">
                         <span className="text-[11px] font-bold text-blue-700 dark:text-blue-300 uppercase tracking-wide">
@@ -482,6 +578,18 @@ export default function ScopeInclusionsModal({
                   >
                     — {t('product.scopeModal.btnNA', 'N/A')}
                   </button>
+
+                  {!readOnly && !isEditing && (
+                    <button
+                      type="button"
+                      onClick={() => startEditingItem(item)}
+                      className="p-1 text-slate-500 hover:text-amber-600 dark:hover:text-amber-400 rounded-lg transition ml-0.5 cursor-pointer"
+                      title={t('product.scopeModal.editItemTooltip', 'Edit title and description')}
+                      aria-label={t('product.scopeModal.editItemTooltip', 'Edit title and description')}
+                    >
+                      <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  )}
 
                   {!item.isStandard && !readOnly && (
                     <button

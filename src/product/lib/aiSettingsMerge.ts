@@ -146,7 +146,10 @@ export function mergeAiRatesOverrides(
     next.miscCost = round2(ov.miscItems.reduce((sum, item) => sum + (Number(item.amount) || 0), 0));
     next.miscType = ov.miscType || 'fixed';
   } else if (ov.miscCost !== undefined) {
+    // A flat misc fee replaces any itemized fees left over from an earlier import or project: the
+    // applied fee must always equal the fee the Q&A modal and Pricing & Markup drawer showed.
     next.miscCost = ov.miscCost;
+    next.miscItems = [];
     if (ov.miscType) next.miscType = ov.miscType;
   }
 

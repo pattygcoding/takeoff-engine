@@ -42,7 +42,7 @@ export default function StepTotalsBar({
 
   const hasLineItems = (totals.totalLineItemAmount ?? 0) > 0;
   const lineItemsTotal = hasLineItems
-    ? (totals.totalLineItemAmount ?? 0) + (totals.equipmentLumpSum ?? 0)
+    ? (totals.totalLineItemAmount ?? 0)
     : (totals.equipmentLumpSum ?? 0);
   const isEmpty = itemCount === 0;
 
@@ -74,7 +74,7 @@ export default function StepTotalsBar({
             {hasLineItems ? (
               <BreakdownCard
                 label={t('product.resultsStep.lineItemsCard', 'Line Items (from sheet)')}
-                value={formatCurrency(lineItemsTotal)}
+                value={formatCurrency(totals.totalLineItemAmount)}
                 sub={mobilizationNote(totals)}
               />
             ) : (

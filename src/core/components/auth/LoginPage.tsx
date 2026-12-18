@@ -311,12 +311,13 @@ export default function LoginPage({ initialView = 'login' }) {
       <div className={`w-full transition-all duration-300 ${
         view === 'plan-select'
           ? 'mx-auto max-w-6xl rounded-3xl shadow-2xl p-6 sm:p-10 bg-slate-950 border border-slate-800 text-white'
-          : 'lg:grid lg:grid-cols-[minmax(0,1fr)_28rem] border-2 border-[var(--lp-ink)] bg-[var(--lp-card)] text-[var(--lp-ink)] shadow-[var(--lp-shadow-frame)]'
+          : 'lg:grid lg:grid-cols-2 border-2 border-[var(--lp-ink)] bg-[var(--lp-card)] text-[var(--lp-ink)] shadow-[var(--lp-shadow-frame)]'
       }`}>
         {/* Desktop-only brand half of the split layout; the form column below keeps its own padding. */}
         {view !== 'plan-select' && <AuthBrandPanel />}
 
         <div className={view === 'plan-select' ? '' : 'p-6 sm:p-8 lg:border-l-2 lg:border-[var(--lp-ink)]'}>
+          <div className={view === 'plan-select' ? '' : 'lg:mx-auto lg:w-full lg:max-w-md'}>
         {error && (
           <div id="auth-error" role="alert" className="mb-4 p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-sm text-red-700 dark:text-red-300 space-y-2">
             <div className="flex items-start gap-2">
@@ -678,6 +679,7 @@ export default function LoginPage({ initialView = 'login' }) {
             </form>
           </div>
         )}
+          </div>
         </div>
       </div>
       </div>

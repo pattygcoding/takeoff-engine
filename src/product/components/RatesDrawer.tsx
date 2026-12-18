@@ -204,10 +204,18 @@ export default function RatesDrawer({
     const all = [...(libraries.systemDefaults || []), ...(libraries.userLibraries || [])];
     const match = all.find((t) => t.id === templateId);
     if (match?.rates_json) {
-      onChange({
-        ...rates,
-        ...match.rates_json,
-      });
+      const templateRates = match.rates_json as Rates;
+      const nextRates: Rates = { ...rates, ...templateRates };
+      // Keep the itemized misc fees in step with the flat total the template sets: a template that
+      // carries only a flat misc fee must not leave the previous project's itemized fees behind.
+      const templateMiscItems = Array.isArray(templateRates.miscItems) ? templateRates.miscItems : null;
+      if (templateMiscItems && templateMiscItems.length > 0) {
+        nextRates.miscItems = templateMiscItems;
+        nextRates.miscCost = Math.round(templateMiscItems.reduce((sum, item) => sum + (Number(item.amount) || 0), 0) * 100) / 100;
+      } else if (templateRates.miscCost !== undefined) {
+        nextRates.miscItems = [];
+      }
+      onChange(nextRates);
       setSuccessMsg(t('product.ratesDrawer.appliedTemplate', { name: match.name }));
       setTimeout(() => setSuccessMsg(''), 3000);
     }

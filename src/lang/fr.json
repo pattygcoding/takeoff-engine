@@ -32,6 +32,8 @@
       "prompt": "Invite",
       "submit": "Envoyer",
       "statement": {
+        "badge": "Accessibilité et inclusion",
+        "headerTitle": "Déclaration d'accessibilité",
         "title": "Accessibilité",
         "intro": "Takeoff Engine valorise l'accessibilité pour les personnes en situation de handicap et accueille favorablement les retours sur son site web et ses outils d'estimation de construction.",
         "statusTitle": "Approche d'accessibilité",
@@ -1163,8 +1165,8 @@
   },
   "product": {
     "markup": {
-      "percentBasis": "{{pct}}% du coût initial estimé avant l'application de la contingence et du bénéfice",
-      "markupBasisNote": "Tous les pourcentages de marge sont calculés sur le coût direct initial, et non composés sur le total final."
+      "percentBasis": "{{pct}}% du coût direct total (lignes + mobilisation + divers) avant application des marges",
+      "markupBasisNote": "Les frais généraux, l'éventualité et le bénéfice sont chacun calculés sur le coût direct total — lignes (matériaux + main-d'œuvre) + mobilisation + divers — sans se cumuler entre eux ni sur le total final."
     },
     "clientGuide": {
       "title": "Guide du client",
@@ -1292,6 +1294,11 @@
       "clarificationCustomLabel": "Détails supplémentaires (requis si aucune option n'indique les valeurs attendues)",
       "clarificationCustomPlaceholder": "p. ex. tarifs, pourcentages, noms de colonnes ou notes de calcul",
       "clarificationSubmit": "Continuer avec les réponses",
+      "clarificationProgress": "{{answered}} sur {{total}} répondues",
+      "clarificationQuestionLabel": "Question {{n}} sur {{total}}",
+      "clarificationReady": "Prêt à continuer",
+      "clarificationAnswered": "Répondu",
+      "clarificationCustomLabelOptional": "Détails supplémentaires (facultatif)",
       "calculationTitle": "Calcul",
       "calculationRows": "{{count}} lignes de poste",
       "calculationComputed": "Total calculé",
@@ -2636,7 +2643,12 @@
       "addItem": "Ajouter l'article",
       "done": "Enregistrer le périmètre et fermer",
       "btnToolbar": "Exclusions / inclusions",
-      "btnDrawer": "Gérer les limites de périmètre (appareils, inclusions, exclusions)"
+      "btnDrawer": "Gérer les limites de périmètre (appareils, inclusions, exclusions)",
+      "editItemTooltip": "Modifier le titre et la description",
+      "editTitleLabel": "Titre de l'élément de portée",
+      "editTitlePlaceholder": "Titre de l'élément (p. ex. supports de lavabo PMR)",
+      "editDescriptionLabel": "Description de l'élément de portée",
+      "editDescriptionPlaceholder": "Décrivez ce qui est inclus, exclu ou fourni par d'autres..."
     },
     "counterOfferModal": {
       "title": "Demander des modifications au devis",

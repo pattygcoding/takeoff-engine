@@ -13,6 +13,11 @@ const TRANSLATIONS: Record<string, string> = {
   'product.columnMappingModal.clarificationTitle': 'A few questions before the estimate is finalized',
   'product.columnMappingModal.clarificationHint': 'Pick the intended answer for each question, then continue.',
   'product.columnMappingModal.clarificationCustomLabel': 'Additional details',
+  'product.columnMappingModal.clarificationCustomLabelOptional': 'Additional details (optional)',
+  'product.columnMappingModal.clarificationProgress': '{{answered}} of {{total}} answered',
+  'product.columnMappingModal.clarificationQuestionLabel': 'Question {{n}} of {{total}}',
+  'product.columnMappingModal.clarificationReady': 'Ready to continue',
+  'product.columnMappingModal.clarificationAnswered': 'Answered',
   'product.columnMappingModal.clarificationCustomPlaceholder': 'e.g. rates, percentages, column names or calculation notes',
   'product.columnMappingModal.clarificationSubmit': 'Continue with answers',
   'product.columnMappingModal.tableHeaderSystem': 'System',
@@ -421,14 +426,16 @@ describe('AI parse review modal', () => {
     await waitFor(() => expect(screen.getByText('Which markup structure applies?')).toBeTruthy());
     expect(screen.getByTestId('ai-clarification-panel')).toBeTruthy();
     expect(screen.queryByText('AI configuration ready')).toBeNull();
-    expect((screen.getByRole('button', { name: 'Confirm & Import Takeoff' }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
+    // The import cannot be confirmed until the questions are answered: the only primary action is
+    // the answer submit in the always-visible footer.
+    expect(screen.queryByRole('button', { name: 'Confirm & Import Takeoff' })).toBeNull();
 
     const submit = screen.getByRole('button', { name: 'Continue with answers' }) as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
 
     fireEvent.click(screen.getByLabelText(/I will supply the rates/));
+    // Once an option is chosen the free-text details become optional.
+    expect(screen.getByText('Additional details (optional)')).toBeTruthy();
     fireEvent.change(screen.getByPlaceholderText('e.g. rates, percentages, column names or calculation notes'), {
       target: { value: 'Use 7% sales tax and 6% overhead' },
     });
@@ -448,6 +455,9 @@ describe('AI parse review modal', () => {
       },
     ]);
     await waitFor(() => expect(screen.getByText('AI configuration ready')).toBeTruthy());
+    expect(
+      (screen.getByRole('button', { name: 'Confirm & Import Takeoff' }) as HTMLButtonElement).disabled,
+    ).toBe(false);
   });
 });
 

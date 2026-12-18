@@ -32,6 +32,8 @@
       "prompt": "Indicación",
       "submit": "Enviar",
       "statement": {
+        "badge": "Accesibilidad e inclusión",
+        "headerTitle": "Declaración de accesibilidad",
         "title": "Accesibilidad",
         "intro": "Takeoff Engine valora la accesibilidad para personas con discapacidades y agradece los comentarios sobre su sitio web y sus herramientas de estimación de construcción.",
         "statusTitle": "Enfoque de accesibilidad",
@@ -1163,8 +1165,8 @@
   },
   "product": {
     "markup": {
-      "percentBasis": "{{pct}}% del costo inicial estimado antes de aplicar contingencia y ganancia",
-      "markupBasisNote": "Todos los porcentajes de margen se calculan contra el costo directo inicial, no se acumulan sobre el total final."
+      "percentBasis": "{{pct}}% del costo directo total (partidas + movilización + varios) antes de aplicar los márgenes",
+      "markupBasisNote": "Los gastos generales, la contingencia y la ganancia se calculan cada uno sobre el costo directo total — partidas (material + mano de obra) + movilización + varios —, no se acumulan entre sí ni sobre el total final."
     },
     "clientGuide": {
       "title": "Guía para clientes",
@@ -1292,6 +1294,11 @@
       "clarificationCustomLabel": "Detalles adicionales (obligatorio si ninguna opción indica los valores previstos)",
       "clarificationCustomPlaceholder": "p. ej. tarifas, porcentajes, nombres de columnas o notas de cálculo",
       "clarificationSubmit": "Continuar con las respuestas",
+      "clarificationProgress": "{{answered}} de {{total}} respondidas",
+      "clarificationQuestionLabel": "Pregunta {{n}} de {{total}}",
+      "clarificationReady": "Listo para continuar",
+      "clarificationAnswered": "Respondida",
+      "clarificationCustomLabelOptional": "Detalles adicionales (opcional)",
       "calculationTitle": "Cálculo",
       "calculationRows": "{{count}} partidas",
       "calculationComputed": "Total calculado",
@@ -2636,7 +2643,12 @@
       "addItem": "Añadir partida",
       "done": "Guardar alcance y cerrar",
       "btnToolbar": "Exclusiones / inclusiones",
-      "btnDrawer": "Administrar límites de alcance (accesorios, inclusiones, exclusiones)"
+      "btnDrawer": "Administrar límites de alcance (accesorios, inclusiones, exclusiones)",
+      "editItemTooltip": "Editar título y descripción",
+      "editTitleLabel": "Título de la partida de alcance",
+      "editTitlePlaceholder": "Título de la partida (p. ej., soportes de lavabo accesibles)",
+      "editDescriptionLabel": "Descripción de la partida de alcance",
+      "editDescriptionPlaceholder": "Describa lo que está incluido, excluido o a cargo de terceros..."
     },
     "counterOfferModal": {
       "title": "Solicitar cambios en la propuesta",

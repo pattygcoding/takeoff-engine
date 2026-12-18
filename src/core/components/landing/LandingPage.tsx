@@ -190,7 +190,6 @@ export default function LandingPage() {
   ];
 
   const steps = [1, 2, 3, 4].map((n) => ({
-    number: n,
     title: t(`core.landing.steps.s${n}Title`),
     desc: t(`core.landing.steps.s${n}Desc`),
   }));
@@ -442,13 +441,7 @@ export default function LandingPage() {
                     key={step.title}
                     className="border border-[var(--lp-rule)] bg-[var(--lp-card)] px-3.5 py-3"
                   >
-                    <span
-                      aria-hidden="true"
-                      className="font-mono text-[11px] font-semibold tracking-[0.06em] text-[var(--lp-accent-text)]"
-                    >
-                      {String(step.number).padStart(2, '0')}
-                    </span>
-                    <h2 className="mt-0.5 text-[14px] font-bold tracking-[-0.01em]">{step.title}</h2>
+                    <h2 className="text-[14px] font-bold tracking-[-0.01em]">{step.title}</h2>
                     <p className="mt-1 text-[12px] leading-[1.5] text-[var(--lp-muted)]">{step.desc}</p>
                   </li>
                 ))}

@@ -27,7 +27,7 @@ export function formatMarkupLine(
 
   const basisText = t
     ? t('product.markup.percentBasis', { pct: normalizedPct })
-    : `${normalizedPct}% of the initial estimated cost before contingency and profit are applied`;
+    : `${normalizedPct}% of the total direct cost (line items + mobilization + misc) before markups are applied`;
 
   return `${label}: ${formatCurrency(normalizedAmount)} (${basisText})`;
 }
@@ -35,5 +35,5 @@ export function formatMarkupLine(
 export function formatMarkupBasisNote(t: TranslateFn | null = null): string {
   return t
     ? t('product.markup.markupBasisNote')
-    : 'All markup percentages are calculated against the initial direct cost, not compounded on the final total.';
+    : 'Overhead, contingency and profit are each calculated against the total direct cost — line items (material + labor) + mobilization + misc — not compounded on each other or on the final total.';
 }
