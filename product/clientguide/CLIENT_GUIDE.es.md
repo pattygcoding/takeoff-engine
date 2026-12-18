@@ -11,13 +11,12 @@ Takeoff Engine acepta archivos de los principales programas de estimación y có
 - **CSV** (`.csv`) — Archivos simples separados por comas.
 - **Excel** (`.xlsx`, `.xls`, `.xlsm`, `.xlsb`) — Libros de Excel estándar y habilitados para macros.
 
-### Soporte para Excel con Múltiples Pestañas
-Si su libro de Excel contiene varias pestañas de hojas de trabajo, el motor califica y selecciona automáticamente la pestaña activa de cómputo (por ejemplo, `Takeoff`, `Civil Estimate`, `Quantities`). También puede alternar entre las pestañas directamente dentro de la vista de mapeo de columnas si tiene varias hojas para inspeccionar.
+### Libros de Excel y soporte de múltiples pestañas
+Los libros de Excel se importan con **Importar con IA**: primero el libro se convierte a CSV y, si tiene varias pestañas de hojas de trabajo, se **apilan en un solo CSV** en el orden del libro — cada hoja comienza con una fila marcadora `## Sheet: <nombre>` — para que la IA lea todas las pestañas a la vez (una portada, notas o resumen quedan junto a la pestaña de cómputo). **Importar sin IA** (el analizador integrado determinista) lee **solo archivos CSV**: convierta primero el libro de Excel a CSV o cambie a **Importar con IA**.
 
 Plantillas listas para usar y ejemplos de proveedores están disponibles para descargar en la pantalla de carga:
 - **Plantilla CSV** (`takeoff_sample_template.csv`)
 - **Plantilla Excel** (`takeoff_sample_template.xlsx`)
-- **Mega Ejemplo de Casos Límite** (`sample_edge_cases_takeoff.csv`)
 - **Ejemplo de exportación de Bluebeam Revu**
 - **Ejemplo de exportación de PlanSwift**
 - **Ejemplo de exportación de Trimble / Agtek**
@@ -65,35 +64,35 @@ Puede alternar entre **Horas/Unidad** y **$/Unidad** en cualquier momento desde 
 
 El pipeline de ingesta procesa exportaciones sin procesar sin necesidad de limpieza manual:
 
-✅ **Detección de Encabezados 2D, Omisión de Banners Combinados y Selección de Encabezados:**
+**Detección de Encabezados 2D, Omisión de Banners Combinados y Selección de Encabezados:**
 - Si su hoja de cálculo tiene títulos de empresa, nombres de proyecto, notas o filas vacías en la parte superior (filas 1–30), el motor localiza automáticamente la verdadera fila de encabezados de columna más allá de los títulos combinados.
 - También puede seleccionar manualmente qué fila contiene los encabezados mediante el selector interactivo de Fila de Encabezados.
 - Maneja encabezados apilados de 2 filas (p. ej. Superior: `Trench Dimensions`, Inferior: `Depth (FT)` $\rightarrow$ `Trench Dimensions - Depth (FT)`).
 
-✅ **Mapeo de Sistemas de Especialidad con Códigos CSI MasterFormat:**
+**Mapeo de Sistemas de Especialidad con Códigos CSI MasterFormat:**
 - Reconoce códigos de división CSI y números de sección MasterFormat (p. ej. `02-31-00`, `03 21 00`, `09 22 00`, `26 24 16`, `Division 31`) y los asigna automáticamente a sistemas de especialidad estandarizados (`02 - Existing Conditions`, `03 - Concrete`, `09 - Finishes`, `26 - Electrical`, `31 - Earthwork`, etc.).
 
-✅ **Ingesta de Costo Unitario de Material y Formatos de Moneda:**
+**Ingesta de Costo Unitario de Material y Formatos de Moneda:**
 - Admite campos opcionales de costo unitario de material (`Material $/Unit`, `Mat $/Unit`, `Material Cost`, `Unit Price`).
 - Elimina automáticamente símbolos de moneda (`$`, `€`, `£`, `¥`), comas de formato y espacios en blanco para que los precios unitarios (p. ej. `$1,350.00`, `$42.50`, `$19.0857`) alimenten directamente los cálculos de costos.
 
-✅ **Órdenes de Cambio Deductivas y Cantidades Negativas Contables:**
+**Órdenes de Cambio Deductivas y Cantidades Negativas Contables:**
 - Conserva cantidades y valores negativos con formato contable como `(350.00)` y `-$6,680.00` sin descartar partidas negativas, permitiendo órdenes de cambio deductivas precisas.
 
-✅ **Tokens de Marcadores de Posición e Indicadores de Alcance Faltante:**
+**Tokens de Marcadores de Posición e Indicadores de Alcance Faltante:**
 - Las celdas que contienen marcadores de posición (p. ej. `TBD`, `N/A`, `HOLD`, `PENDING`, `BY OTHERS`) se procesan de forma segura con una cantidad de `0` y se marcan con una insignia interactiva **⚠️ Alcance Faltante / TBD** en la cuadrícula de estimación para que las omisiones queden señaladas para revisión en campo.
 
-✅ **Desfusión de Celdas Combinadas y Relleno Hacia Adelante (Forward-Fill):**
+**Desfusión de Celdas Combinadas y Relleno Hacia Adelante (Forward-Fill):**
 - Cuando una hoja de Excel utiliza celdas combinadas en categorías o encabezados de sección, la etiqueta del sistema/fase principal se propaga hacia abajo en todos los elementos secundarios.
 
-✅ **Filtrado de Subtotales y Banners de Sección:**
+**Filtrado de Subtotales y Banners de Sección:**
 - Las fórmulas (`=SUM(...)`, `SUBTOTAL`), filas de resumen (`Sub-Total`, `Grand Total`), metadatos y divisores de fase decorativos (`--- PHASE 1 ---`) se identifican y filtran para que no dupliquen sus cantidades.
 - Se calculan sumas de comprobación (checksums) para verificar que las partidas analizadas coincidan con el subtotal resumido original de su hoja de cálculo.
 
-✅ **Saneamiento de Cantidades y Unidades Compuestas:**
+**Saneamiento de Cantidades y Unidades Compuestas:**
 - Los valores con formato como `$1,250.00`, negativos contables `(150.00)`, o cadenas con unidades integradas como `"275 LF"` o `"12 EA"` se analizan para extraer su valor numérico limpio y su unidad.
 
-✅ **Normalización Completa de Unidades y Preservación de Unidades Personalizadas:**
+**Normalización Completa de Unidades y Preservación de Unidades Personalizadas:**
 - Las cadenas de unidades no estandarizadas se normalizan a unidades estándar de la industria:
   - `lin ft`, `linear feet`, `l.f.`, `ft`, `m`, `meter` $\rightarrow$ `LF`
   - `each`, `pcs`, `e.a.`, `item`, `pza`, `count` $\rightarrow$ `EA`
@@ -105,20 +104,20 @@ El pipeline de ingesta procesa exportaciones sin procesar sin necesidad de limpi
   - `hr`, `hrs`, `hour`, `man hours` $\rightarrow$ `HR`
 - Las unidades personalizadas no coincidentes (p. ej. `ROLLS`, `BUNDLE`, `PALLET`, `TRIP`) se preservan en mayúsculas sin forzarlas a pies lineales.
 
-✅ **Desconstrucción de Tamaños Compuestos:**
+**Desconstrucción de Tamaños Compuestos:**
 - Si un software de cómputo combina la descripción y la dimensión (p. ej. `"8\" PVC SDR-35 Mainline"` en la columna de descripción), el motor separa la dimensión de la tubería del nombre del elemento.
 
-✅ **Detección de Tablas Lado a Lado (Multi-Tabla):**
+**Detección de Tablas Lado a Lado (Multi-Tabla):**
 - Cuando los estimadores colocan diferentes alcances horizontalmente uno al lado del otro en la misma pestaña separados por columnas vacías (p. ej., Agua Potable en columnas A–F y Alcantarillado Sanitario en columnas H–M), el motor detecta las subtablas y le permite elegir qué área de tabla importar en el modal de mapeo.
 
-✅ **Saltos de Línea Manuales y Ajustes Multilínea (Alt + Enter):**
+**Saltos de Línea Manuales y Ajustes Multilínea (Alt + Enter):**
 - Las celdas con retornos de carro incrustados (`\r\n` o `\n`) provenientes de saltos de línea manuales o notas se sanean en cadenas limpias de una sola línea sin romper las filas del CSV.
 
-✅ **Filtrado de Filas Ocultas y Divisores de Sección:**
+**Filtrado de Filas Ocultas y Divisores de Sección:**
 - Las filas ocultas en Excel (`row.hidden === true` o altura = 0), así como las filas divisorias visuales vacías, se filtran automáticamente.
 - *Nota sobre Eliminación de Alcance:* El estilo de fuente tachado no es compatible para la eliminación de alcance en XLSX/CSV. Para excluir partidas eliminadas por adenda, elimine u oculte la fila en Excel o asigne en la cantidad un marcador como `HOLD`, `TBD` o `N/A`.
 
-✅ **Extracción de Valores Calculados en Caché y Manejo de Fórmulas Rotas:**
+**Extracción de Valores Calculados en Caché y Manejo de Fórmulas Rotas:**
 - Evalúa los valores calculados en caché de Excel (`.v` / `.w`) en lugar de cadenas de fórmulas sin evaluar. Los errores de fórmulas rotas (`#REF!`, `#VALUE!`, `#N/A`) se convierten sin problemas a `null`/`NaN` con advertencias claras a nivel de fila.
 
 ---

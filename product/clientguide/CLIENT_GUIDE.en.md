@@ -11,13 +11,12 @@ Takeoff Engine accepts files from all major takeoff software (Bluebeam Revu, Pla
 - **CSV** (`.csv`) — Plain comma-separated files.
 - **Excel** (`.xlsx`, `.xls`, `.xlsm`, `.xlsb`) — Standard and macro-enabled Excel workbooks.
 
-### Multi-Tab Excel Support
-If your Excel workbook contains multiple worksheet tabs, the engine automatically scores and selects the active takeoff tab (e.g. `Takeoff`, `Civil Estimate`, `Quantities`). You can also switch between worksheet tabs directly inside the column mapping view if you have multiple sheets to inspect.
+### Excel Workbooks and Multi-Tab Support
+Excel workbooks are imported with **Import with AI**: the workbook is converted to a CSV first, and when it has several worksheet tabs they are **stacked into one CSV** in workbook order — each worksheet opens with a `## Sheet: <name>` marker row — so the AI reads every tab at once (a cover page, notes or summary tab sits alongside the takeoff tab). **Import without AI** (the built-in deterministic parser) reads **CSV files only**: convert an Excel workbook to CSV first, or switch to **Import with AI**.
 
 Ready-to-use templates and vendor samples are available for download on the upload screen:
 - **CSV Template** (`takeoff_sample_template.csv`)
 - **Excel Template** (`takeoff_sample_template.xlsx`)
-- **Edge Cases Mega Sample** (`sample_edge_cases_takeoff.csv`)
 - **Bluebeam Revu Export Sample**
 - **PlanSwift Export Sample**
 - **Trimble / Agtek Export Sample**
@@ -65,35 +64,35 @@ You can switch between **Hrs/Unit** and **$/Unit** at any time directly in the e
 
 The ingestion pipeline handles raw exports without manual cleanup:
 
-✅ **2D Header Sniffing, Merged Title Banner Skipping & Header Selection:**
+**2D Header Sniffing, Merged Title Banner Skipping & Header Selection:**
 - If your spreadsheet has company titles, project names, notes, or empty rows at the top (rows 1–30), the engine automatically locates the true column header row past merged banners.
 - You can also manually choose which row contains the table headers using the interactive Header Row selector.
 - Handles stacked 2-row headers (e.g. Top: `Trench Dimensions`, Bottom: `Depth (FT)` $\rightarrow$ `Trench Dimensions - Depth (FT)`).
 
-✅ **CSI MasterFormat Trade System Mapping:**
+**CSI MasterFormat Trade System Mapping:**
 - Recognizes CSI division codes and MasterFormat section numbers (e.g. `02-31-00`, `03 21 00`, `09 22 00`, `26 24 16`, `Division 31`) and automatically maps them to standardized industry trade systems (`02 - Existing Conditions`, `03 - Concrete`, `09 - Finishes`, `26 - Electrical`, `31 - Earthwork`, etc.).
 
-✅ **Material Unit Cost & Currency Formatting Ingestion:**
+**Material Unit Cost & Currency Formatting Ingestion:**
 - Supports optional unit material cost fields (`Material $/Unit`, `Mat $/Unit`, `Material Cost`, `Unit Price`).
 - Automatically strips currency symbols (`$`, `€`, `£`, `¥`), formatting commas, and whitespace so unit prices (e.g. `$1,350.00`, `$42.50`, `$19.0857`) flow directly into cost calculations.
 
-✅ **Deductive Change Orders & Accounting Negative Quantities:**
+**Deductive Change Orders & Accounting Negative Quantities:**
 - Retains accounting-formatted negative quantities and values such as `(350.00)` and `-$6,680.00` without dropping negative line items, enabling accurate deductive change orders.
 
-✅ **Placeholder Tokens & Missing Scope Badges:**
+**Placeholder Tokens & Missing Scope Badges:**
 - Cells containing placeholders (e.g. `TBD`, `N/A`, `HOLD`, `PENDING`, `BY OTHERS`) are safely ingested with a quantity of `0` and flagged with an interactive **⚠️ Missing Scope / TBD** badge in the estimating grid so scope gaps are clearly flagged for field verification.
 
-✅ **Merged Cell Unmerging & Forward-Fill:**
+**Merged Cell Unmerging & Forward-Fill:**
 - When an Excel sheet uses merged cells across categories or section headers, the parent system/phase label is forward-filled down into all child items.
 
-✅ **Subtotal & Section Banner Filtering:**
+**Subtotal & Section Banner Filtering:**
 - Formulas (`=SUM(...)`, `SUBTOTAL`), summary rows (`Sub-Total`, `Grand Total`), metadata, and decorative phase banner dividers (`--- PHASE 1 ---`) are identified and filtered out so they do not duplicate your quantities.
 - Checksums are calculated to verify that the parsed line items match your spreadsheet's original summary subtotal.
 
-✅ **Composite Unit & Quantity Sanitization:**
+**Composite Unit & Quantity Sanitization:**
 - Values with formatting like `$1,250.00`, accounting negatives `(150.00)`, or embedded unit strings like `"275 LF"` or `"12 EA"` are parsed into their clean numeric value and unit.
 
-✅ **Comprehensive Trade Unit Normalization & Custom Unit Preservation:**
+**Comprehensive Trade Unit Normalization & Custom Unit Preservation:**
 - Messy unit strings are normalized into standard trade units:
   - `lin ft`, `linear feet`, `l.f.`, `ft`, `m`, `meter` $\rightarrow$ `LF`
   - `each`, `pcs`, `e.a.`, `item`, `pza`, `count` $\rightarrow$ `EA`
@@ -105,20 +104,20 @@ The ingestion pipeline handles raw exports without manual cleanup:
   - `hr`, `hrs`, `hour`, `man hours` $\rightarrow$ `HR`
 - Unmatched custom unit strings (e.g. `ROLLS`, `BUNDLE`, `PALLET`, `TRIP`) are preserved in uppercase rather than forced to linear feet.
 
-✅ **Composite Size Deconstruction:**
+**Composite Size Deconstruction:**
 - If a takeoff software merges description and size (e.g. `"8\" PVC SDR-35 Mainline"` in the description column), the engine separates the pipe dimension from the line item name.
 
-✅ **Side-by-Side (Multi-Table) Detection:**
+**Side-by-Side (Multi-Table) Detection:**
 - When estimators place different scopes horizontally side-by-side on the same tab separated by column gaps (e.g. Domestic Water in columns A–F and Sanitary Sewer in columns H–M), the engine detects the sub-tables and lets you choose which table area to import in the mapping modal.
 
-✅ **Multi-Line Wraps & Manual Line Breaks (Alt + Enter):**
+**Multi-Line Wraps & Manual Line Breaks (Alt + Enter):**
 - Cells with embedded carriage returns (`\r\n` or `\n`) from manual line breaks or notes are sanitized into clean single-line strings without breaking CSV rows.
 
-✅ **Hidden Row & Section Divider Filtering:**
+**Hidden Row & Section Divider Filtering:**
 - Rows hidden in Excel (`row.hidden === true` or row height = 0) as well as empty visual divider rows are automatically filtered out.
 - *Note on Scope Deletions:* Visual strikethrough font styling is not supported for XLSX/CSV scope elimination. To exclude addendum-deleted items from your takeoff, delete or hide the row in Excel, or mark the quantity cell with a scope placeholder like `HOLD`, `TBD`, or `N/A`.
 
-✅ **Cached Calculated Value Extraction & Broken Formula Handling:**
+**Cached Calculated Value Extraction & Broken Formula Handling:**
 - Evaluates Excel's cached calculated values (`.v` / `.w`) rather than unevaluated formula strings. Broken formula errors (`#REF!`, `#VALUE!`, `#N/A`) convert gracefully to `null`/`NaN` with clear row-level warnings.
 
 ---
