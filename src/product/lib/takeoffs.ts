@@ -40,6 +40,7 @@ export const takeoffsApi = {
     headerRowIndex,
     currentRates,
     clarifications,
+    language,
   }: {
     fileContent?: string | null;
     fileBase64?: string | null;
@@ -57,6 +58,8 @@ export const takeoffsApi = {
     currentRates?: Record<string, unknown> | null;
     /** Answers to a previous AI clarification-question round. */
     clarifications?: AiClarificationAnswer[] | null;
+    /** The user's selected UI language; the AI writes its questions and notes in it. */
+    language?: string | null;
   }): Promise<AiAssistResult> {
     const res = await fetch(`${API_BASE_URL}/takeoffs/ai-assist`, {
       method: 'POST',
@@ -75,6 +78,7 @@ export const takeoffsApi = {
         headerRowIndex,
         currentRates,
         ...(clarifications && clarifications.length > 0 ? { clarifications } : {}),
+        ...(language ? { language } : {}),
       }),
     });
 

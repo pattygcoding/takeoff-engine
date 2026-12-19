@@ -124,6 +124,8 @@ export async function requestAiMapping(
     currentRates?: Record<string, unknown> | null;
     /** Answers to a previous AI clarification-question round. */
     clarifications?: AiClarificationAnswer[] | null;
+    /** The user's selected UI language; the AI writes its questions and notes in it. */
+    language?: string | null;
   } | null = null,
 ) {
   if (typeof file !== 'string' && file?.size && file.size > MAX_FILE_SIZE_BYTES) {

@@ -1554,6 +1554,7 @@
       "colLineTotal": "Total du poste",
       "colDirectCost": "Coût direct",
       "lineItemsCard": "Lignes de poste (de la feuille)",
+      "mobilizationIncludedNote": "Comprend {{amount}} de mobilisation",
       "subtotal": "Sous-total",
       "totalBid": "Soumission totale",
       "equipmentLineItems": "Équipements et machines"

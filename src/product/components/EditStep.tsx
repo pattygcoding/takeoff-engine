@@ -89,7 +89,7 @@ export default function EditStep({
   /** Draft autosave state; omitted in tests and read-only surfaces. */
   saveState?: ProjectAutosave;
 }>) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerSection, setDrawerSection] = useState('all');
   const [scopeExpanded, setScopeExpanded] = useState(false);
@@ -186,8 +186,9 @@ export default function EditStep({
             headerRowIndex: mappingModalData?.headerRowIndex,
             currentRates: rates,
             ...selectionFlags,
+            language,
           }
-        : { currentRates: rates, ...selectionFlags };
+        : { currentRates: rates, ...selectionFlags, language };
 
     try {
       const result = await requestAiMapping(

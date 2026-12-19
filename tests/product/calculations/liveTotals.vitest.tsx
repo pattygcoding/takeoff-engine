@@ -22,6 +22,7 @@ const TRANSLATIONS: Record<string, string> = {
   'product.resultsStep.totalLabor': 'Total Labor',
   'product.resultsStep.laborHrs': '{{count}} hrs',
   'product.resultsStep.lineItemsCard': 'Line Items (from sheet)',
+  'product.resultsStep.mobilizationIncludedNote': 'Includes {{amount}} mobilization',
   'product.resultsStep.equipmentMobilization': 'Equipment / Mobilization',
   'product.resultsStep.miscellaneousCosts': 'Miscellaneous Costs',
   'product.resultsStep.scopeAddonsCost': 'Scope Add-Ons',
@@ -139,7 +140,7 @@ describe('StepTotalsBar', () => {
     expect(screen.getByText(`Profit: $13,423.61 (15% ${basis})`)).toBeTruthy();
   });
 
-  it('shows the parsed line items on their own and notes the mobilization allowance', () => {
+  it('shows the parsed line items on their own and notes the mobilization on the direct cost', () => {
     renderBar({ totals: { ...TOTALS, totalLineItemAmount: 5000 } });
 
     // Collapsed headline: the 5,000 line items only — mobilization is a separate direct cost.
@@ -148,7 +149,9 @@ describe('StepTotalsBar', () => {
     fireEvent.click(screen.getByText('Show breakdown'));
 
     expect(screen.getByText('Line Items (from sheet)')).toBeTruthy();
-    expect(screen.getByText('Incl. $12,000.00 mob')).toBeTruthy();
+    // The note belongs to Total Direct Cost (the figure that includes the mobilization), never to
+    // the Line Items card, whose amount does not include it.
+    expect(screen.getByText('Includes $12,000.00 mobilization')).toBeTruthy();
   });
 
   it('hides the optional cards when nothing was entered for them', () => {

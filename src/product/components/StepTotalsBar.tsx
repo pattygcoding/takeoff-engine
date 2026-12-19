@@ -5,12 +5,6 @@ import { formatMarkupBasisNote, formatMarkupLine } from '@/product/lib/markupFor
 import { useTranslation } from '@/core/components/context/I18nContext';
 import type { EstimateTotals } from '@/types/models';
 
-/** Sub-label noting the mobilisation allowance included in the direct cost, when present. */
-function mobilizationNote(totals: EstimateTotals): string | undefined {
-  if ((totals.equipmentLumpSum ?? 0) <= 0) return undefined;
-  return `Incl. ${formatCurrency(totals.equipmentLumpSum)} mob`;
-}
-
 /**
  * Sticky live totals for Step 2.
  *
@@ -39,6 +33,15 @@ export default function StepTotalsBar({
 }>) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
+
+  // Mobilization is part of the direct cost, never of the sheet's line items, so the note sits on
+  // the Total Direct Cost card — the figure that actually includes it.
+  const mobilizationIncludedNote =
+    (totals.equipmentLumpSum ?? 0) > 0
+      ? t('product.resultsStep.mobilizationIncludedNote', {
+          amount: formatCurrency(totals.equipmentLumpSum),
+        })
+      : undefined;
 
   const hasLineItems = (totals.totalLineItemAmount ?? 0) > 0;
   const lineItemsTotal = hasLineItems
@@ -75,7 +78,6 @@ export default function StepTotalsBar({
               <BreakdownCard
                 label={t('product.resultsStep.lineItemsCard', 'Line Items (from sheet)')}
                 value={formatCurrency(totals.totalLineItemAmount)}
-                sub={mobilizationNote(totals)}
               />
             ) : (
               <BreakdownCard
@@ -99,6 +101,7 @@ export default function StepTotalsBar({
             <BreakdownCard
               label={t('product.resultsStep.totalDirectCost')}
               value={formatCurrency(totals.totalDirectCost)}
+              sub={mobilizationIncludedNote}
             />
             <BreakdownCard
               label={t('product.resultsStep.overheadFixed')}

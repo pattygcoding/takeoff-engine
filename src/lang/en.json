@@ -1555,6 +1555,7 @@
       "colLineTotal": "Line Total",
       "colDirectCost": "Direct Cost",
       "lineItemsCard": "Line Items (from sheet)",
+      "mobilizationIncludedNote": "Includes {{amount}} mobilization",
       "subtotal": "Subtotal",
       "totalBid": "Total Bid",
       "equipmentLineItems": "Equipment & Machinery"

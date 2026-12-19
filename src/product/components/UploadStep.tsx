@@ -42,7 +42,7 @@ export default function UploadStep({
   /** Active workspace pricing/rate settings so the AI can audit & override them from the sheet. */
   currentRates?: Rates;
 }>) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [isDragging, setIsDragging] = useState(false);
   const [fileName, setFileName] = useState('');
   // Spreadsheets arrive through the AI parser or the deterministic "Import without AI" parser;
@@ -100,15 +100,14 @@ export default function UploadStep({
     const file = currentUploadedFile;
     if (!file) return null;
     try {
-      const contextPayload =
-        explicitSheet || explicitTable || currentRates || clarifications
-          ? {
-              ...(explicitSheet ? { explicitSheetSelection: true } : {}),
-              ...(explicitTable ? { explicitTableSelection: true } : {}),
-              ...(currentRates ? { currentRates } : {}),
-              ...(clarifications ? { clarifications } : {}),
-            }
-          : null;
+      const contextPayload = {
+        ...(explicitSheet ? { explicitSheetSelection: true } : {}),
+        ...(explicitTable ? { explicitTableSelection: true } : {}),
+        ...(currentRates ? { currentRates } : {}),
+        ...(clarifications ? { clarifications } : {}),
+        // The AI asks its clarification questions in the language the user is using the app in.
+        language,
+      };
       const result = await requestAiMapping(
         file,
         explicitSheet ? sheetName : null,

@@ -1554,6 +1554,7 @@
       "colLineTotal": "Total da linha",
       "colDirectCost": "Custo direto",
       "lineItemsCard": "Itens (da planilha)",
+      "mobilizationIncludedNote": "Inclui {{amount}} de mobilização",
       "subtotal": "Subtotal",
       "totalBid": "Proposta total",
       "equipmentLineItems": "Equipamentos e maquinário"

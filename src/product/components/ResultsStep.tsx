@@ -237,12 +237,6 @@ function statusDescriptionFor(status: string, t: TranslateFn): string {
   ], t('product.resultsStep.statusDescAwarded'));
 }
 
-/** Sub-label noting the mobilisation allowance included in the direct cost, when present. */
-function mobilizationNote(totals: Estimate['totals']): string | undefined {
-  if ((totals.equipmentLumpSum ?? 0) <= 0) return undefined;
-  return `Incl. ${formatCurrency(totals.equipmentLumpSum)} mob`;
-}
-
 /** Label for the save-to-cloud action button. */
 function saveButtonLabel(t: TranslateFn, saving: boolean, hasProject: boolean): string {
   if (saving) return t('product.resultsStep.saving');
@@ -469,6 +463,14 @@ export default function ResultsStep({
   }, [items, rates]);
 
   const { totals = {}, bySystem = [] } = estimate;
+  // Mobilization is part of the direct cost, never of the sheet's line items, so the note sits on
+  // the Total Direct Cost card — the figure that actually includes it.
+  const mobilizationIncludedNote =
+    (totals.equipmentLumpSum ?? 0) > 0
+      ? t('product.resultsStep.mobilizationIncludedNote', {
+          amount: formatCurrency(totals.equipmentLumpSum),
+        })
+      : undefined;
 
   useEffect(() => {
     setChangeOrders(currentProject?.change_orders_json || []);
@@ -1340,7 +1342,6 @@ export default function ResultsStep({
               <SummaryCard
                 label={t('product.resultsStep.lineItemsCard', 'Line Items (from sheet)')}
                 value={formatCurrency(totals.totalLineItemAmount)}
-                sub={mobilizationNote(totals)}
               />
             ) : (
               <SummaryCard label={t('product.resultsStep.equipmentMobilization')} value={formatCurrency(totals.equipmentLumpSum)} />
@@ -1355,7 +1356,11 @@ export default function ResultsStep({
                 sub={t('product.resultsStep.scopeAddonsExcludedSub', 'Not included in total')}
               />
             )}
-            <SummaryCard label={t('product.resultsStep.totalDirectCost')} value={formatCurrency(totals.totalDirectCost)} />
+            <SummaryCard
+              label={t('product.resultsStep.totalDirectCost')}
+              value={formatCurrency(totals.totalDirectCost)}
+              sub={mobilizationIncludedNote}
+            />
             <SummaryCard
               label={t('product.resultsStep.overheadFixed')}
               value={formatCurrency(totals.overheadAmount)}

@@ -1554,6 +1554,7 @@
       "colLineTotal": "Total por línea",
       "colDirectCost": "Costo directo",
       "lineItemsCard": "Partidas (de la hoja)",
+      "mobilizationIncludedNote": "Incluye {{amount}} de movilización",
       "subtotal": "Subtotal",
       "totalBid": "Oferta total",
       "equipmentLineItems": "Equipos y maquinaria"
